@@ -3,10 +3,12 @@ import { WelcomeScreen } from './WelcomeScreen'
 import { GDPRConsent } from './GDPRConsent'
 import { ChoiceSelector } from './ChoiceSelector'
 import { AreaSelector, type AreaSelectionData } from './AreaSelector'
+import { ExperienceList } from './ExperienceList'
 import { ChatInterface } from './ChatInterface'
 import { ThemeToggle } from './ThemeToggle'
+import { type Experience } from '@shared/schema'
 
-type ChatStep = 'welcome' | 'gdpr' | 'choice' | 'area' | 'chat'
+type ChatStep = 'welcome' | 'gdpr' | 'choice' | 'area' | 'experiences' | 'chat'
 type UserChoice = 'share' | 'learn'
 
 interface Message {
@@ -20,6 +22,7 @@ interface ChatState {
   step: ChatStep
   choice?: UserChoice
   areaData?: AreaSelectionData
+  selectedExperience?: Experience
   messages: Message[]
   isTyping: boolean
 }
@@ -72,11 +75,23 @@ export function EduChatbot() {
   }
 
   const handleAreaSelection = (areaData: AreaSelectionData) => {
+    setState(prev => ({ ...prev, areaData }))
+
+    // If user chose 'learn', show experiences list first
+    if (state.choice === 'learn') {
+      setState(prev => ({ ...prev, step: 'experiences' }))
+    } else {
+      // If user chose 'share', go directly to chat
+      startChatSession(areaData)
+    }
+  }
+
+  const startChatSession = (areaData: AreaSelectionData, experience?: Experience) => {
     setState(prev => ({ 
       ...prev, 
-      areaData, 
       step: 'chat',
-      messages: []
+      messages: [],
+      selectedExperience: experience
     }))
 
     // Start chat with welcome message based on choice and area
@@ -99,6 +114,8 @@ export function EduChatbot() {
 
     if (state.choice === 'share') {
       welcomeMessage += '\n\n¿Podrías contarme sobre la experiencia que quieres compartir? Incluye todos los detalles que consideres relevantes.'
+    } else if (experience) {
+      welcomeMessage += `\n\nVas a discutir sobre: "${experience.title}"\n\n${experience.content}\n\n¿Qué aspectos de esta experiencia te gustaría profundizar o qué preguntas tienes al respecto?`
     } else {
       welcomeMessage += '\n\n¿Qué aspectos específicos te gustaría conocer o qué tipo de experiencias estás buscando?'
     }
@@ -106,6 +123,22 @@ export function EduChatbot() {
     setTimeout(() => {
       addMessage(welcomeMessage, true)
     }, 500)
+  }
+
+  const handleSelectExperience = (experience: Experience) => {
+    if (state.areaData) {
+      startChatSession(state.areaData, experience)
+    }
+  }
+
+  const handleStartGeneralChat = () => {
+    if (state.areaData) {
+      startChatSession(state.areaData)
+    }
+  }
+
+  const handleBackToArea = () => {
+    setState(prev => ({ ...prev, step: 'area' }))
   }
 
   const handleSendMessage = (message: string) => {
@@ -166,6 +199,18 @@ export function EduChatbot() {
             mode={state.choice} 
             onSubmit={handleAreaSelection} 
             onBack={handleBack}
+          />
+        </div>
+      )}
+
+      {state.step === 'experiences' && state.choice && state.areaData && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <ExperienceList
+            areaData={state.areaData}
+            mode={state.choice}
+            onBack={handleBackToArea}
+            onStartChat={handleStartGeneralChat}
+            onSelectExperience={handleSelectExperience}
           />
         </div>
       )}

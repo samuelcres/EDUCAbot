@@ -1,8 +1,6 @@
-import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import ualLogo from '@assets/UAL_1757867083952.png'
@@ -12,13 +10,6 @@ interface WelcomeScreenProps {
 }
 
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
-  const [dataProtectionAccepted, setDataProtectionAccepted] = useState(false)
-
-  const handleStart = () => {
-    if (dataProtectionAccepted) {
-      onStart()
-    }
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted/30 flex flex-col">
@@ -103,35 +94,10 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
               </div>
             </div>
 
-            {/* Data Protection Checkbox */}
-            <div className="bg-muted/30 border border-muted-foreground/20 p-4 rounded-lg space-y-3">
-              <div className="flex items-start gap-3">
-                <Checkbox 
-                  id="data-protection" 
-                  checked={dataProtectionAccepted}
-                  onCheckedChange={(checked) => setDataProtectionAccepted(checked === true)}
-                  data-testid="checkbox-data-protection"
-                />
-                <div className="text-sm text-muted-foreground leading-relaxed">
-                  <p className="font-medium mb-2">Protección de datos</p>
-                  <label htmlFor="data-protection" className="cursor-pointer">
-                    Acepto que mi aportación sea almacenada en esta plataforma con fines exclusivamente docentes y de intercambio profesional entre maestros/as. Declaro que no incluiré datos personales de alumnos ni de terceros. El tratamiento se realiza conforme al RGPD y la LOPDGDD, registrándose únicamente mis datos identificativos básicos (usuario corporativo y correo electrónico) para la autoría de la aportación. Este texto cumple con:
-                  </label>
-                  <ul className="mt-2 ml-4 list-disc space-y-1 text-xs">
-                    <li>Transparencia: informa de qué se guarda, solo la necesaria.</li>
-                    <li>Limitación de la finalidad: uso docente y profesional.</li>
-                    <li>Minimización de datos: se excluyen expresamente los datos de alumnado.</li>
-                    <li>Derechos: mención a la rectificación y supresión (art. 15-22 RGPD).</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
             <Button 
-              onClick={handleStart}
-              disabled={!dataProtectionAccepted}
+              onClick={onStart}
               size="lg"
-              className="w-full text-base disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full text-base"
               data-testid="button-start-chat"
             >
               Comenzar conversación
