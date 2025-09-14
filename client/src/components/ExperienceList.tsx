@@ -33,8 +33,17 @@ const areaNames = {
 export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectExperience }: ExperienceListProps) {
   const [selectedExperience, setSelectedExperience] = useState<Experience | null>(null)
 
+  // Build query URL with parameters
+  const buildQueryUrl = () => {
+    const params = new URLSearchParams()
+    params.append('area', areaData.area)
+    if (areaData.grade) params.append('grade', areaData.grade)
+    if (areaData.subject) params.append('subject', areaData.subject)
+    return `/api/experiences?${params.toString()}`
+  }
+
   const { data: experiences = [], isLoading } = useQuery<Experience[]>({
-    queryKey: ['/api/experiences', areaData.area, areaData.grade, areaData.subject],
+    queryKey: [buildQueryUrl()],
     enabled: mode === 'learn'
   })
 

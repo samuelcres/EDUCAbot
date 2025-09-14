@@ -75,13 +75,12 @@ export function EduChatbot() {
   }
 
   const handleAreaSelection = (areaData: AreaSelectionData) => {
-    setState(prev => ({ ...prev, areaData }))
-
     // If user chose 'learn', show experiences list first
     if (state.choice === 'learn') {
-      setState(prev => ({ ...prev, step: 'experiences' }))
+      setState(prev => ({ ...prev, areaData, step: 'experiences' }))
     } else {
       // If user chose 'share', go directly to chat
+      setState(prev => ({ ...prev, areaData }))
       startChatSession(areaData)
     }
   }
