@@ -112,21 +112,26 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                   onCheckedChange={(checked) => setDataProtectionAccepted(checked === true)}
                   data-testid="checkbox-data-protection"
                 />
-                <label 
-                  htmlFor="data-protection" 
-                  className="text-sm text-muted-foreground leading-relaxed cursor-pointer"
-                >
-                  Acepto el tratamiento de mis datos personales conforme a la normativa de protección de datos vigente. 
-                  Los datos proporcionados durante la conversación serán utilizados únicamente con fines educativos 
-                  y de investigación en el ámbito de la formación docente.
-                </label>
+                <div className="text-sm text-muted-foreground leading-relaxed">
+                  <p className="font-medium mb-2">Protección de datos</p>
+                  <label htmlFor="data-protection" className="cursor-pointer">
+                    Acepto que mi aportación sea almacenada en esta plataforma con fines exclusivamente docentes y de intercambio profesional entre maestros/as. Declaro que no incluiré datos personales de alumnos ni de terceros. El tratamiento se realiza conforme al RGPD y la LOPDGDD, registrándose únicamente mis datos identificativos básicos (usuario corporativo y correo electrónico) para la autoría de la aportación. Este texto cumple con:
+                  </label>
+                  <ul className="mt-2 ml-4 list-disc space-y-1 text-xs">
+                    <li>Transparencia: informa de qué se guarda, solo la necesaria.</li>
+                    <li>Limitación de la finalidad: uso docente y profesional.</li>
+                    <li>Minimización de datos: se excluyen expresamente los datos de alumnado.</li>
+                    <li>Derechos: mención a la rectificación y supresión (art. 15-22 RGPD).</li>
+                  </ul>
+                </div>
               </div>
             </div>
 
             <Button 
               onClick={handleStart}
               disabled={!dataProtectionAccepted}
-              className="w-full h-12 text-base hover-elevate active-elevate-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              size="lg"
+              className="w-full text-base disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="button-start-chat"
             >
               Comenzar conversación
