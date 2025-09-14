@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import ualLogo from '@assets/UAL_1757867083952.png'
-import teachersCollaboration from '@assets/generated_images/Teachers_educational_collaboration_illustration_d4bb949b.png'
+import teachersCollaboration from '@assets/imagen_1757873882629.png'
 
 interface WelcomeScreenProps {
   onStart: () => void

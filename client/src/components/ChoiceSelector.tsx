@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BookOpen, Users, Share2, Search, ArrowLeft } from 'lucide-react'
-import teachersCollaboration from '@assets/generated_images/Teachers_educational_collaboration_illustration_d4bb949b.png'
+import teachersCollaboration from '@assets/imagen_1757873882629.png'
 
 interface ChoiceSelectorProps {
   onChoice: (choice: 'share' | 'learn') => void
