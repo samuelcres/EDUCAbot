@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
@@ -13,130 +13,146 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted/30 flex flex-col">
-      {/* Main content */}
-      <div className="flex-1 flex items-center justify-center p-4">
-        <Card className="max-w-4xl w-full">
-          <CardHeader className="text-center pb-3">
-            {/* Compact hero section with image and text side by side on larger screens */}
-            <div className="flex flex-col lg:flex-row lg:items-center lg:gap-4 mb-3">
-              <div className="lg:flex-1">
-                <img 
-                  src={teachersCollaboration} 
-                  alt="Ciclo de retroalimentación educativa entre maestros" 
-                  className="w-full max-w-md mx-auto rounded-lg shadow-lg"
-                  data-testid="img-hero-collaboration"
-                />
-              </div>
-              <div className="lg:flex-1 lg:text-left text-center mt-4 lg:mt-0">
-                <div className="mx-auto lg:mx-0 w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-                  <Bot className="w-5 h-5 text-primary" />
-                </div>
-                <CardTitle className="text-lg font-bold mb-2">
-                  Bienvenido a EduBot
-                </CardTitle>
-                <p className="text-muted-foreground text-sm">
-                  Asistente para formación docente en primaria
-                </p>
-              </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex flex-col">
+      {/* Hero Image Section */}
+      <div className="text-center pt-8 pb-6">
+        <div className="mx-auto max-w-xs mb-6">
+          <img 
+            src={teachersCollaboration} 
+            alt="Ciclo de retroalimentación educativa entre maestros" 
+            className="w-full aspect-square object-contain drop-shadow-2xl"
+            data-testid="img-hero-collaboration"
+          />
+        </div>
+      </div>
+      
+      {/* Main Content */}
+      <div className="flex-1 flex items-start justify-center px-4 pb-8">
+        <div className="max-w-4xl w-full space-y-8">
+          {/* Title Section */}
+          <div className="text-center space-y-4">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-2xl shadow-lg mb-4">
+              <Bot className="w-8 h-8 text-white" />
             </div>
-          </CardHeader>
+            <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
+              EduBot
+            </h1>
+            <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+              Tu asistente inteligente para la formación docente en educación primaria
+            </p>
+          </div>
           
-          <CardContent className="space-y-3 p-4">
-            {/* Two-column layout for better space usage */}
-            <div className="grid lg:grid-cols-2 gap-3">
-              <div className="bg-muted/50 p-3 rounded-lg">
-                <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm">
-                  <Users className="w-4 h-4 text-primary" />
-                  ¿Qué puedes hacer?
-                </h3>
-                <div className="grid gap-1 text-xs">
-                  <div className="flex items-start gap-2">
-                    <div className="w-1 h-1 bg-primary rounded-full mt-1.5 flex-shrink-0"></div>
-                    <span>Compartir experiencias</span>
+          {/* Features Grid */}
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* What you can do */}
+            <Card className="border-0 shadow-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center">
+                    <Users className="w-5 h-5 text-white" />
                   </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-1 h-1 bg-primary rounded-full mt-1.5 flex-shrink-0"></div>
-                    <span>Aprender de compañeros</span>
+                  <h3 className="text-lg font-semibold">¿Qué puedes hacer?</h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-slate-600 dark:text-slate-300">Compartir experiencias pedagógicas</span>
                   </div>
-                  <div className="flex items-start gap-2">
-                    <div className="w-1 h-1 bg-primary rounded-full mt-1.5 flex-shrink-0"></div>
-                    <span>Retroalimentación con IA</span>
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-slate-600 dark:text-slate-300">Aprender de compañeros</span>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                    <span className="text-slate-600 dark:text-slate-300">Retroalimentación con IA</span>
                   </div>
                 </div>
-              </div>
-              
-              <div>
-                <h3 className="font-semibold mb-2 flex items-center gap-2 text-sm">
-                  <BookOpen className="w-4 h-4 text-primary" />
-                  Áreas disponibles
-                </h3>
-                <div className="grid grid-cols-2 gap-1">
-                  <Badge variant="secondary" className="justify-center p-1 text-xs">
-                    <Users className="w-2 h-2 mr-1" />
+              </CardContent>
+            </Card>
+            
+            {/* Areas */}
+            <Card className="border-0 shadow-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center">
+                    <BookOpen className="w-5 h-5 text-white" />
+                  </div>
+                  <h3 className="text-lg font-semibold">Áreas de formación</h3>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-diversidad">
+                    <Users className="w-3 h-3 mr-2" />
                     Diversidad
                   </Badge>
-                  <Badge variant="secondary" className="justify-center p-1 text-xs">
-                    <BookOpen className="w-2 h-2 mr-1" />
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-metodologia">
+                    <BookOpen className="w-3 h-3 mr-2" />
                     Metodología
                   </Badge>
-                  <Badge variant="secondary" className="justify-center p-1 text-xs">
-                    <Heart className="w-2 h-2 mr-1" />
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-convivencia">
+                    <Heart className="w-3 h-3 mr-2" />
                     Convivencia
                   </Badge>
-                  <Badge variant="secondary" className="justify-center p-1 text-xs">
-                    <ClipboardCheck className="w-2 h-2 mr-1" />
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-evaluacion">
+                    <ClipboardCheck className="w-3 h-3 mr-2" />
                     Evaluación
                   </Badge>
                 </div>
-              </div>
-            </div>
-
-            <div className="bg-primary/5 border border-primary/20 p-2 rounded-lg hidden md:block">
-              <div className="flex items-start gap-2">
-                <div className="w-4 h-4 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
-                  <Bot className="w-2 h-2 text-primary" />
+              </CardContent>
+            </Card>
+          </div>
+          
+          {/* AI Feature */}
+          <Card className="border-0 shadow-xl bg-gradient-to-r from-primary/10 to-primary/5 dark:from-primary/20 dark:to-primary/10">
+            <CardContent className="p-6">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-primary to-primary/80 rounded-2xl flex items-center justify-center flex-shrink-0">
+                  <Bot className="w-6 h-6 text-white" />
                 </div>
-                <div className="text-xs">
-                  <p className="font-medium text-primary mb-1">IA integrada</p>
-                  <p className="text-muted-foreground">
-                    Retroalimentación con fuentes externas cuando no hay experiencias previas.
+                <div>
+                  <h3 className="text-lg font-semibold text-primary mb-2">Inteligencia Artificial integrada</h3>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    EduBot proporciona retroalimentación personalizada usando fuentes externas de conocimiento educativo cuando no hay experiencias previas registradas.
                   </p>
                 </div>
               </div>
-            </div>
-
+            </CardContent>
+          </Card>
+          
+          {/* CTA Button */}
+          <div className="text-center">
             <Button 
               onClick={onStart}
               size="lg"
-              className="w-full"
+              className="text-lg rounded-2xl bg-gradient-to-r from-primary to-primary/90 shadow-xl hover-elevate"
               data-testid="button-start-chat"
             >
               Comenzar conversación
-              <ArrowRight className="w-4 h-4 ml-2" />
+              <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
-      {/* Ultra-compact Footer */}
-      <footer className="bg-muted/30 border-t p-2">
+      {/* Modern Footer */}
+      <footer className="border-t border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm p-6">
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-center gap-3">
-            <img 
-              src={ualLogo} 
-              alt="Universidad de Almería" 
-              className="h-6 object-contain"
-              data-testid="img-ual-logo"
-            />
-            <img 
-              src={catedraLogo} 
-              alt="Cátedra Eduemer" 
-              className="h-6 object-contain"
-              data-testid="img-catedra-logo"
-            />
-            <p className="text-xs text-muted-foreground hidden sm:block">
-              Cátedra Eduemer
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex items-center gap-6">
+              <img 
+                src={ualLogo} 
+                alt="Universidad de Almería" 
+                className="h-10 object-contain opacity-80 hover:opacity-100 transition-opacity"
+                data-testid="img-ual-logo"
+              />
+              <img 
+                src={catedraLogo} 
+                alt="Cátedra Eduemer" 
+                className="h-10 object-contain opacity-80 hover:opacity-100 transition-opacity"
+                data-testid="img-catedra-logo"
+              />
+            </div>
+            <p className="text-sm text-slate-500 dark:text-slate-400 text-center">
+              Programa de doctorado financiado por la Cátedra Eduemer
             </p>
           </div>
         </div>
