@@ -80,19 +80,19 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                   <h3 className="text-lg font-semibold">Áreas de formación</h3>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-diversidad">
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-gradient-to-br from-purple-500 to-purple-600 text-white hover-elevate" data-testid="badge-area-diversidad">
                     <Users className="w-3 h-3 mr-2" />
                     Diversidad
                   </Badge>
-                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-metodologia">
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white hover-elevate" data-testid="badge-area-metodologia">
                     <BookOpen className="w-3 h-3 mr-2" />
                     Metodología
                   </Badge>
-                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-convivencia">
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-gradient-to-br from-rose-500 to-rose-600 text-white hover-elevate" data-testid="badge-area-convivencia">
                     <Heart className="w-3 h-3 mr-2" />
                     Convivencia
                   </Badge>
-                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-slate-100 dark:bg-slate-700 hover-elevate" data-testid="badge-area-evaluacion">
+                  <Badge variant="secondary" className="justify-center p-3 rounded-xl border-0 bg-gradient-to-br from-amber-500 to-amber-600 text-white hover-elevate" data-testid="badge-area-evaluacion">
                     <ClipboardCheck className="w-3 h-3 mr-2" />
                     Evaluación
                   </Badge>
