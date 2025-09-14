@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import ualLogo from '@assets/UAL_1757867083952.png'
-import teachersCollaboration from '@assets/imagen_1757873882629.png'
+import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
 
 interface WelcomeScreenProps {
   onStart: () => void
@@ -13,18 +13,18 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
 
   return (
-    <div className="h-screen bg-gradient-to-br from-background to-muted/30 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-background to-muted/30 flex flex-col">
       {/* Main content */}
-      <div className="flex-1 min-h-0 flex items-center justify-center p-2">
-        <Card className="max-w-5xl w-full">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <Card className="max-w-4xl w-full">
           <CardHeader className="text-center pb-3">
             {/* Compact hero section with image and text side by side on larger screens */}
             <div className="flex flex-col lg:flex-row lg:items-center lg:gap-4 mb-3">
               <div className="lg:flex-1">
                 <img 
                   src={teachersCollaboration} 
-                  alt="Joven maestro y maestra colaborando y compartiendo conocimiento educativo" 
-                  className="w-full max-w-sm mx-auto max-h-32 md:max-h-40 object-cover rounded-lg shadow-lg"
+                  alt="Ciclo de retroalimentación educativa entre maestros" 
+                  className="w-full max-w-md mx-auto rounded-lg shadow-lg"
                   data-testid="img-hero-collaboration"
                 />
               </div>

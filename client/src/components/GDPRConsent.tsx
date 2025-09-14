@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Shield, Info } from 'lucide-react'
-import teachersCollaboration from '@assets/imagen_1757873882629.png'
+import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
 
 interface GDPRConsentProps {
   onAccept: () => void
@@ -26,7 +26,7 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
         <div className="mb-4">
           <img 
             src={teachersCollaboration} 
-            alt="Joven maestro y maestra en colaboración educativa" 
+            alt="Ciclo de retroalimentación educativa" 
             className="w-24 h-16 object-cover rounded mx-auto mb-4"
             data-testid="img-small-collaboration"
           />

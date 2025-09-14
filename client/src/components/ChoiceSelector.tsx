@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BookOpen, Users, Share2, Search, ArrowLeft } from 'lucide-react'
-import teachersCollaboration from '@assets/imagen_1757873882629.png'
+import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
 
 interface ChoiceSelectorProps {
   onChoice: (choice: 'share' | 'learn') => void
@@ -15,7 +15,7 @@ export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
         <div className="mb-4">
           <img 
             src={teachersCollaboration} 
-            alt="Joven maestro y maestra en colaboración educativa" 
+            alt="Ciclo de retroalimentación educativa" 
             className="w-24 h-16 object-cover rounded mx-auto mb-4"
             data-testid="img-small-collaboration"
           />
