@@ -15,7 +15,7 @@ export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
         <div className="mb-4">
           <img 
             src={teachersCollaboration} 
-            alt="Colaboración educativa" 
+            alt="Joven maestro y maestra en colaboración educativa" 
             className="w-24 h-16 object-cover rounded mx-auto mb-4"
             data-testid="img-small-collaboration"
           />

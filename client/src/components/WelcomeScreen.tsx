@@ -22,7 +22,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             <div className="mb-6">
               <img 
                 src={teachersCollaboration} 
-                alt="Maestros compartiendo conocimiento y colaborando en educación" 
+                alt="Joven maestro y maestra colaborando y compartiendo conocimiento educativo" 
                 className="w-full max-w-2xl mx-auto rounded-lg shadow-lg"
                 data-testid="img-hero-collaboration"
               />
