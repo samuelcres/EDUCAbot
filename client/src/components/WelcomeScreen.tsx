@@ -1,0 +1,104 @@
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
+
+interface WelcomeScreenProps {
+  onStart: () => void
+}
+
+export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background to-muted/30 flex items-center justify-center p-4">
+      <Card className="max-w-2xl w-full">
+        <CardHeader className="text-center pb-6">
+          <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+            <Bot className="w-8 h-8 text-primary" />
+          </div>
+          <CardTitle className="text-2xl font-bold">
+            Bienvenido a EduBot
+          </CardTitle>
+          <p className="text-muted-foreground text-lg">
+            Tu asistente inteligente para la formación docente en educación primaria
+          </p>
+        </CardHeader>
+        
+        <CardContent className="space-y-6">
+          <div className="bg-muted/50 p-6 rounded-lg">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
+              ¿Qué puedes hacer aquí?
+            </h3>
+            <div className="grid gap-3 text-sm">
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                <span>Compartir tus experiencias pedagógicas con otros maestros</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                <span>Aprender de las experiencias de tus compañeros</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                <span>Obtener retroalimentación personalizada usando IA</span>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
+                <span>Explorar metodologías innovadoras para el aula</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-3 flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-primary" />
+              Áreas de formación disponibles
+            </h3>
+            <div className="grid grid-cols-2 gap-2">
+              <Badge variant="secondary" className="justify-center p-2">
+                <Users className="w-3 h-3 mr-1" />
+                Atención a la Diversidad
+              </Badge>
+              <Badge variant="secondary" className="justify-center p-2">
+                <BookOpen className="w-3 h-3 mr-1" />
+                Metodología
+              </Badge>
+              <Badge variant="secondary" className="justify-center p-2">
+                <Heart className="w-3 h-3 mr-1" />
+                Convivencia
+              </Badge>
+              <Badge variant="secondary" className="justify-center p-2">
+                <ClipboardCheck className="w-3 h-3 mr-1" />
+                Evaluación
+              </Badge>
+            </div>
+          </div>
+
+          <div className="bg-primary/5 border border-primary/20 p-4 rounded-lg">
+            <div className="flex items-start gap-3">
+              <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Bot className="w-3 h-3 text-primary" />
+              </div>
+              <div className="text-sm">
+                <p className="font-medium text-primary mb-1">Inteligencia Artificial integrada</p>
+                <p className="text-muted-foreground">
+                  Cuando no hay experiencias previas registradas, EduBot puede proporcionarte 
+                  retroalimentación usando fuentes externas de conocimiento educativo.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <Button 
+            onClick={onStart}
+            className="w-full h-12 text-base hover-elevate active-elevate-2"
+            data-testid="button-start-chat"
+          >
+            Comenzar conversación
+            <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

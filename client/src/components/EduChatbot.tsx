@@ -1,0 +1,185 @@
+import { useState } from 'react'
+import { WelcomeScreen } from './WelcomeScreen'
+import { GDPRConsent } from './GDPRConsent'
+import { ChoiceSelector } from './ChoiceSelector'
+import { AreaSelector, type AreaSelectionData } from './AreaSelector'
+import { ChatInterface } from './ChatInterface'
+import { ThemeToggle } from './ThemeToggle'
+
+type ChatStep = 'welcome' | 'gdpr' | 'choice' | 'area' | 'chat'
+type UserChoice = 'share' | 'learn'
+
+interface Message {
+  id: string
+  content: string
+  isBot: boolean
+  timestamp: string
+}
+
+interface ChatState {
+  step: ChatStep
+  choice?: UserChoice
+  areaData?: AreaSelectionData
+  messages: Message[]
+  isTyping: boolean
+}
+
+export function EduChatbot() {
+  const [state, setState] = useState<ChatState>({
+    step: 'welcome',
+    messages: [],
+    isTyping: false
+  })
+
+  const addMessage = (content: string, isBot: boolean) => {
+    const newMessage: Message = {
+      id: Date.now().toString(),
+      content,
+      isBot,
+      timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+    }
+    
+    setState(prev => ({
+      ...prev,
+      messages: [...prev.messages, newMessage]
+    }))
+  }
+
+  const simulateBotResponse = (content: string, delay = 1500) => {
+    setState(prev => ({ ...prev, isTyping: true }))
+    
+    setTimeout(() => {
+      setState(prev => ({ ...prev, isTyping: false }))
+      addMessage(content, true)
+    }, delay)
+  }
+
+  const handleStart = () => {
+    setState(prev => ({ ...prev, step: 'gdpr' }))
+  }
+
+  const handleGDPRAccept = () => {
+    setState(prev => ({ ...prev, step: 'choice' }))
+  }
+
+  const handleGDPRDecline = () => {
+    setState(prev => ({ ...prev, step: 'welcome' }))
+    // In a real app, you might redirect to another page or show an alternative
+  }
+
+  const handleChoice = (choice: UserChoice) => {
+    setState(prev => ({ ...prev, choice, step: 'area' }))
+  }
+
+  const handleAreaSelection = (areaData: AreaSelectionData) => {
+    setState(prev => ({ 
+      ...prev, 
+      areaData, 
+      step: 'chat',
+      messages: []
+    }))
+
+    // Start chat with welcome message based on choice and area
+    const areaNames = {
+      diversidad: 'Atención a la Diversidad',
+      metodologia: 'Metodología',
+      convivencia: 'Convivencia',
+      evaluacion: 'Evaluación'
+    }
+
+    let welcomeMessage = `¡Perfecto! Has elegido ${state.choice === 'share' ? 'compartir' : 'aprender sobre'} experiencias en ${areaNames[areaData.area as keyof typeof areaNames]}.`
+    
+    if (areaData.grade) {
+      welcomeMessage += ` Para ${areaData.grade}º de primaria.`
+    }
+    
+    if (areaData.subject) {
+      welcomeMessage += ` En el área de ${areaData.subject}.`
+    }
+
+    if (state.choice === 'share') {
+      welcomeMessage += '\n\n¿Podrías contarme sobre la experiencia que quieres compartir? Incluye todos los detalles que consideres relevantes.'
+    } else {
+      welcomeMessage += '\n\n¿Qué aspectos específicos te gustaría conocer o qué tipo de experiencias estás buscando?'
+    }
+
+    setTimeout(() => {
+      addMessage(welcomeMessage, true)
+    }, 500)
+  }
+
+  const handleSendMessage = (message: string) => {
+    addMessage(message, false)
+
+    // Simulate bot processing and response
+    const responses = [
+      'Esa es una perspectiva muy interesante. ¿Podrías profundizar un poco más en esa idea?',
+      'Gracias por compartir esa información. ¿Qué resultados obtuviste con esa metodología?',
+      'Me parece una experiencia muy valiosa. ¿Enfrentaste algún desafío durante la implementación?',
+      'Excelente punto. ¿Cómo crees que esto podría adaptarse a otros contextos educativos?',
+      'Muy interesante. ¿Qué recomendaciones darías a otros maestros que quieran implementar algo similar?'
+    ]
+
+    const randomResponse = responses[Math.floor(Math.random() * responses.length)]
+    simulateBotResponse(randomResponse)
+  }
+
+  const handleRestart = () => {
+    setState({
+      step: 'welcome',
+      messages: [],
+      isTyping: false
+    })
+  }
+
+  const handleBack = () => {
+    setState(prev => ({ ...prev, step: 'choice' }))
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Theme toggle - Always visible */}
+      <div className="fixed top-4 right-4 z-50">
+        <ThemeToggle />
+      </div>
+
+      {/* Main content based on current step */}
+      {state.step === 'welcome' && (
+        <WelcomeScreen onStart={handleStart} />
+      )}
+
+      {state.step === 'gdpr' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <GDPRConsent onAccept={handleGDPRAccept} onDecline={handleGDPRDecline} />
+        </div>
+      )}
+
+      {state.step === 'choice' && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <ChoiceSelector onChoice={handleChoice} />
+        </div>
+      )}
+
+      {state.step === 'area' && state.choice && (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <AreaSelector 
+            mode={state.choice} 
+            onSubmit={handleAreaSelection} 
+            onBack={handleBack}
+          />
+        </div>
+      )}
+
+      {state.step === 'chat' && (
+        <div className="h-screen flex flex-col">
+          <ChatInterface
+            messages={state.messages}
+            onSendMessage={handleSendMessage}
+            onRestart={handleRestart}
+            isTyping={state.isTyping}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
