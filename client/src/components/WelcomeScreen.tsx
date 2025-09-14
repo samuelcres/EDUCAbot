@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import ualLogo from '@assets/UAL_1757867083952.png'
+import teachersCollaboration from '@assets/generated_images/Teachers_educational_collaboration_illustration_d4bb949b.png'
 
 interface WelcomeScreenProps {
   onStart: () => void
@@ -15,8 +16,17 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
     <div className="min-h-screen bg-gradient-to-br from-background to-muted/30 flex flex-col">
       {/* Main content */}
       <div className="flex-1 flex items-center justify-center p-4">
-        <Card className="max-w-2xl w-full">
+        <Card className="max-w-4xl w-full">
           <CardHeader className="text-center pb-6">
+            {/* Large hero image */}
+            <div className="mb-6">
+              <img 
+                src={teachersCollaboration} 
+                alt="Maestros compartiendo conocimiento y colaborando en educación" 
+                className="w-full max-w-2xl mx-auto rounded-lg shadow-lg"
+                data-testid="img-hero-collaboration"
+              />
+            </div>
             <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
               <Bot className="w-8 h-8 text-primary" />
             </div>

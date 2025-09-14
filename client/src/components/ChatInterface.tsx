@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { ChatMessage } from './ChatMessage'
 import { TypingIndicator } from './TypingIndicator'
-import { Send, RotateCcw } from 'lucide-react'
+import { Send, RotateCcw, ArrowLeft } from 'lucide-react'
 
 interface Message {
   id: string
@@ -17,6 +17,7 @@ interface ChatInterfaceProps {
   messages: Message[]
   onSendMessage: (message: string) => void
   onRestart: () => void
+  onBack: () => void
   isTyping?: boolean
   disabled?: boolean
 }
@@ -25,6 +26,7 @@ export function ChatInterface({
   messages, 
   onSendMessage, 
   onRestart, 
+  onBack,
   isTyping = false,
   disabled = false
 }: ChatInterfaceProps) {
@@ -51,11 +53,23 @@ export function ChatInterface({
     <div className="flex flex-col h-full">
       {/* Chat Header */}
       <div className="border-b border-border p-4 flex items-center justify-between bg-card">
-        <div>
-          <h2 className="font-semibold">EduBot - Asistente Educativo</h2>
-          <p className="text-sm text-muted-foreground">
-            Chatbot para formación docente
-          </p>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onBack}
+            data-testid="button-back-from-chat"
+            className="hover-elevate active-elevate-2"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Volver
+          </Button>
+          <div>
+            <h2 className="font-semibold">EduBot - Asistente Educativo</h2>
+            <p className="text-sm text-muted-foreground">
+              Chatbot para formación docente
+            </p>
+          </div>
         </div>
         <Button
           variant="outline"

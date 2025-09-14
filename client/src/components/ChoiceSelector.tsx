@@ -1,15 +1,25 @@
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { BookOpen, Users, Share2, Search } from 'lucide-react'
+import { BookOpen, Users, Share2, Search, ArrowLeft } from 'lucide-react'
+import teachersCollaboration from '@assets/generated_images/Teachers_educational_collaboration_illustration_d4bb949b.png'
 
 interface ChoiceSelectorProps {
   onChoice: (choice: 'share' | 'learn') => void
+  onBack: () => void
 }
 
-export function ChoiceSelector({ onChoice }: ChoiceSelectorProps) {
+export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
   return (
     <Card className="max-w-2xl mx-auto">
       <CardHeader className="text-center">
+        <div className="mb-4">
+          <img 
+            src={teachersCollaboration} 
+            alt="Colaboración educativa" 
+            className="w-24 h-16 object-cover rounded mx-auto mb-4"
+            data-testid="img-small-collaboration"
+          />
+        </div>
         <CardTitle className="text-xl font-semibold">¿Qué te gustaría hacer hoy?</CardTitle>
         <p className="text-muted-foreground">
           Elige si quieres compartir tu experiencia o aprender de otros compañeros
@@ -68,6 +78,18 @@ export function ChoiceSelector({ onChoice }: ChoiceSelectorProps) {
             <span>• Convivencia</span>
             <span>• Evaluación</span>
           </div>
+        </div>
+
+        <div className="flex justify-center pt-4">
+          <Button 
+            variant="outline" 
+            onClick={onBack}
+            className="flex-1"
+            data-testid="button-back-from-choice"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Volver
+          </Button>
         </div>
       </CardContent>
     </Card>

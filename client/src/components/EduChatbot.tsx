@@ -168,6 +168,20 @@ export function EduChatbot() {
     setState(prev => ({ ...prev, step: 'choice' }))
   }
 
+  const handleBackFromGDPR = () => {
+    setState(prev => ({ ...prev, step: 'welcome' }))
+  }
+
+  const handleBackFromChoice = () => {
+    setState(prev => ({ ...prev, step: 'gdpr' }))
+  }
+
+  const handleBackFromChat = () => {
+    // Go back to experiences if we came from there, otherwise to area
+    const previousStep = state.choice === 'learn' ? 'experiences' : 'area'
+    setState(prev => ({ ...prev, step: previousStep }))
+  }
+
   return (
     <div className="min-h-screen bg-background">
       {/* Theme toggle - Always visible */}
@@ -182,13 +196,13 @@ export function EduChatbot() {
 
       {state.step === 'gdpr' && (
         <div className="min-h-screen flex items-center justify-center p-4">
-          <GDPRConsent onAccept={handleGDPRAccept} onDecline={handleGDPRDecline} />
+          <GDPRConsent onAccept={handleGDPRAccept} onDecline={handleGDPRDecline} onBack={handleBackFromGDPR} />
         </div>
       )}
 
       {state.step === 'choice' && (
         <div className="min-h-screen flex items-center justify-center p-4">
-          <ChoiceSelector onChoice={handleChoice} />
+          <ChoiceSelector onChoice={handleChoice} onBack={handleBackFromChoice} />
         </div>
       )}
 
@@ -220,6 +234,7 @@ export function EduChatbot() {
             messages={state.messages}
             onSendMessage={handleSendMessage}
             onRestart={handleRestart}
+            onBack={handleBackFromChat}
             isTyping={state.isTyping}
           />
         </div>

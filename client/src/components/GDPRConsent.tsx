@@ -3,13 +3,15 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Shield, Info } from 'lucide-react'
+import teachersCollaboration from '@assets/generated_images/Teachers_educational_collaboration_illustration_d4bb949b.png'
 
 interface GDPRConsentProps {
   onAccept: () => void
   onDecline: () => void
+  onBack: () => void
 }
 
-export function GDPRConsent({ onAccept, onDecline }: GDPRConsentProps) {
+export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
   const [accepted, setAccepted] = useState(false)
 
   const handleAccept = () => {
@@ -21,6 +23,14 @@ export function GDPRConsent({ onAccept, onDecline }: GDPRConsentProps) {
   return (
     <Card className="max-w-2xl mx-auto">
       <CardHeader className="text-center">
+        <div className="mb-4">
+          <img 
+            src={teachersCollaboration} 
+            alt="Colaboración educativa" 
+            className="w-24 h-16 object-cover rounded mx-auto mb-4"
+            data-testid="img-small-collaboration"
+          />
+        </div>
         <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-4">
           <Shield className="w-6 h-6 text-primary" />
         </div>
@@ -62,6 +72,13 @@ export function GDPRConsent({ onAccept, onDecline }: GDPRConsentProps) {
         </div>
 
         <div className="flex gap-3 pt-4">
+          <Button 
+            variant="outline" 
+            onClick={onBack}
+            data-testid="button-back-from-gdpr"
+          >
+            Volver
+          </Button>
           <Button 
             variant="outline" 
             onClick={onDecline}
