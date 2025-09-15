@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertRatingSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Experience routes
@@ -36,6 +37,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching experience:", error);
       res.status(500).json({ error: "Failed to fetch experience" });
+    }
+  });
+
+  // Rating routes
+  app.post("/api/ratings", async (req, res) => {
+    try {
+      // Validate the request body
+      const validatedData = insertRatingSchema.parse(req.body);
+      
+      // Create the rating
+      const rating = await storage.createRating(validatedData);
+      
+      res.status(201).json(rating);
+    } catch (error) {
+      console.error("Error creating rating:", error);
+      if (error instanceof Error && error.name === 'ZodError') {
+        return res.status(400).json({ 
+          error: "Invalid rating data", 
+          details: (error as any).errors 
+        });
+      }
+      res.status(500).json({ error: "Failed to create rating" });
+    }
+  });
+
+  app.get("/api/ratings/average", async (req, res) => {
+    try {
+      const { experienceIds } = req.query;
+      
+      if (!experienceIds) {
+        return res.status(400).json({ error: "experienceIds parameter is required" });
+      }
+      
+      // Parse experienceIds - can be a single ID or comma-separated list
+      const idsArray = typeof experienceIds === 'string' 
+        ? experienceIds.split(',').map(id => id.trim()).filter(Boolean)
+        : [];
+      
+      if (idsArray.length === 0) {
+        return res.json({});
+      }
+      
+      const averages = await storage.getAverageRatings(idsArray);
+      res.json(averages);
+    } catch (error) {
+      console.error("Error fetching average ratings:", error);
+      res.status(500).json({ error: "Failed to fetch average ratings" });
     }
   });
 

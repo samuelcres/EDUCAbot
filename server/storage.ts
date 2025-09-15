@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Experience, type InsertExperience } from "@shared/schema";
+import { type User, type InsertUser, type Experience, type InsertExperience, type Rating, type InsertRating } from "@shared/schema";
 import { randomUUID } from "crypto";
 
 // modify the interface with any CRUD methods
@@ -14,18 +14,27 @@ export interface IStorage {
   getExperiencesByArea(area: string, grade?: string, subject?: string): Promise<Experience[]>;
   getExperience(id: string): Promise<Experience | undefined>;
   createExperience(experience: InsertExperience): Promise<Experience>;
+  
+  // Rating CRUD methods
+  createRating(rating: InsertRating): Promise<Rating>;
+  getRatingsForExperience(experienceId: string): Promise<Rating[]>;
+  getAverageRating(experienceId: string): Promise<number>;
+  getAverageRatings(experienceIds: string[]): Promise<Record<string, number>>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private experiences: Map<string, Experience>;
+  private ratings: Map<string, Rating>;
 
   constructor() {
     this.users = new Map();
     this.experiences = new Map();
+    this.ratings = new Map();
     
     // Add some sample experiences for testing
     this.addSampleExperiences();
+    this.addSampleRatings();
   }
 
   private addSampleExperiences() {
@@ -123,6 +132,68 @@ export class MemStorage implements IStorage {
     };
     this.experiences.set(id, experience);
     return experience;
+  }
+
+  private addSampleRatings() {
+    // Add some sample ratings for existing experiences
+    const experienceIds = Array.from(this.experiences.keys());
+    const sampleRatings = [
+      { experienceId: experienceIds[0], rating: 5, userId: null },
+      { experienceId: experienceIds[0], rating: 4, userId: null },
+      { experienceId: experienceIds[1], rating: 5, userId: null },
+      { experienceId: experienceIds[2], rating: 3, userId: null },
+      { experienceId: experienceIds[2], rating: 4, userId: null },
+      { experienceId: experienceIds[2], rating: 5, userId: null },
+    ];
+
+    sampleRatings.forEach(rating => {
+      const id = randomUUID();
+      const fullRating: Rating = {
+        ...rating,
+        id,
+        createdAt: new Date(),
+      };
+      this.ratings.set(id, fullRating);
+    });
+  }
+
+  async createRating(insertRating: InsertRating): Promise<Rating> {
+    const id = randomUUID();
+    const rating: Rating = {
+      ...insertRating,
+      id,
+      userId: insertRating.userId ?? null,
+      createdAt: new Date(),
+    };
+    this.ratings.set(id, rating);
+    return rating;
+  }
+
+  async getRatingsForExperience(experienceId: string): Promise<Rating[]> {
+    return Array.from(this.ratings.values()).filter(
+      rating => rating.experienceId === experienceId
+    );
+  }
+
+  async getAverageRating(experienceId: string): Promise<number> {
+    const ratings = await this.getRatingsForExperience(experienceId);
+    if (ratings.length === 0) return 0;
+    
+    const sum = ratings.reduce((acc, rating) => acc + rating.rating, 0);
+    return Math.round((sum / ratings.length) * 10) / 10; // Round to 1 decimal place
+  }
+
+  async getAverageRatings(experienceIds: string[]): Promise<Record<string, number>> {
+    const result: Record<string, number> = {};
+    
+    for (const experienceId of experienceIds) {
+      const average = await this.getAverageRating(experienceId);
+      if (average > 0) {
+        result[experienceId] = average;
+      }
+    }
+    
+    return result;
   }
 }
 

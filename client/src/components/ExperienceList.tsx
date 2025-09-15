@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { BookOpen, Users, Heart, ClipboardCheck, Calendar, User, ArrowLeft, MessageSquare } from 'lucide-react'
+import { BookOpen, Users, Heart, ClipboardCheck, Calendar, User, ArrowLeft, MessageSquare, Star } from 'lucide-react'
+import { StarRating } from '@/components/StarRating'
+import { apiRequest, queryClient } from '@/lib/queryClient'
+import { useToast } from '@/hooks/use-toast'
 import { type AreaSelectionData } from './AreaSelector'
-import { type Experience } from '@shared/schema'
+import { type Experience, type InsertRating } from '@shared/schema'
 
 interface ExperienceListProps {
   areaData: AreaSelectionData
@@ -32,6 +35,10 @@ const areaNames = {
 
 export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectExperience }: ExperienceListProps) {
   const [selectedExperience, setSelectedExperience] = useState<Experience | null>(null)
+  const [userRating, setUserRating] = useState<number>(0)
+  const [hasRated, setHasRated] = useState<boolean>(false)
+  
+  const { toast } = useToast()
 
   // Build query URL with parameters
   const buildQueryUrl = () => {
@@ -47,6 +54,44 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
     enabled: mode === 'learn'
   })
 
+  // Query for average ratings of all experiences
+  const experienceIds = experiences.map(exp => exp.id)
+  const { data: averageRatings = {} } = useQuery<Record<string, number>>({
+    queryKey: ['average-ratings', experienceIds],
+    queryFn: async () => {
+      if (experienceIds.length === 0) return {}
+      const response = await fetch(`/api/ratings/average?experienceIds=${experienceIds.join(',')}`)
+      if (!response.ok) {
+        throw new Error('Failed to fetch average ratings')
+      }
+      return response.json()
+    },
+    enabled: mode === 'learn' && experiences.length > 0
+  })
+
+  // Mutation for submitting rating
+  const ratingMutation = useMutation({
+    mutationFn: async (ratingData: InsertRating) => {
+      return apiRequest('POST', '/api/ratings', ratingData)
+    },
+    onSuccess: () => {
+      toast({
+        title: "¡Calificación enviada!",
+        description: "Gracias por calificar esta experiencia.",
+      })
+      setHasRated(true)
+      // Invalidate ratings cache to refresh average ratings
+      queryClient.invalidateQueries({ queryKey: ['average-ratings'] })
+    },
+    onError: (error) => {
+      toast({
+        title: "Error al enviar calificación",
+        description: "No se pudo enviar tu calificación. Inténtalo de nuevo.",
+        variant: "destructive"
+      })
+    }
+  })
+
   const AreaIcon = areaIcons[areaData.area as keyof typeof areaIcons] || BookOpen
   const areaName = areaNames[areaData.area as keyof typeof areaNames] || areaData.area
 
@@ -60,11 +105,24 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
 
   const handleExperienceClick = (experience: Experience) => {
     setSelectedExperience(experience)
+    // Reset rating state when selecting a new experience
+    setUserRating(0)
+    setHasRated(false)
   }
 
   const handleStartWithExperience = () => {
     if (selectedExperience) {
       onSelectExperience(selectedExperience)
+    }
+  }
+
+  const handleRatingSubmit = () => {
+    if (selectedExperience && userRating > 0) {
+      ratingMutation.mutate({
+        experienceId: selectedExperience.id,
+        rating: userRating
+        // userId omitted for anonymous ratings
+      })
     }
   }
 
@@ -158,6 +216,21 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                           <div className="truncate">{experience.subject}</div>
                         )}
                       </div>
+                      {/* Average Rating Display */}
+                      <div className="flex items-center gap-2 mt-2">
+                        <StarRating 
+                          value={averageRatings[experience.id] || 0}
+                          readonly={true}
+                          size="sm"
+                          data-testid={`experience-rating-${experience.id}`}
+                        />
+                        <span className="text-xs text-muted-foreground">
+                          {averageRatings[experience.id] 
+                            ? `${averageRatings[experience.id].toFixed(1)}/5`
+                            : 'Sin calificaciones'
+                          }
+                        </span>
+                      </div>
                     </div>
                     {selectedExperience?.id === experience.id && (
                       <div className="flex-shrink-0">
@@ -174,14 +247,66 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
 
           {selectedExperience && (
             <Card className="bg-primary/5 border-primary/20">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 mb-2">
+              <CardContent className="p-4 space-y-4">
+                <div className="flex items-center gap-2">
                   <MessageSquare className="w-4 h-4 text-primary" />
                   <span className="font-medium text-sm">Experiencia seleccionada</span>
                 </div>
-                <p className="text-sm text-muted-foreground mb-3">
+                <p className="text-sm text-muted-foreground">
                   Discutirás sobre: <strong>{selectedExperience.title}</strong>
                 </p>
+
+                {/* Interactive Rating Section */}
+                {!hasRated && (
+                  <div className="border-t pt-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Star className="w-4 h-4 text-primary" />
+                      <span className="font-medium text-sm">Califica esta experiencia (opcional)</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Tu calificación ayuda a otros docentes a encontrar experiencias valiosas
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <StarRating
+                        value={userRating}
+                        onChange={setUserRating}
+                        readonly={false}
+                        size="md"
+                        data-testid="interactive-rating"
+                      />
+                      {userRating > 0 && (
+                        <Button
+                          onClick={handleRatingSubmit}
+                          disabled={ratingMutation.isPending}
+                          size="sm"
+                          data-testid="button-submit-rating"
+                        >
+                          {ratingMutation.isPending ? (
+                            <>
+                              <div className="animate-spin w-3 h-3 border border-current border-t-transparent rounded-full mr-2"></div>
+                              Enviando...
+                            </>
+                          ) : (
+                            'Enviar calificación'
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {hasRated && (
+                  <div className="border-t pt-4">
+                    <div className="flex items-center gap-2 text-green-600">
+                      <Star className="w-4 h-4 fill-current" />
+                      <span className="text-sm font-medium">¡Calificación enviada!</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Gracias por calificar esta experiencia
+                    </p>
+                  </div>
+                )}
+
                 <Button onClick={handleStartWithExperience} className="w-full" data-testid="button-start-with-experience">
                   Iniciar conversación sobre esta experiencia
                 </Button>
