@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -20,6 +20,14 @@ export const experiences = pgTable("experiences", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const ratings = pgTable("ratings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  experienceId: varchar("experience_id").notNull(),
+  userId: varchar("user_id"), // optional: can be anonymous
+  rating: integer("rating").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -30,7 +38,18 @@ export const insertExperienceSchema = createInsertSchema(experiences).omit({
   createdAt: true,
 });
 
+export const insertRatingSchema = createInsertSchema(ratings)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    rating: z.number().int().min(1).max(5),
+  });
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type InsertExperience = z.infer<typeof insertExperienceSchema>;
 export type Experience = typeof experiences.$inferSelect;
+export type InsertRating = z.infer<typeof insertRatingSchema>;
+export type Rating = typeof ratings.$inferSelect;
