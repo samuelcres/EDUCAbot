@@ -38,7 +38,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
               EduBot
             </h1>
             <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-              Tu asistente inteligente para la formación docente en educación primaria
+              Tu asistente de formación docente basada en retroalimentación horizontal significativa entre maestros de educación primaria
             </p>
           </div>
           

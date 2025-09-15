@@ -25,12 +25,9 @@ const areas = [
 ]
 
 const grades = [
-  { id: '1', name: '1º Primaria' },
-  { id: '2', name: '2º Primaria' },
-  { id: '3', name: '3º Primaria' },
-  { id: '4', name: '4º Primaria' },
-  { id: '5', name: '5º Primaria' },
-  { id: '6', name: '6º Primaria' }
+  { id: '1', name: '1º ciclo' },
+  { id: '2', name: '2º ciclo' },
+  { id: '3', name: '3º ciclo' }
 ]
 
 const subjects = [
