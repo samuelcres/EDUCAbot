@@ -44,8 +44,12 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
   const buildQueryUrl = () => {
     const params = new URLSearchParams()
     params.append('area', areaData.area)
-    if (areaData.grade) params.append('grade', areaData.grade)
-    if (areaData.subject) params.append('subject', areaData.subject)
+    // In 'learn' mode, only filter by area to show all experiences
+    // In other modes, include grade and subject filters
+    if (mode !== 'learn') {
+      if (areaData.grade) params.append('grade', areaData.grade)
+      if (areaData.subject) params.append('subject', areaData.subject)
+    }
     return `/api/experiences?${params.toString()}`
   }
 
