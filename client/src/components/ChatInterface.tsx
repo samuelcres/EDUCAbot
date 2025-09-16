@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { ChatMessage } from './ChatMessage'
 import { TypingIndicator } from './TypingIndicator'
-import { Send, RotateCcw, ArrowLeft } from 'lucide-react'
+import { Send, RotateCcw, ArrowLeft, Save } from 'lucide-react'
 
 interface Message {
   id: string
@@ -18,6 +18,7 @@ interface ChatInterfaceProps {
   onSendMessage: (message: string) => void
   onRestart: () => void
   onBack: () => void
+  onFinishExperience?: () => void
   isTyping?: boolean
   disabled?: boolean
 }
@@ -27,6 +28,7 @@ export function ChatInterface({
   onSendMessage, 
   onRestart, 
   onBack,
+  onFinishExperience,
   isTyping = false,
   disabled = false
 }: ChatInterfaceProps) {
@@ -71,16 +73,30 @@ export function ChatInterface({
             </p>
           </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onRestart}
-          data-testid="button-restart-chat"
-          className="hover-elevate active-elevate-2"
-        >
-          <RotateCcw className="w-4 h-4 mr-2" />
-          Reiniciar
-        </Button>
+        <div className="flex items-center gap-2">
+          {messages.length >= 4 && onFinishExperience && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={onFinishExperience}
+              data-testid="button-finish-experience"
+              className="hover-elevate active-elevate-2"
+            >
+              <Save className="w-4 h-4 mr-2" />
+              Guardar como experiencia
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRestart}
+            data-testid="button-restart-chat"
+            className="hover-elevate active-elevate-2"
+          >
+            <RotateCcw className="w-4 h-4 mr-2" />
+            Reiniciar
+          </Button>
+        </div>
       </div>
 
       {/* Messages Area */}
