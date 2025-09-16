@@ -3,7 +3,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
-import ualLogo from '@assets/UAL_1757867083952.png'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
 
 interface WelcomeScreenProps {
@@ -60,7 +59,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                   </div>
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
-                    <span className="text-slate-600 dark:text-slate-300">Aprender de compañeros</span>
+                    <span className="text-slate-600 dark:text-slate-300">Aprender de compañeros/as</span>
                   </div>
                   <div className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0"></div>
@@ -137,13 +136,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
       <footer className="border-t border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm p-4 sm:p-6">
         <div className="max-w-4xl mx-auto">
           <div className="flex flex-col items-center gap-4">
-            <div className="flex items-center gap-6">
-              <img 
-                src={ualLogo} 
-                alt="Universidad de Almería" 
-                className="h-10 object-contain opacity-80 hover:opacity-100 transition-opacity"
-                data-testid="img-ual-logo"
-              />
+            <div className="flex items-center justify-center">
               <img 
                 src={catedraLogo} 
                 alt="Cátedra Eduemer" 
