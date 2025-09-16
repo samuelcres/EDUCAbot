@@ -132,7 +132,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
 
   if (isLoading) {
     return (
-      <Card className="max-w-4xl mx-auto">
+      <Card className="max-w-2xl mx-auto">
         <CardContent className="flex items-center justify-center py-8">
           <div className="text-center">
             <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
@@ -144,7 +144,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-4 sm:space-y-6">
       {/* Header */}
       <Card>
         <CardHeader>

@@ -26,11 +26,11 @@ export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
         </p>
       </CardHeader>
       
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 sm:space-y-4">
         <div className="grid gap-4">
           <Button
             variant="outline"
-            className="h-auto p-6 hover-elevate active-elevate-2"
+            className="h-auto p-4 sm:p-6 hover-elevate active-elevate-2"
             onClick={() => onChoice('share')}
             data-testid="button-choice-share"
           >
@@ -49,7 +49,7 @@ export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
 
           <Button
             variant="outline"
-            className="h-auto p-6 hover-elevate active-elevate-2"
+            className="h-auto p-4 sm:p-6 hover-elevate active-elevate-2"
             onClick={() => onChoice('learn')}
             data-testid="button-choice-learn"
           >
@@ -67,12 +67,12 @@ export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
           </Button>
         </div>
 
-        <div className="bg-muted/50 p-4 rounded-lg mt-6">
+        <div className="bg-muted/50 p-3 sm:p-4 rounded-lg mt-4 sm:mt-6">
           <div className="flex items-center gap-2 mb-2">
             <BookOpen className="w-4 h-4 text-primary" />
             <span className="font-medium text-sm">Áreas disponibles:</span>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 text-xs text-muted-foreground">
             <span>• Atención a la Diversidad</span>
             <span>• Metodología</span>
             <span>• Convivencia</span>
@@ -80,7 +80,7 @@ export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
           </div>
         </div>
 
-        <div className="flex justify-center pt-4">
+        <div className="flex justify-center pt-3 sm:pt-4">
           <Button 
             variant="outline" 
             onClick={onBack}

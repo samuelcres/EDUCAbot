@@ -37,8 +37,8 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
         <CardTitle className="text-xl font-semibold">Protección de Datos Personales</CardTitle>
       </CardHeader>
       
-      <CardContent className="space-y-4">
-        <div className="bg-muted/50 p-4 rounded-lg">
+      <CardContent className="space-y-3 sm:space-y-4">
+        <div className="bg-muted/50 p-3 sm:p-4 rounded-lg">
           <div className="flex items-start gap-2">
             <Info className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
             <div className="text-sm leading-relaxed">
@@ -71,7 +71,7 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
           </div>
         </div>
 
-        <div className="flex gap-3 pt-4">
+        <div className="flex flex-col sm:flex-row gap-3 pt-3 sm:pt-4">
           <Button 
             variant="outline" 
             onClick={onBack}
@@ -93,7 +93,8 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
             className="flex-1"
             data-testid="button-gdpr-accept"
           >
-            Acepto y continuar
+            <span className="hidden sm:inline">Acepto y continuar</span>
+            <span className="sm:hidden">Acepto</span>
           </Button>
         </div>
       </CardContent>

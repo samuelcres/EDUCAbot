@@ -70,7 +70,7 @@ export function AreaSelector({ mode, onSubmit, onBack }: AreaSelectorProps) {
         </p>
       </CardHeader>
       
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4 sm:space-y-6">
         <div>
           <label className="text-sm font-medium mb-3 block">Área temática *</label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -137,7 +137,7 @@ export function AreaSelector({ mode, onSubmit, onBack }: AreaSelectorProps) {
             </div>
 
             {selectedAreaData && (
-              <div className="bg-muted/50 p-4 rounded-lg">
+              <div className="bg-muted/50 p-3 sm:p-4 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
                   <selectedAreaData.icon className="w-4 h-4 text-primary" />
                   <span className="font-medium text-sm">Área seleccionada:</span>
@@ -160,7 +160,7 @@ export function AreaSelector({ mode, onSubmit, onBack }: AreaSelectorProps) {
           </div>
         )}
 
-        <div className="flex gap-3 pt-4">
+        <div className="flex gap-3 pt-3 sm:pt-4">
           <Button 
             variant="outline" 
             onClick={onBack}

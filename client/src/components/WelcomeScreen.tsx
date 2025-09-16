@@ -15,7 +15,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex flex-col">
       {/* Hero Image Section */}
-      <div className="text-center pt-8 pb-6">
+      <div className="text-center pt-4 pb-3 sm:pt-8 sm:pb-6">
         <div className="mx-auto max-w-xs mb-6">
           <img 
             src={teachersCollaboration} 
@@ -27,10 +27,10 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
       </div>
       
       {/* Main Content */}
-      <div className="flex-1 flex items-start justify-center px-4 pb-8">
-        <div className="max-w-4xl w-full space-y-8">
+      <div className="flex-1 flex items-start justify-center px-4 pb-4 sm:pb-8">
+        <div className="max-w-4xl w-full space-y-4 sm:space-y-8">
           {/* Title Section */}
-          <div className="text-center space-y-4">
+          <div className="text-center space-y-3 sm:space-y-4">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-2xl shadow-lg mb-4">
               <Bot className="w-8 h-8 text-white" />
             </div>
@@ -46,7 +46,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
           <div className="grid md:grid-cols-2 gap-6">
             {/* What you can do */}
             <Card className="border-0 shadow-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center">
                     <Users className="w-5 h-5 text-white" />
@@ -72,7 +72,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             
             {/* Areas */}
             <Card className="border-0 shadow-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center">
                     <BookOpen className="w-5 h-5 text-white" />
@@ -134,7 +134,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
       </div>
 
       {/* Modern Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm p-6">
+      <footer className="border-t border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm p-4 sm:p-6">
         <div className="max-w-4xl mx-auto">
           <div className="flex flex-col items-center gap-4">
             <div className="flex items-center gap-6">

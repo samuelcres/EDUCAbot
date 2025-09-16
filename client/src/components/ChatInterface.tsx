@@ -56,8 +56,8 @@ export function ChatInterface({
   return (
     <div className="flex flex-col h-full">
       {/* Chat Header */}
-      <div className="border-b border-border p-4 flex items-center justify-between bg-card">
-        <div className="flex items-center gap-4">
+      <div className="border-b border-border p-3 sm:p-4 flex items-center justify-between bg-card">
+        <div className="flex items-center gap-2 sm:gap-4">
           <Button
             variant="ghost"
             size="sm"
@@ -86,7 +86,8 @@ export function ChatInterface({
               className="hover-elevate active-elevate-2"
             >
               <Save className="w-4 h-4 mr-2" />
-              {isSaving ? 'Guardando...' : 'Guardar como experiencia'}
+              <span className="hidden sm:inline">{isSaving ? 'Guardando...' : 'Guardar como experiencia'}</span>
+              <span className="sm:hidden">{isSaving ? 'Guardando...' : 'Guardar'}</span>
             </Button>
           )}
           <Button
@@ -97,7 +98,8 @@ export function ChatInterface({
             className="hover-elevate active-elevate-2"
           >
             <RotateCcw className="w-4 h-4 mr-2" />
-            Reiniciar
+            <span className="hidden sm:inline">Reiniciar</span>
+            <span className="sm:hidden">Reset</span>
           </Button>
         </div>
       </div>
@@ -126,7 +128,7 @@ export function ChatInterface({
       </div>
 
       {/* Input Area */}
-      <div className="border-t border-border p-4 bg-card">
+      <div className="border-t border-border p-3 sm:p-4 bg-card">
         <form onSubmit={handleSubmit} className="flex gap-2">
           <Input
             value={input}
