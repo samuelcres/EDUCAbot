@@ -42,12 +42,14 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
           <div className="flex items-start gap-2">
             <Info className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
             <div className="text-sm leading-relaxed">
-              <p className="font-medium mb-2">¿Cómo utilizamos tus datos?</p>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Almacenamos tus experiencias educativas de forma anónima</li>
-                <li>• No recopilamos datos personales identificables</li>
-                <li>• La información se usa únicamente para mejorar la formación docente</li>
-                <li>• Puedes solicitar la eliminación de tus datos en cualquier momento</li>
+              <p className="font-medium mb-3">CLÁUSULA INFORMATIVA</p>
+              <ul className="space-y-2 text-muted-foreground">
+                <li><strong>Responsable:</strong> INNOVAGOGÍA</li>
+                <li><strong>Finalidad:</strong> Gestionar y responder a las consultas o comunicaciones recibidas a través del formulario de contacto.</li>
+                <li><strong>Legitimación:</strong> Consentimiento del interesado. Los datos se alojarán en los servidores de Raiola Networks S.L</li>
+                <li><strong>Destinatarios:</strong> No se cederán datos salvo obligación legal.</li>
+                <li><strong>Derechos:</strong> Tiene derecho a acceder, rectificar y suprimir los datos, así como otros derechos.</li>
+                <li><strong>Información adicional:</strong> Puede consultar la información adicional en el siguiente enlace.</li>
               </ul>
             </div>
           </div>
@@ -65,8 +67,7 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
               htmlFor="gdpr-consent" 
               className="text-sm leading-relaxed cursor-pointer"
             >
-              He leído y acepto el tratamiento de mis datos conforme a la política de privacidad. 
-              Entiendo que mis contribuciones serán almacenadas de forma anónima para fines educativos.
+              He leído y acepto la Política de Privacidad de este sitio web.
             </label>
           </div>
         </div>
