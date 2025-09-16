@@ -21,6 +21,7 @@ interface ChatInterfaceProps {
   onFinishExperience?: () => void
   isTyping?: boolean
   disabled?: boolean
+  isSaving?: boolean
 }
 
 export function ChatInterface({ 
@@ -30,7 +31,8 @@ export function ChatInterface({
   onBack,
   onFinishExperience,
   isTyping = false,
-  disabled = false
+  disabled = false,
+  isSaving = false
 }: ChatInterfaceProps) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -79,11 +81,12 @@ export function ChatInterface({
               variant="default"
               size="sm"
               onClick={onFinishExperience}
+              disabled={isSaving}
               data-testid="button-finish-experience"
               className="hover-elevate active-elevate-2"
             >
               <Save className="w-4 h-4 mr-2" />
-              Guardar como experiencia
+              {isSaving ? 'Guardando...' : 'Guardar como experiencia'}
             </Button>
           )}
           <Button

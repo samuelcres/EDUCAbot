@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
 import { WelcomeScreen } from './WelcomeScreen'
 import { GDPRConsent } from './GDPRConsent'
 import { ChoiceSelector } from './ChoiceSelector'
@@ -6,7 +7,9 @@ import { AreaSelector, type AreaSelectionData } from './AreaSelector'
 import { ExperienceList } from './ExperienceList'
 import { ChatInterface } from './ChatInterface'
 import { ThemeToggle } from './ThemeToggle'
-import { type Experience } from '@shared/schema'
+import { type Experience, type InsertExperience } from '@shared/schema'
+import { apiRequest, queryClient } from '@/lib/queryClient'
+import { useToast } from '@/hooks/use-toast'
 
 type ChatStep = 'welcome' | 'gdpr' | 'choice' | 'area' | 'experiences' | 'chat'
 type UserChoice = 'share' | 'learn'
@@ -32,6 +35,37 @@ export function EduChatbot() {
     step: 'welcome',
     messages: [],
     isTyping: false
+  })
+  
+  const { toast } = useToast()
+  
+  const saveExperienceMutation = useMutation({
+    mutationFn: async (experienceData: InsertExperience) => {
+      const response = await apiRequest('POST', '/api/experiences', experienceData)
+      return response.json()
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Experiencia guardada',
+        description: 'Tu experiencia ha sido guardada exitosamente y estará disponible para otros maestros.',
+      })
+      // Reset to welcome after successful save
+      setState({
+        step: 'welcome',
+        messages: [],
+        isTyping: false
+      })
+      // Invalidate experiences cache to refresh the list
+      queryClient.invalidateQueries({ queryKey: ['/api/experiences'] })
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error al guardar',
+        description: 'Hubo un problema al guardar tu experiencia. Por favor, inténtalo de nuevo.',
+        variant: 'destructive',
+      })
+      console.error('Error saving experience:', error)
+    }
   })
 
   const addMessage = (content: string, isBot: boolean) => {
@@ -182,6 +216,62 @@ export function EduChatbot() {
     setState(prev => ({ ...prev, step: previousStep }))
   }
 
+  const handleFinishExperience = () => {
+    // Prevent multiple submissions while save is in progress
+    if (saveExperienceMutation.isPending) return;
+    
+    if (!state.areaData || !state.messages.length) {
+      toast({
+        title: 'No hay contenido suficiente',
+        description: 'Necesitas tener una conversación antes de guardar la experiencia.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // Extract user messages (not bot messages) for the experience content
+    const userMessages = state.messages
+      .filter(message => !message.isBot)
+      .map(message => message.content)
+      .join('\n\n')
+
+    if (!userMessages.trim()) {
+      toast({
+        title: 'No hay contenido del usuario',
+        description: 'No se encontró contenido de usuario para guardar.',
+        variant: 'destructive',
+      })
+      return
+    }
+
+    // Create a title based on area and first part of user content
+    const areaNames = {
+      diversidad: 'Atención a la Diversidad',
+      metodologia: 'Metodología', 
+      convivencia: 'Convivencia',
+      evaluacion: 'Evaluación'
+    }
+
+    const areaName = areaNames[state.areaData.area as keyof typeof areaNames] || state.areaData.area
+    const firstWords = userMessages.split(' ').slice(0, 8).join(' ')
+    const title = firstWords.length > 30 
+      ? `Experiencia en ${areaName}: ${firstWords}...`
+      : `Experiencia en ${areaName}: ${firstWords}`
+
+    // Build the experience data
+    const experienceData: InsertExperience = {
+      title: title.slice(0, 200), // Ensure title isn't too long
+      content: userMessages,
+      area: state.areaData.area,
+      grade: state.areaData.grade || null,
+      subject: state.areaData.subject || null,
+      authorId: null // Anonymous for now
+    }
+
+    // Save the experience
+    saveExperienceMutation.mutate(experienceData)
+  }
+
   return (
     <div className="min-h-screen bg-background">
       {/* Theme toggle - Always visible */}
@@ -235,7 +325,10 @@ export function EduChatbot() {
             onSendMessage={handleSendMessage}
             onRestart={handleRestart}
             onBack={handleBackFromChat}
+            onFinishExperience={state.choice === 'share' ? handleFinishExperience : undefined}
             isTyping={state.isTyping}
+            disabled={saveExperienceMutation.isPending}
+            isSaving={saveExperienceMutation.isPending}
           />
         </div>
       )}
