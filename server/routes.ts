@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRatingSchema } from "@shared/schema";
+import { insertRatingSchema, insertExperienceSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Experience routes
@@ -37,6 +37,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching experience:", error);
       res.status(500).json({ error: "Failed to fetch experience" });
+    }
+  });
+
+  app.post("/api/experiences", async (req, res) => {
+    try {
+      // Validate the request body
+      const validatedData = insertExperienceSchema.parse(req.body);
+      
+      // Create the experience
+      const experience = await storage.createExperience(validatedData);
+      
+      res.status(201).json(experience);
+    } catch (error) {
+      console.error("Error creating experience:", error);
+      if (error instanceof Error && error.name === 'ZodError') {
+        return res.status(400).json({ 
+          error: "Invalid experience data", 
+          details: (error as any).errors 
+        });
+      }
+      res.status(500).json({ error: "Failed to create experience" });
     }
   });
 
