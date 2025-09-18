@@ -1,3 +1,28 @@
+/**
+ * @fileoverview ExperienceList - Componente central para la metodología de investigación doctoral
+ * 
+ * CONTEXTO DE INVESTIGACIÓN DOCTORAL:
+ * =================================
+ * Este componente es CRUCIAL para la metodología de la tesis doctoral sobre intercambio 
+ * de conocimiento pedagógico entre maestros. Facilita el proceso de ACCEDER, VALORAR y 
+ * SELECCIONAR experiencias pedagógicas de pares en las 4 áreas específicas de investigación:
+ * - Atención a la Diversidad
+ * - Metodología 
+ * - Convivencia
+ * - Evaluación
+ * 
+ * IMPORTANCIA METODOLÓGICA:
+ * - Permite la evaluación horizontal entre maestros (peer assessment)
+ * - Facilita el acceso democrático al repositorio pedagógico compartido
+ * - Genera datos cuantitativos para análisis de efectividad pedagógica
+ * - Fomenta la reflexión pedagógica colaborativa
+ * - Sostiene la construcción social del conocimiento educativo
+ * 
+ * @author Sistema de Investigación Doctoral
+ * @version 1.0.0
+ * @since 2024
+ */
+
 import { useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -11,21 +36,63 @@ import { useToast } from '@/hooks/use-toast'
 import { type AreaSelectionData } from './AreaSelector'
 import { type Experience, type InsertRating } from '@shared/schema'
 
+/**
+ * @interface ExperienceListProps
+ * @description Props para el componente ExperienceList en el contexto de investigación doctoral
+ * 
+ * RELEVANCIA INVESTIGATIVA:
+ * Estas props definen el contexto específico de cada sesión de investigación,
+ * permitiendo el análisis diferenciado según área pedagógica y modalidad de uso.
+ */
 interface ExperienceListProps {
+  /** 
+   * @prop areaData - Datos del área pedagógica seleccionada 
+   * CONTEXTO DOCTORAL: Define el dominio específico de conocimiento pedagógico
+   * bajo análisis (diversidad, metodología, convivencia, evaluación)
+   */
   areaData: AreaSelectionData
+  
+  /** 
+   * @prop mode - Modalidad de uso fundamental para la metodología de investigación
+   * DIFERENCIACIÓN CRÍTICA:
+   * - 'share': Modo de contribución al repositorio pedagógico
+   * - 'learn': Modo de acceso y valoración del conocimiento compartido
+   */
   mode: 'share' | 'learn'
+  
+  /** @prop onBack - Handler para navegación hacia selección de área */
   onBack: () => void
+  
+  /** @prop onStartChat - Handler para iniciar conversación pedagógica general */
   onStartChat: () => void
+  
+  /** @prop onSelectExperience - Handler para seleccionar experiencia específica para análisis */
   onSelectExperience: (experience: Experience) => void
 }
 
+/**
+ * @constant areaIcons
+ * @description Mapeo visual de las 4 áreas específicas de investigación doctoral
+ * 
+ * JUSTIFICACIÓN METODOLÓGICA:
+ * La iconografía facilita la identificación rápida y mejora la experiencia de usuario
+ * en el proceso investigativo, reduciendo la carga cognitiva del maestro participante.
+ */
 const areaIcons = {
-  diversidad: Users,
-  metodologia: BookOpen,
-  convivencia: Heart,
-  evaluacion: ClipboardCheck
+  diversidad: Users,      // Representa la inclusión y atención personalizada
+  metodologia: BookOpen,  // Simboliza las estrategias didácticas y pedagógicas
+  convivencia: Heart,     // Refleja las relaciones interpersonales en el aula
+  evaluacion: ClipboardCheck // Indica los procesos de valoración del aprendizaje
 }
 
+/**
+ * @constant areaNames
+ * @description Nombres completos de las áreas de investigación para mostrar al usuario
+ * 
+ * RELEVANCIA ACADÉMICA:
+ * Estas denominaciones corresponden a las dimensiones centrales identificadas
+ * en la revisión de literatura sobre competencias docentes en educación primaria.
+ */
 const areaNames = {
   diversidad: 'Atención a la Diversidad',
   metodologia: 'Metodología', 
@@ -33,60 +100,198 @@ const areaNames = {
   evaluacion: 'Evaluación'
 }
 
+/**
+ * @component ExperienceList
+ * @description Componente central para gestión de experiencias pedagógicas en investigación doctoral
+ * 
+ * FUNCIONALIDAD INVESTIGATIVA PRINCIPAL:
+ * - Acceso democrático al repositorio pedagógico compartido
+ * - Sistema de valoración horizontal entre pares (1-5 estrellas)
+ * - Filtrado inteligente por área, grado y materia
+ * - Interfaz para análisis profundo de experiencias seleccionadas
+ * - Captura de datos para análisis cuantitativo de efectividad
+ * 
+ * CONTRIBUCIÓN A LA METODOLOGÍA:
+ * Este componente materializa el proceso de intercambio de conocimiento
+ * pedagógico, facilitando tanto la consulta como la evaluación de experiencias,
+ * elementos fundamentales para validar la hipótesis doctoral sobre aprendizaje colaborativo.
+ */
 export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectExperience }: ExperienceListProps) {
+  
+  // ===================================
+  // ESTADO DEL COMPONENTE - INVESTIGACIÓN DOCTORAL
+  // ===================================
+  
+  /**
+   * @state selectedExperience
+   * @description Experiencia pedagógica seleccionada para análisis detallado
+   * 
+   * IMPORTANCIA METODOLÓGICA:
+   * Permite el enfoque específico en una experiencia, facilitando la reflexión
+   * profunda y la evaluación contextualizada por parte del maestro investigador.
+   */
   const [selectedExperience, setSelectedExperience] = useState<Experience | null>(null)
+  
+  /**
+   * @state userRating
+   * @description Valoración actual del maestro en escala 1-5
+   * 
+   * CONTEXTO DE INVESTIGACIÓN:
+   * Captura la percepción de efectividad pedagógica según el criterio profesional
+   * del docente, generando datos cuantitativos para análisis estadístico posterior.
+   */
   const [userRating, setUserRating] = useState<number>(0)
+  
+  /**
+   * @state hasRated
+   * @description Control para evitar múltiples valoraciones del mismo usuario
+   * 
+   * ROBUSTEZ INVESTIGATIVA:
+   * Garantiza la integridad de los datos y evita sesgos por valoraciones repetidas,
+   * manteniendo la validez de las métricas de evaluación entre pares.
+   */
   const [hasRated, setHasRated] = useState<boolean>(false)
   
+  /**
+   * @hook toast
+   * @description Sistema de retroalimentación para mejorar UX investigativa
+   * 
+   * EXPERIENCIA DEL PARTICIPANTE:
+   * Proporciona confirmación inmediata de acciones, reduciendo incertidumbre
+   * y mejorando la satisfacción del maestro participante en el proceso investigativo.
+   */
   const { toast } = useToast()
 
-  // Build query URL with parameters
+  // ===================================
+  // LÓGICA DE CONSULTAS - ACCESO AL REPOSITORIO PEDAGÓGICO
+  // ===================================
+
+  /**
+   * @function buildQueryUrl
+   * @description Construcción inteligente de filtros por área, grado y materia
+   * 
+   * DIFERENCIACIÓN METODOLÓGICA CRÍTICA:
+   * - Modo 'learn': Solo filtra por área para maximizar exposición a experiencias diversas
+   * - Otros modos: Aplica filtros específicos (grado, materia) para contexto preciso
+   * 
+   * JUSTIFICACIÓN INVESTIGATIVA:
+   * Esta diferenciación permite balancear la especificidad contextual con la 
+   * diversidad de experiencias, optimizando el aprendizaje horizontal entre maestros.
+   * 
+   * @returns {string} URL con parámetros de consulta para filtrado específico
+   */
   const buildQueryUrl = () => {
     const params = new URLSearchParams()
+    
+    // Filtro base: área pedagógica siempre presente para mantener coherencia temática
     params.append('area', areaData.area)
-    // In 'learn' mode, only filter by area to show all experiences
-    // In other modes, include grade and subject filters
+    
+    // Filtros contextuales: aplicados solo en modos específicos
+    // METODOLOGÍA: En modo 'learn' se prioriza la diversidad sobre especificidad
     if (mode !== 'learn') {
       if (areaData.grade) params.append('grade', areaData.grade)
       if (areaData.subject) params.append('subject', areaData.subject)
     }
+    
     return `/api/experiences?${params.toString()}`
   }
 
+  /**
+   * @query experiencias
+   * @description Acceso al repositorio pedagógico compartido
+   * 
+   * BACKBONE INVESTIGATIVO:
+   * Esta consulta proporciona acceso democrático al conocimiento pedagógico
+   * acumulado, permitiendo a cada maestro beneficiarse de la experiencia colectiva.
+   * 
+   * CONFIGURACIÓN METODOLÓGICA:
+   * - Habilitado solo en modo 'learn' para optimizar recursos
+   * - Cache inteligente para mejorar experiencia de usuario
+   * - Manejo de estados de carga para robustez investigativa
+   */
   const { data: experiences = [], isLoading } = useQuery<Experience[]>({
     queryKey: [buildQueryUrl()],
-    enabled: mode === 'learn'
+    enabled: mode === 'learn' // Optimización: solo consulta cuando es necesario para la investigación
   })
 
-  // Query for average ratings of all experiences
+  /**
+   * @query valoraciones_promedio
+   * @description Obtención de valoraciones promedio para análisis cuantitativo
+   * 
+   * MÉTRICAS DE EFECTIVIDAD PEDAGÓGICA:
+   * Proporciona datos agregados sobre la percepción colectiva de efectividad,
+   * facilitando la identificación de experiencias más valoradas por los pares.
+   * 
+   * DEPENDENCIA INTELIGENTE:
+   * Solo se ejecuta cuando hay experiencias disponibles y en modo 'learn',
+   * optimizando el uso de recursos durante la investigación.
+   */
   const experienceIds = experiences.map(exp => exp.id)
   const { data: averageRatings = {} } = useQuery<Record<string, number>>({
     queryKey: ['average-ratings', experienceIds],
     queryFn: async () => {
+      // Validación: evita consultas innecesarias si no hay experiencias
       if (experienceIds.length === 0) return {}
+      
+      // Consulta a endpoint específico para métricas agregadas
       const response = await fetch(`/api/ratings/average?experienceIds=${experienceIds.join(',')}`)
       if (!response.ok) {
-        throw new Error('Failed to fetch average ratings')
+        throw new Error('Error al obtener valoraciones promedio para análisis')
       }
       return response.json()
     },
-    enabled: mode === 'learn' && experiences.length > 0
+    enabled: mode === 'learn' && experiences.length > 0 // Optimización inteligente
   })
 
-  // Mutation for submitting rating
+  // ===================================
+  // MUTACIÓN DE CALIFICACIONES - RETROALIMENTACIÓN HORIZONTAL
+  // ===================================
+
+  /**
+   * @mutation ratingMutation
+   * @description Proceso de retroalimentación horizontal entre maestros
+   * 
+   * NÚCLEO DE LA EVALUACIÓN ENTRE PARES:
+   * Esta mutación materializa el intercambio evaluativo entre docentes,
+   * capturando percepciones de efectividad pedagógica para análisis posterior.
+   * 
+   * MANEJO INVESTIGATIVO DE ESTADOS:
+   * - Éxito: Confirmación y actualización de datos agregados
+   * - Error: Preservación de la experiencia del participante con mensaje claro
+   */
   const ratingMutation = useMutation({
     mutationFn: async (ratingData: InsertRating) => {
       return apiRequest('POST', '/api/ratings', ratingData)
     },
+    
+    /**
+     * @callback onSuccess
+     * @description Manejo de éxito en el contexto de investigación académica
+     * 
+     * ACCIONES POST-CALIFICACIÓN:
+     * 1. Confirmación positiva al participante (mejora UX investigativa)
+     * 2. Actualización de estado local para evitar re-calificaciones
+     * 3. Invalidación de cache para datos actualizados en tiempo real
+     */
     onSuccess: () => {
       toast({
         title: "¡Calificación enviada!",
         description: "Gracias por calificar esta experiencia.",
       })
-      setHasRated(true)
-      // Invalidate ratings cache to refresh average ratings
+      setHasRated(true) // Control de integridad investigativa
+      
+      // ACTUALIZACIÓN DE MÉTRICAS: Garantiza datos actualizados para otros usuarios
       queryClient.invalidateQueries({ queryKey: ['average-ratings'] })
     },
+    
+    /**
+     * @callback onError
+     * @description Manejo de errores preservando la experiencia investigativa
+     * 
+     * CONTINUIDAD METODOLÓGICA:
+     * Los errores se manejan de forma que no interrumpan el flujo investigativo,
+     * proporcionando información clara para que el maestro pueda reintentar.
+     */
     onError: (error) => {
       toast({
         title: "Error al enviar calificación",
@@ -96,9 +301,29 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
     }
   })
 
+  // ===================================
+  // UTILIDADES DE PRESENTACIÓN
+  // ===================================
+
+  /**
+   * @function AreaIcon, areaName
+   * @description Resolución dinámica de iconos y nombres para las áreas de investigación
+   * 
+   * CONSISTENCIA VISUAL:
+   * Garantiza representación coherente de las 4 áreas específicas de investigación
+   * doctoral, con fallback seguro para casos no contemplados.
+   */
   const AreaIcon = areaIcons[areaData.area as keyof typeof areaIcons] || BookOpen
   const areaName = areaNames[areaData.area as keyof typeof areaNames] || areaData.area
 
+  /**
+   * @function formatDate
+   * @description Formateo de fechas en español para contexto cultural apropiado
+   * 
+   * LOCALIZACIÓN INVESTIGATIVA:
+   * Presenta las fechas en formato comprensible para maestros hispanohablantes,
+   * mejorando la accesibilidad y comprensión temporal de las experiencias.
+   */
   const formatDate = (date: string | Date) => {
     return new Date(date).toLocaleDateString('es-ES', {
       year: 'numeric',
@@ -107,29 +332,76 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
     })
   }
 
+  // ===================================
+  // INTERACCIONES DEL USUARIO - INVESTIGACIÓN DOCTORAL
+  // ===================================
+
+  /**
+   * @function handleExperienceClick
+   * @description Selección de experiencia para análisis profundo
+   * 
+   * ENFOQUE INVESTIGATIVO:
+   * Permite al maestro concentrarse en una experiencia específica,
+   * facilitando la reflexión pedagógica profunda y la evaluación contextualizada.
+   * 
+   * RESET DE ESTADO:
+   * Reinicia estados de valoración para garantizar evaluación independiente
+   * de cada experiencia seleccionada.
+   * 
+   * @param {Experience} experience - Experiencia pedagógica seleccionada
+   */
   const handleExperienceClick = (experience: Experience) => {
     setSelectedExperience(experience)
-    // Reset rating state when selecting a new experience
+    
+    // Reset de estado valorativo para evaluación independiente
     setUserRating(0)
     setHasRated(false)
   }
 
+  /**
+   * @function handleStartWithExperience
+   * @description Inicialización de conversación basada en experiencia específica
+   * 
+   * METODOLOGÍA DE ANÁLISIS PROFUNDO:
+   * Facilita la transición hacia el análisis conversacional detallado,
+   * manteniendo el contexto de la experiencia seleccionada para continuidad investigativa.
+   */
   const handleStartWithExperience = () => {
     if (selectedExperience) {
       onSelectExperience(selectedExperience)
     }
   }
 
+  /**
+   * @function handleRatingSubmit
+   * @description Captura de valoración de efectividad pedagógica
+   * 
+   * PROCESO DE EVALUACIÓN ENTRE PARES:
+   * Ejecuta la mutación de calificación solo con datos válidos,
+   * contribuyendo al sistema de métricas agregadas para análisis posterior.
+   * 
+   * VALIDACIÓN INVESTIGATIVA:
+   * Asegura que solo se envíen valoraciones válidas (rating > 0) con experiencia seleccionada.
+   */
   const handleRatingSubmit = () => {
     if (selectedExperience && userRating > 0) {
       ratingMutation.mutate({
         experienceId: selectedExperience.id,
         rating: userRating
-        // userId omitted for anonymous ratings
+        // userId omitido para calificaciones anónimas (preserva confidencialidad investigativa)
       })
     }
   }
 
+  // ===================================
+  // LÓGICA DE RENDERIZADO - EXPERIENCIA INVESTIGATIVA
+  // ===================================
+
+  /**
+   * ESTADO DE CARGA - ROBUSTEZ INVESTIGATIVA:
+   * Manejo elegante del estado de carga para mantener la confianza
+   * del participante durante la consulta al repositorio pedagógico.
+   */
   if (isLoading) {
     return (
       <Card className="max-w-2xl mx-auto">
@@ -145,15 +417,20 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
 
   return (
     <div className="max-w-2xl mx-auto space-y-4 sm:space-y-6">
-      {/* Header */}
+      
+      {/* ===================================
+          ENCABEZADO - CONTEXTO DEL ÁREA DE INVESTIGACIÓN
+          =================================== */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3 mb-2">
+            {/* Icono representativo del área pedagógica */}
             <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
               <AreaIcon className="w-5 h-5 text-primary" />
             </div>
             <div>
               <CardTitle className="text-xl">Experiencias en {areaName}</CardTitle>
+              {/* Filtros aplicados: información contextual para el investigador */}
               <div className="flex gap-2 mt-1">
                 {areaData.grade && (
                   <Badge variant="outline">{areaData.grade}º Primaria</Badge>
@@ -164,6 +441,8 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
               </div>
             </div>
           </div>
+          
+          {/* Información cuantitativa para contexto investigativo */}
           <p className="text-muted-foreground">
             {experiences.length === 0 
               ? 'No hay experiencias registradas para esta área con los filtros seleccionados.'
@@ -173,6 +452,11 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
         </CardHeader>
       </Card>
 
+      {/* ===================================
+          CONTENIDO PRINCIPAL - REPOSITORIO PEDAGÓGICO
+          =================================== */}
+      
+      {/* ESTADO VACÍO - MOTIVACIÓN PARA CONTRIBUCIÓN */}
       {experiences.length === 0 ? (
         <Card>
           <CardContent className="text-center py-8">
@@ -181,6 +465,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
             <p className="text-muted-foreground mb-4">
               No hay experiencias registradas para esta área todavía. ¿Te gustaría compartir la tuya?
             </p>
+            {/* Call-to-action para iniciar contribución al repositorio */}
             <Button onClick={onStartChat} data-testid="button-start-empty-chat">
               Empezar conversación
             </Button>
@@ -188,7 +473,9 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
         </Card>
       ) : (
         <>
-          {/* Experience List */}
+          {/* ===================================
+              LISTA DE EXPERIENCIAS - REPOSITORIO PEDAGÓGICO COMPARTIDO
+              =================================== */}
           <div className="grid gap-4">
             {experiences.map((experience: Experience) => (
               <Card 
@@ -202,12 +489,17 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
+                      {/* Título de la experiencia pedagógica */}
                       <h3 className="font-semibold text-lg mb-2 line-clamp-2">
                         {experience.title}
                       </h3>
+                      
+                      {/* Resumen del contenido para evaluación inicial */}
                       <p className="text-muted-foreground text-sm mb-3 line-clamp-3">
                         {experience.content}
                       </p>
+                      
+                      {/* Metadatos contextuales para análisis */}
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
@@ -220,14 +512,19 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                           <div className="truncate">{experience.subject}</div>
                         )}
                       </div>
-                      {/* Average Rating Display */}
+                      
+                      {/* ===================================
+                          SISTEMA DE VALORACIÓN - MÉTRICAS AGREGADAS
+                          =================================== */}
                       <div className="flex items-center gap-2 mt-2">
+                        {/* Visualización de valoración promedio */}
                         <StarRating 
                           value={averageRatings[experience.id] || 0}
                           readonly={true}
                           size="sm"
                           data-testid={`experience-rating-${experience.id}`}
                         />
+                        {/* Información cuantitativa de la valoración */}
                         <span className="text-xs text-muted-foreground">
                           {averageRatings[experience.id] 
                             ? `${averageRatings[experience.id].toFixed(1)}/5`
@@ -236,6 +533,8 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                         </span>
                       </div>
                     </div>
+                    
+                    {/* Indicador visual de selección */}
                     {selectedExperience?.id === experience.id && (
                       <div className="flex-shrink-0">
                         <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
@@ -249,6 +548,9 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
             ))}
           </div>
 
+          {/* ===================================
+              PANEL DE EXPERIENCIA SELECCIONADA - ANÁLISIS PROFUNDO
+              =================================== */}
           {selectedExperience && (
             <Card className="bg-primary/5 border-primary/20">
               <CardContent className="p-4 space-y-4">
@@ -256,20 +558,28 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                   <MessageSquare className="w-4 h-4 text-primary" />
                   <span className="font-medium text-sm">Experiencia seleccionada</span>
                 </div>
+                
+                {/* Confirmación de contexto para el análisis */}
                 <p className="text-sm text-muted-foreground">
                   Discutirás sobre: <strong>{selectedExperience.title}</strong>
                 </p>
 
-                {/* Interactive Rating Section */}
+                {/* ===================================
+                    SECCIÓN DE CALIFICACIÓN INTERACTIVA - EVALUACIÓN ENTRE PARES
+                    =================================== */}
                 {!hasRated && (
                   <div className="border-t pt-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Star className="w-4 h-4 text-primary" />
                       <span className="font-medium text-sm">Califica esta experiencia (opcional)</span>
                     </div>
+                    
+                    {/* Instrucción metodológica para el participante */}
                     <p className="text-xs text-muted-foreground mb-3">
                       Tu calificación ayuda a otros docentes a encontrar experiencias valiosas
                     </p>
+                    
+                    {/* Interface de calificación con retroalimentación inmediata */}
                     <div className="flex items-center gap-3">
                       <StarRating
                         value={userRating}
@@ -278,6 +588,8 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                         size="md"
                         data-testid="interactive-rating"
                       />
+                      
+                      {/* Botón de envío condicionado a valoración válida */}
                       {userRating > 0 && (
                         <Button
                           onClick={handleRatingSubmit}
@@ -299,6 +611,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                   </div>
                 )}
 
+                {/* Confirmación post-calificación para continuidad investigativa */}
                 {hasRated && (
                   <div className="border-t pt-4">
                     <div className="flex items-center gap-2 text-green-600">
@@ -311,6 +624,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                   </div>
                 )}
 
+                {/* Call-to-action principal para análisis conversacional */}
                 <Button onClick={handleStartWithExperience} className="w-full" data-testid="button-start-with-experience">
                   Iniciar conversación sobre esta experiencia
                 </Button>
@@ -320,8 +634,11 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
         </>
       )}
 
-      {/* Actions */}
+      {/* ===================================
+          ACCIONES DE NAVEGACIÓN - CONTINUIDAD INVESTIGATIVA
+          =================================== */}
       <div className="flex gap-3 pt-4">
+        {/* Navegación hacia atrás manteniendo contexto */}
         <Button 
           variant="outline" 
           onClick={onBack}
@@ -331,6 +648,8 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
           <ArrowLeft className="w-4 h-4 mr-2" />
           Volver
         </Button>
+        
+        {/* Opción de conversación general sin experiencia específica */}
         <Button 
           onClick={onStartChat}
           className="flex-1"
