@@ -11,9 +11,38 @@ import { type Experience, type InsertExperience } from '@shared/schema'
 import { apiRequest, queryClient } from '@/lib/queryClient'
 import { useToast } from '@/hooks/use-toast'
 
+/**
+ * Pasos del flujo de investigación doctoral sobre intercambio pedagógico horizontal.
+ * 
+ * Este enum define la secuencia metodológica de la investigación:
+ * - welcome: Punto de entrada para captar maestros participantes
+ * - gdpr: Cumplimiento ético y consentimiento informado requerido para investigación académica
+ * - choice: Diferenciación metodológica clave entre COMPARTIR (contribuir conocimiento) vs APRENDER (consumir conocimiento)
+ * - area: Selección de área pedagógica específica para dirigir la investigación hacia dominios concretos
+ * - experiences: Exploración del repositorio colectivo de experiencias de otros maestros (solo en modo APRENDER)
+ * - chat: Conversación educativa donde se genera el intercambio pedagógico horizontal
+ */
 type ChatStep = 'welcome' | 'gdpr' | 'choice' | 'area' | 'experiences' | 'chat'
+
+/**
+ * Tipos de participación en la investigación sobre retroalimentación docente horizontal.
+ * 
+ * Esta distinción es fundamental para la metodología doctoral:
+ * - 'share': Maestros que contribuyen al repositorio colectivo compartiendo sus experiencias pedagógicas
+ * - 'learn': Maestros que acceden al conocimiento de sus pares para enriquecer su práctica docente
+ */
 type UserChoice = 'share' | 'learn'
 
+/**
+ * Estructura de mensaje para capturar interacciones educativas durante la investigación.
+ * 
+ * Cada mensaje representa un intercambio en el diálogo pedagógico horizontal:
+ * @interface Message
+ * @property {string} id - Identificador único para rastreo temporal de interacciones
+ * @property {string} content - Contenido del intercambio educativo (experiencia, pregunta, reflexión)
+ * @property {boolean} isBot - Diferencia entre aporte del maestro vs retroalimentación IA
+ * @property {string} timestamp - Marca temporal crucial para análisis de patrones temporales de intercambio
+ */
 interface Message {
   id: string
   content: string
@@ -21,6 +50,18 @@ interface Message {
   timestamp: string
 }
 
+/**
+ * Estado del chatbot orchestrador del flujo de investigación doctoral.
+ * 
+ * Mantiene el contexto completo del proceso de intercambio pedagógico horizontal:
+ * @interface ChatState
+ * @property {ChatStep} step - Paso actual en la secuencia metodológica de investigación
+ * @property {UserChoice} choice - Modalidad de participación (compartir vs aprender conocimiento pedagógico)
+ * @property {AreaSelectionData} areaData - Área específica de investigación pedagógica (diversidad, metodología, convivencia, evaluación)
+ * @property {Experience} selectedExperience - Experiencia seleccionada del repositorio colectivo para discusión profunda
+ * @property {Message[]} messages - Array de mensajes que captura toda la conversación educativa para análisis posterior
+ * @property {boolean} isTyping - Simulador de interacción natural para mejorar la experiencia de intercambio pedagógico
+ */
 interface ChatState {
   step: ChatStep
   choice?: UserChoice
@@ -30,35 +71,91 @@ interface ChatState {
   isTyping: boolean
 }
 
+/**
+ * EduChatbot - Componente principal orchestador del flujo de retroalimentación docente
+ * para la investigación doctoral sobre intercambio pedagógico horizontal.
+ * 
+ * Este es el componente central que gestiona todo el flujo de intercambio pedagógico horizontal
+ * entre maestros de primaria en 4 áreas específicas: Atención a la Diversidad, Metodología,
+ * Convivencia y Evaluación.
+ * 
+ * CONTEXTO DE INVESTIGACIÓN:
+ * Este componente implementa la metodología de investigación doctoral que estudia cómo los maestros
+ * de primaria pueden beneficiarse del intercambio horizontal de experiencias pedagógicas mediado
+ * por inteligencia artificial. La investigación busca evidenciar que el acceso al conocimiento
+ * práctico de pares mejora las competencias docentes y fomenta la innovación educativa.
+ * 
+ * FLUJO METODOLÓGICO:
+ * 1. Captación ética de participantes (GDPR compliance)
+ * 2. Diferenciación de roles (contribuir vs consumir conocimiento)
+ * 3. Selección de dominio pedagógico específico
+ * 4. Intercambio educativo mediado por IA
+ * 5. Almacenamiento en repositorio colectivo de conocimiento
+ * 
+ * @returns {JSX.Element} Interfaz completa del sistema de intercambio pedagógico horizontal
+ */
 export function EduChatbot() {
+  // Estado principal que mantiene el contexto completo del flujo de investigación
   const [state, setState] = useState<ChatState>({
-    step: 'welcome',
-    messages: [],
-    isTyping: false
+    step: 'welcome', // Inicio del proceso de captación de maestros participantes
+    messages: [], // Array vacío para capturar conversaciones pedagógicas
+    isTyping: false // Estado inicial sin actividad de bot para simular interacción natural
   })
   
+  // Hook para notificaciones de usuario durante el proceso de investigación
   const { toast } = useToast()
   
+  /**
+   * Hook de guardado de experiencias pedagógicas en el repositorio colectivo.
+   * 
+   * PROPÓSITO EN LA INVESTIGACIÓN:
+   * Este mutation transforma las conversaciones educativas en experiencias almacenables
+   * que contribuyen al repositorio colectivo de conocimiento pedagógico. Es fundamental
+   * para la metodología de investigación ya que permite que el conocimiento práctico
+   * de un maestro se convierta en recurso disponible para la comunidad educativa.
+   * 
+   * PROCESO DE TRANSFORMACIÓN:
+   * 1. Extrae mensajes del maestro de la conversación educativa
+   * 2. Construye metadatos pedagógicos (área, grado, materia)
+   * 3. Genera título descriptivo basado en contenido
+   * 4. Almacena en base de datos para acceso de otros maestros
+   * 
+   * MANEJO DE ÉXITO:
+   * - Notifica contribución exitosa al repositorio
+   * - Reinicia flujo para nueva participación
+   * - Invalida caché para actualizar lista de experiencias disponibles
+   * 
+   * MANEJO DE ERROR:
+   * - Preserva conversación para no perder trabajo del maestro
+   * - Notifica error de manera comprensible
+   * - Mantiene posibilidad de reintento
+   */
   const saveExperienceMutation = useMutation({
     mutationFn: async (experienceData: InsertExperience) => {
+      // Envía experiencia pedagógica al repositorio colectivo
       const response = await apiRequest('POST', '/api/experiences', experienceData)
       return response.json()
     },
     onSuccess: () => {
+      // Confirmación de contribución exitosa al repositorio de conocimiento pedagógico
       toast({
         title: 'Experiencia guardada',
         description: 'Tu experiencia ha sido guardada exitosamente y estará disponible para otros maestros.',
       })
-      // Reset to welcome after successful save
+      
+      // Reinicia el flujo para permitir nueva participación en la investigación
       setState({
         step: 'welcome',
         messages: [],
         isTyping: false
       })
-      // Invalidate experiences cache to refresh the list
+      
+      // Invalida caché para mantener datos actualizados para otros maestros
+      // Esto asegura que las nuevas experiencias estén disponibles inmediatamente
       queryClient.invalidateQueries({ queryKey: ['/api/experiences'] })
     },
     onError: (error) => {
+      // Manejo de error en el contexto de investigación académica
       toast({
         title: 'Error al guardar',
         description: 'Hubo un problema al guardar tu experiencia. Por favor, inténtalo de nuevo.',
@@ -68,52 +165,129 @@ export function EduChatbot() {
     }
   })
 
+  /**
+   * Función para capturar interacciones educativas durante el intercambio pedagógico.
+   * 
+   * IMPORTANCIA PARA LA INVESTIGACIÓN:
+   * Cada mensaje representa un momento de intercambio educativo que será analizado
+   * posteriormente para entender patrones de comunicación pedagógica horizontal.
+   * Los timestamps permiten análisis temporal de las interacciones.
+   * 
+   * @param {string} content - Contenido del intercambio educativo (experiencia, reflexión, pregunta)
+   * @param {boolean} isBot - Diferencia entre aporte del maestro vs retroalimentación de IA
+   */
   const addMessage = (content: string, isBot: boolean) => {
     const newMessage: Message = {
-      id: Date.now().toString(),
-      content,
-      isBot,
+      id: Date.now().toString(), // ID único para rastreo en análisis posterior
+      content, // El intercambio educativo real
+      isBot, // Clasifica el origen del mensaje para análisis de interacción
+      // Timestamp en formato español para análisis temporal de interacciones
       timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
     }
     
+    // Añade el nuevo intercambio al historial de conversación educativa
     setState(prev => ({
       ...prev,
       messages: [...prev.messages, newMessage]
     }))
   }
 
+  /**
+   * Simulación de retroalimentación AI para apoyo pedagógico.
+   * 
+   * CONTEXTO EDUCATIVO:
+   * La IA actúa como facilitador del diálogo pedagógico, proporcionando preguntas
+   * de reflexión y comentarios que estimulan el pensamiento crítico del maestro
+   * sobre sus prácticas educativas. El delay simula procesamiento natural para
+   * mejorar la experiencia de intercambio.
+   * 
+   * @param {string} content - Retroalimentación o pregunta pedagógica de la IA
+   * @param {number} delay - Tiempo de simulación de "pensamiento" de la IA (default: 1500ms)
+   */
   const simulateBotResponse = (content: string, delay = 1500) => {
+    // Activa indicador visual de que la IA está "procesando" la información pedagógica
     setState(prev => ({ ...prev, isTyping: true }))
     
+    // Simula tiempo de procesamiento para crear interacción más natural
     setTimeout(() => {
       setState(prev => ({ ...prev, isTyping: false }))
-      addMessage(content, true)
+      addMessage(content, true) // Añade respuesta de IA al intercambio educativo
     }, delay)
   }
 
+  /**
+   * Inicia el proceso de investigación participativa.
+   * 
+   * METODOLOGÍA DE INVESTIGACIÓN:
+   * Este es el punto de entrada al flujo de intercambio pedagógico horizontal.
+   * Redirige al consentimiento GDPR como requisito ético para la participación
+   * en investigación académica con maestros.
+   */
   const handleStart = () => {
     setState(prev => ({ ...prev, step: 'gdpr' }))
   }
 
+  /**
+   * Maneja aceptación del consentimiento informado.
+   * 
+   * CUMPLIMIENTO ÉTICO PARA INVESTIGACIÓN ACADÉMICA:
+   * El consentimiento GDPR es obligatorio para investigaciones que involucran
+   * datos de maestros. Solo tras la aceptación se puede proceder con la
+   * recolección de experiencias pedagógicas.
+   */
   const handleGDPRAccept = () => {
     setState(prev => ({ ...prev, step: 'choice' }))
   }
 
+  /**
+   * Maneja rechazo del consentimiento informado.
+   * 
+   * RESPETO A LA AUTONOMÍA DEL PARTICIPANTE:
+   * Si el maestro no acepta participar en la investigación, se respeta su
+   * decisión y se retorna a la pantalla de bienvenida sin recopilar datos.
+   */
   const handleGDPRDecline = () => {
     setState(prev => ({ ...prev, step: 'welcome' }))
-    // In a real app, you might redirect to another page or show an alternative
+    // En aplicación real, se podría redirigir a página alternativa
   }
 
+  /**
+   * Diferenciación metodológica clave entre COMPARTIR vs APRENDER.
+   * 
+   * METODOLOGÍA CLAVE DE LA INVESTIGACIÓN:
+   * Esta función implementa la distinción fundamental de la investigación:
+   * - COMPARTIR: Maestros que contribuyen conocimiento al repositorio colectivo
+   * - APRENDER: Maestros que acceden al conocimiento de sus pares
+   * 
+   * Esta diferenciación permite estudiar ambos lados del intercambio pedagógico
+   * horizontal: la contribución y el consumo de conocimiento educativo.
+   * 
+   * @param {UserChoice} choice - Modalidad de participación en la investigación
+   */
   const handleChoice = (choice: UserChoice) => {
     setState(prev => ({ ...prev, choice, step: 'area' }))
   }
 
+  /**
+   * Selección de área pedagógica específica para investigación dirigida.
+   * 
+   * INVESTIGACIÓN DIRIGIDA POR DOMINIOS:
+   * La selección de área específica (Diversidad, Metodología, Convivencia, Evaluación)
+   * permite dirigir la investigación hacia dominios pedagógicos concretos, facilitando
+   * el análisis posterior de patrones de intercambio por área temática.
+   * 
+   * FLUJO DIFERENCIADO:
+   * - APRENDER: Muestra lista de experiencias existentes para exploración
+   * - COMPARTIR: Va directamente a conversación para capturar nueva experiencia
+   * 
+   * @param {AreaSelectionData} areaData - Datos del área pedagógica seleccionada
+   */
   const handleAreaSelection = (areaData: AreaSelectionData) => {
-    // If user chose 'learn', show experiences list first
+    // Si el maestro eligió APRENDER, mostrar repositorio de experiencias de pares
     if (state.choice === 'learn') {
       setState(prev => ({ ...prev, areaData, step: 'experiences' }))
     } else {
-      // If user chose 'share', go directly to chat
+      // Si el maestro eligió COMPARTIR, ir directamente a conversación para contribuir
       setState(prev => ({ ...prev, areaData }))
       startChatSession(areaData)
     }
@@ -158,18 +332,43 @@ export function EduChatbot() {
     }, 500)
   }
 
+  /**
+   * Acceso de maestros al conocimiento de sus pares.
+   * 
+   * INTERCAMBIO PEDAGÓGICO HORIZONTAL:
+   * Permite que un maestro acceda a una experiencia específica compartida
+   * por un colega, iniciando una conversación dirigida sobre esa práctica
+   * educativa concreta. Esto facilita el aprendizaje entre pares.
+   * 
+   * @param {Experience} experience - Experiencia pedagógica seleccionada del repositorio
+   */
   const handleSelectExperience = (experience: Experience) => {
     if (state.areaData) {
       startChatSession(state.areaData, experience)
     }
   }
 
+  /**
+   * Inicio de conversación general sobre área pedagógica.
+   * 
+   * EXPLORACIÓN ABIERTA:
+   * Permite conversación exploratoria sobre el área pedagógica sin
+   * experiencia específica, útil para maestros que buscan orientación
+   * general o tienen preguntas abiertas.
+   */
   const handleStartGeneralChat = () => {
     if (state.areaData) {
       startChatSession(state.areaData)
     }
   }
 
+  /**
+   * Retorno a selección de área pedagógica.
+   * 
+   * FLEXIBILIDAD DE EXPLORACIÓN:
+   * Permite cambiar de área pedagógica si el maestro desea explorar
+   * un dominio diferente del conocimiento educativo.
+   */
   const handleBackToArea = () => {
     setState(prev => ({ ...prev, step: 'area' }))
   }
@@ -198,28 +397,76 @@ export function EduChatbot() {
     })
   }
 
+  /**
+   * Navegación flexible para comodidad de los maestros participantes.
+   * 
+   * USABILIDAD EN INVESTIGACIÓN:
+   * Permite a los maestros navegar libremente por el flujo, reduciendo
+   * la fricción en la participación y mejorando la experiencia de usuario
+   * en el contexto de investigación académica.
+   */
   const handleBack = () => {
     setState(prev => ({ ...prev, step: 'choice' }))
   }
 
+  /**
+   * Retorno desde consentimiento GDPR a pantalla de bienvenida.
+   * 
+   * FLEXIBILIDAD ÉTICA:
+   * Permite al maestro reconsiderar su participación sin presión.
+   */
   const handleBackFromGDPR = () => {
     setState(prev => ({ ...prev, step: 'welcome' }))
   }
 
+  /**
+   * Retorno desde selección de modalidad a consentimiento GDPR.
+   * 
+   * NAVEGACIÓN COHERENTE:
+   * Mantiene el flujo lógico de la investigación permitiendo revisión
+   * de decisiones previas.
+   */
   const handleBackFromChoice = () => {
     setState(prev => ({ ...prev, step: 'gdpr' }))
   }
 
+  /**
+   * Navegación inteligente desde chat basada en modalidad de participación.
+   * 
+   * CONTEXTO PRESERVADO:
+   * - APRENDER: Retorna a lista de experiencias para continuar exploración
+   * - COMPARTIR: Retorna a selección de área para cambiar contexto pedagógico
+   */
   const handleBackFromChat = () => {
-    // Go back to experiences if we came from there, otherwise to area
+    // Determina paso anterior basado en la modalidad de participación
     const previousStep = state.choice === 'learn' ? 'experiences' : 'area'
     setState(prev => ({ ...prev, step: previousStep }))
   }
 
+  /**
+   * Transformación de conversación educativa en experiencia almacenable.
+   * 
+   * CONTRIBUCIÓN AL REPOSITORIO COLECTIVO:
+   * Esta función representa el momento clave donde el conocimiento pedagógico
+   * de un maestro se transforma en recurso disponible para la comunidad educativa.
+   * Es el punto culminante del proceso de contribución en la investigación.
+   * 
+   * PROCESO DE TRANSFORMACIÓN:
+   * 1. Valida que existe contenido suficiente para crear experiencia
+   * 2. Extrae solo mensajes del maestro (excluye respuestas de IA)
+   * 3. Construye metadatos pedagógicos (área, grado, materia)
+   * 4. Genera título descriptivo automáticamente
+   * 5. Almacena en repositorio para acceso de otros maestros
+   * 
+   * CALIDAD DE DATOS:
+   * Asegura que solo experiencias con contenido sustancial se almacenen,
+   * manteniendo la calidad del repositorio colectivo de conocimiento.
+   */
   const handleFinishExperience = () => {
-    // Prevent multiple submissions while save is in progress
+    // Previene envíos múltiples durante el proceso de guardado
     if (saveExperienceMutation.isPending) return;
     
+    // Validación de contenido mínimo para crear experiencia válida
     if (!state.areaData || !state.messages.length) {
       toast({
         title: 'No hay contenido suficiente',
@@ -229,12 +476,14 @@ export function EduChatbot() {
       return
     }
 
-    // Extract user messages (not bot messages) for the experience content
+    // Extrae solo mensajes del maestro (no respuestas de IA) para la experiencia
+    // Esto asegura que el contenido almacenado sea conocimiento pedagógico auténtico
     const userMessages = state.messages
       .filter(message => !message.isBot)
       .map(message => message.content)
       .join('\n\n')
 
+    // Validación adicional de contenido de usuario
     if (!userMessages.trim()) {
       toast({
         title: 'No hay contenido del usuario',
@@ -244,7 +493,7 @@ export function EduChatbot() {
       return
     }
 
-    // Create a title based on area and first part of user content
+    // Mapeo de áreas pedagógicas para título descriptivo
     const areaNames = {
       diversidad: 'Atención a la Diversidad',
       metodologia: 'Metodología', 
@@ -252,50 +501,73 @@ export function EduChatbot() {
       evaluacion: 'Evaluación'
     }
 
+    // Generación automática de título basado en área y contenido
     const areaName = areaNames[state.areaData.area as keyof typeof areaNames] || state.areaData.area
     const firstWords = userMessages.split(' ').slice(0, 8).join(' ')
     const title = firstWords.length > 30 
       ? `Experiencia en ${areaName}: ${firstWords}...`
       : `Experiencia en ${areaName}: ${firstWords}`
 
-    // Build the experience data
+    // Construcción de datos de experiencia con metadatos pedagógicos
     const experienceData: InsertExperience = {
-      title: title.slice(0, 200), // Ensure title isn't too long
-      content: userMessages,
-      area: state.areaData.area,
-      grade: state.areaData.grade || null,
-      subject: state.areaData.subject || null,
-      authorId: null // Anonymous for now
+      title: title.slice(0, 200), // Límite de longitud para título
+      content: userMessages, // Contenido pedagógico del maestro
+      area: state.areaData.area, // Área pedagógica específica
+      grade: state.areaData.grade || null, // Grado si fue especificado
+      subject: state.areaData.subject || null, // Materia si fue especificada
+      authorId: null // Anónimo para proteger privacidad del maestro
     }
 
-    // Save the experience
+    // Envía experiencia al repositorio colectivo
     saveExperienceMutation.mutate(experienceData)
   }
 
+  /**
+   * Render condicional basado en el flujo de investigación doctoral.
+   * 
+   * METODOLOGÍA DE INVESTIGACIÓN IMPLEMENTADA:
+   * Cada paso del flujo contribuye específicamente a la metodología de investigación
+   * sobre intercambio pedagógico horizontal:
+   * 
+   * 1. WELCOME: Captación inicial de maestros participantes
+   * 2. GDPR: Cumplimiento ético obligatorio para investigación académica
+   * 3. CHOICE: Diferenciación metodológica clave (contribuir vs consumir conocimiento)
+   * 4. AREA: Segmentación por dominio pedagógico para análisis dirigido
+   * 5. EXPERIENCES: Exploración del repositorio colectivo (solo modalidad APRENDER)
+   * 6. CHAT: Intercambio pedagógico horizontal mediado por IA
+   * 
+   * La navegación secuencial asegura que se capture toda la información necesaria
+   * para el análisis posterior de patrones de intercambio educativo.
+   */
   return (
     <div className="min-h-screen bg-background">
-      {/* Theme toggle - Always visible */}
+      {/* Toggle de tema - Siempre visible para accesibilidad */}
       <div className="fixed top-4 right-4 z-50">
         <ThemeToggle />
       </div>
 
-      {/* Main content based on current step */}
+      {/* Contenido principal basado en paso actual del flujo de investigación */}
+      
+      {/* PASO 1: Pantalla de bienvenida - Captación de maestros participantes */}
       {state.step === 'welcome' && (
         <WelcomeScreen onStart={handleStart} />
       )}
 
+      {/* PASO 2: Consentimiento GDPR - Cumplimiento ético para investigación académica */}
       {state.step === 'gdpr' && (
         <div className="min-h-screen flex items-center justify-center p-4">
           <GDPRConsent onAccept={handleGDPRAccept} onDecline={handleGDPRDecline} onBack={handleBackFromGDPR} />
         </div>
       )}
 
+      {/* PASO 3: Selección de modalidad - Diferenciación metodológica clave */}
       {state.step === 'choice' && (
         <div className="min-h-screen flex items-center justify-center p-4">
           <ChoiceSelector onChoice={handleChoice} onBack={handleBackFromChoice} />
         </div>
       )}
 
+      {/* PASO 4: Selección de área - Segmentación por dominio pedagógico */}
       {state.step === 'area' && state.choice && (
         <div className="min-h-screen flex items-center justify-center p-4">
           <AreaSelector 
@@ -306,6 +578,7 @@ export function EduChatbot() {
         </div>
       )}
 
+      {/* PASO 5: Lista de experiencias - Exploración del repositorio colectivo (solo APRENDER) */}
       {state.step === 'experiences' && state.choice && state.areaData && (
         <div className="min-h-screen flex items-center justify-center p-4">
           <ExperienceList
@@ -318,17 +591,18 @@ export function EduChatbot() {
         </div>
       )}
 
+      {/* PASO 6: Interfaz de chat - Intercambio pedagógico horizontal mediado por IA */}
       {state.step === 'chat' && (
         <div className="h-screen flex flex-col">
           <ChatInterface
-            messages={state.messages}
-            onSendMessage={handleSendMessage}
-            onRestart={handleRestart}
-            onBack={handleBackFromChat}
-            onFinishExperience={state.choice === 'share' ? handleFinishExperience : undefined}
-            isTyping={state.isTyping}
-            disabled={saveExperienceMutation.isPending}
-            isSaving={saveExperienceMutation.isPending}
+            messages={state.messages} // Conversación educativa completa
+            onSendMessage={handleSendMessage} // Captura nuevos intercambios pedagógicos
+            onRestart={handleRestart} // Permite nueva participación
+            onBack={handleBackFromChat} // Navegación contextual inteligente
+            onFinishExperience={state.choice === 'share' ? handleFinishExperience : undefined} // Solo disponible para contribuir conocimiento
+            isTyping={state.isTyping} // Simulación de interacción natural
+            disabled={saveExperienceMutation.isPending} // Previene acciones durante guardado
+            isSaving={saveExperienceMutation.isPending} // Indicador de progreso de guardado
           />
         </div>
       )}
