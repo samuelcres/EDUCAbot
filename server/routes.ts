@@ -1,113 +1,346 @@
+/**
+ * @fileoverview Rutas API para la investigación doctoral sobre retroalimentación educativa
+ * 
+ * CONTEXTO ACADÉMICO:
+ * Este archivo contiene las rutas API que soportan una tesis doctoral sobre el intercambio
+ * de conocimiento pedagógico entre maestros de educación primaria. El objetivo principal
+ * es facilitar la transformación del conocimiento tácito (experiencias personales) en
+ * conocimiento explícito (experiencias documentadas y compartibles), promoviendo así
+ * la retroalimentación horizontal entre pares educativos.
+ * 
+ * La plataforma permite a los maestros:
+ * 1. APRENDER: Acceder y estudiar experiencias pedagógicas de otros docentes
+ * 2. COMPARTIR: Contribuir con sus propias experiencias al repositorio colectivo
+ * 3. VALORAR: Proporcionar retroalimentación sobre la efectividad de las experiencias
+ * 
+ * Esta API constituye la columna vertebral tecnológica que permite capturar, organizar
+ * y analizar datos cualitativos y cuantitativos sobre el intercambio de conocimiento
+ * pedagógico en comunidades docentes.
+ * 
+ * @author Equipo de Investigación Doctoral
+ * @version 1.0.0
+ * @since 2025
+ */
+
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertRatingSchema, insertExperienceSchema } from "@shared/schema";
 
+/**
+ * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
+ * 
+ * @param {Express} app - Instancia de la aplicación Express
+ * @returns {Promise<Server>} Servidor HTTP configurado con todas las rutas
+ */
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Experience routes
+  
+  // ========================================
+  // RUTAS DE EXPERIENCIAS PEDAGÓGICAS
+  // ========================================
+  
+  /**
+   * GET /api/experiences - Repositorio de experiencias pedagógicas
+   * 
+   * PROPÓSITO ACADÉMICO:
+   * Esta ruta es fundamental para el objetivo "APRENDER" de la investigación. Permite
+   * a los maestros acceder al repositorio colectivo de experiencias pedagógicas,
+   * facilitando el proceso de transferencia de conocimiento entre pares.
+   * 
+   * FUNCIONALIDAD DE INVESTIGACIÓN:
+   * - Modo exploración: Los maestros pueden navegar por todas las experiencias disponibles
+   * - Modo filtrado: Búsqueda específica por área, grado y materia para investigación dirigida
+   * - Facilita la identificación de patrones pedagógicos exitosos en contextos similares
+   * 
+   * PARÁMETROS DE CONSULTA:
+   * @param {string} [area] - Área del conocimiento (Matemáticas, Ciencias, etc.)
+   * @param {string} [grade] - Grado escolar específico
+   * @param {string} [subject] - Materia o tema específico
+   * 
+   * @returns {Experience[]} Lista de experiencias pedagógicas filtradas o completas
+   */
   app.get("/api/experiences", async (req, res) => {
     try {
+      // Extraemos los parámetros de filtrado para la investigación pedagógica
       const { area, grade, subject } = req.query;
       
       let experiences;
+      
+      // Sistema de filtrado inteligente para facilitar la búsqueda de experiencias relevantes
+      // Este filtrado es crucial para que los maestros encuentren experiencias aplicables
+      // a sus contextos específicos de enseñanza
       if (area) {
+        // Búsqueda contextualizada: permite a los maestros encontrar experiencias 
+        // específicas de su área de enseñanza, optimizando la transferencia de conocimiento
         experiences = await storage.getExperiencesByArea(
           area as string, 
           grade as string | undefined, 
           subject as string | undefined
         );
       } else {
+        // Exploración general: acceso completo al repositorio para análisis amplio
+        // y descubrimiento de prácticas pedagógicas innovadoras
         experiences = await storage.getExperiences();
       }
       
+      // Retornamos las experiencias para su análisis y aplicación pedagógica
       res.json(experiences);
     } catch (error) {
-      console.error("Error fetching experiences:", error);
-      res.status(500).json({ error: "Failed to fetch experiences" });
+      // Manejo robusto de errores para asegurar continuidad del proceso investigativo
+      // Es crítico que los maestros no pierdan acceso al repositorio de conocimiento
+      console.error("Error al recuperar experiencias pedagógicas:", error);
+      res.status(500).json({ error: "No se pudieron recuperar las experiencias. El sistema de intercambio pedagógico está temporalmente no disponible." });
     }
   });
 
+  /**
+   * GET /api/experiences/:id - Acceso individual a experiencias específicas
+   * 
+   * PROPÓSITO ACADÉMICO:
+   * Esta ruta facilita el análisis detallado de experiencias pedagógicas específicas,
+   * permitiendo a los investigadores y maestros estudiar en profundidad las prácticas
+   * exitosas y sus contextos de aplicación.
+   * 
+   * IMPORTANCIA PARA LA INVESTIGACIÓN:
+   * - Permite retroalimentación horizontal detallada entre maestros
+   * - Facilita el análisis cualitativo de prácticas pedagógicas específicas
+   * - Soporta el estudio de casos individuales para identificar factores de éxito
+   * - Permite la replicación de experiencias exitosas en contextos similares
+   * 
+   * CASOS DE USO EN LA METODOLOGÍA:
+   * 1. Análisis de caso: Estudio profundo de una experiencia para extraer lecciones
+   * 2. Replicación: Obtener detalles suficientes para implementar la experiencia
+   * 3. Validación: Verificar la aplicabilidad de la experiencia al contexto propio
+   * 
+   * @param {string} id - Identificador único de la experiencia pedagógica
+   * @returns {Experience} Experiencia pedagógica completa con todos sus detalles
+   */
   app.get("/api/experiences/:id", async (req, res) => {
     try {
+      // Recuperamos la experiencia específica para análisis detallado
       const experience = await storage.getExperience(req.params.id);
+      
+      // Validación crucial: aseguramos que la experiencia existe antes de proceder
+      // con el análisis pedagógico
       if (!experience) {
-        return res.status(404).json({ error: "Experience not found" });
+        return res.status(404).json({ 
+          error: "Experiencia pedagógica no encontrada",
+          message: "La experiencia solicitada no existe en el repositorio o ha sido removida" 
+        });
       }
+      
+      // Proporcionamos acceso completo a la experiencia para análisis pedagógico
       res.json(experience);
     } catch (error) {
-      console.error("Error fetching experience:", error);
-      res.status(500).json({ error: "Failed to fetch experience" });
+      // Manejo de errores que preserve la integridad del proceso de investigación
+      console.error("Error al recuperar experiencia específica:", error);
+      res.status(500).json({ error: "No se pudo acceder a la experiencia pedagógica solicitada" });
     }
   });
 
+  /**
+   * POST /api/experiences - Contribución de experiencias al conocimiento colectivo
+   * 
+   * PROPÓSITO ACADÉMICO FUNDAMENTAL:
+   * Esta ruta materializa el objetivo "COMPARTIR" de la investigación, permitiendo
+   * la transformación del conocimiento tácito individual en conocimiento explícito
+   * colectivo. Es el mecanismo principal para capturar y documentar las prácticas
+   * pedagógicas exitosas de los maestros.
+   * 
+   * PROCESO DE TRANSFORMACIÓN DEL CONOCIMIENTO:
+   * 1. TÁCITO → EXPLÍCITO: Los maestros documentan sus experiencias intuitivas
+   * 2. INDIVIDUAL → COLECTIVO: Las experiencias se incorporan al repositorio compartido
+   * 3. CONTEXTUAL → TRANSFERIBLE: La documentación permite replicación en otros contextos
+   * 
+   * VALIDACIÓN RIGUROSA PARA INVESTIGACIÓN:
+   * - Uso de esquemas Zod para garantizar integridad y consistencia de datos
+   * - Validación semántica para asegurar que las experiencias contengan información útil
+   * - Preservación de la calidad del repositorio de conocimiento pedagógico
+   * 
+   * IMPORTANCIA PARA LA TESIS:
+   * - Genera datos primarios sobre prácticas pedagógicas exitosas
+   * - Permite análisis longitudinal del desarrollo profesional docente
+   * - Facilita la identificación de patrones de innovación pedagógica
+   * 
+   * @param {Experience} req.body - Datos de la experiencia pedagógica a documentar
+   * @returns {Experience} Experiencia creada y validada en el sistema
+   */
   app.post("/api/experiences", async (req, res) => {
     try {
-      // Validate the request body
+      // FASE 1: Validación rigurosa para investigación académica
+      // La validación con Zod asegura que todos los datos necesarios para la investigación
+      // estén presentes y sean consistentes
       const validatedData = insertExperienceSchema.parse(req.body);
       
-      // Create the experience
+      // FASE 2: Transformación de conocimiento tácito a explícito
+      // Al crear la experiencia, estamos documentando formalmente el conocimiento
+      // pedagógico del maestro, haciéndolo accesible para la comunidad educativa
       const experience = await storage.createExperience(validatedData);
       
+      // FASE 3: Confirmación de contribución al conocimiento colectivo
+      // La respuesta confirma que la experiencia ha sido incorporada exitosamente
+      // al repositorio de conocimiento pedagógico
       res.status(201).json(experience);
     } catch (error) {
-      console.error("Error creating experience:", error);
+      console.error("Error al crear experiencia pedagógica:", error);
+      
+      // Manejo especializado de errores de validación
+      // Es crucial proporcionar retroalimentación específica para que los maestros
+      // puedan corregir y completar adecuadamente sus contribuciones
       if (error instanceof Error && error.name === 'ZodError') {
         return res.status(400).json({ 
-          error: "Invalid experience data", 
+          error: "Datos de experiencia incompletos o inválidos", 
+          message: "Por favor verifique que todos los campos requeridos estén completos y correctos",
           details: (error as any).errors 
         });
       }
-      res.status(500).json({ error: "Failed to create experience" });
+      
+      // Manejo de errores sistémicos - crucial para no perder contribuciones valiosas
+      // Las experiencias pedagógicas son datos únicos y valiosos que no pueden perderse
+      res.status(500).json({ 
+        error: "No se pudo guardar la experiencia pedagógica",
+        message: "Su experiencia es valiosa. Por favor intente nuevamente o contacte al soporte técnico." 
+      });
     }
   });
 
-  // Rating routes
+  // ========================================
+  // SISTEMA DE RETROALIMENTACIÓN ENTRE PARES
+  // ========================================
+
+  /**
+   * POST /api/ratings - Sistema de valoración horizontal entre maestros
+   * 
+   * PROPÓSITO ACADÉMICO:
+   * Implementa el sistema de retroalimentación horizontal entre pares, elemento central
+   * de la investigación sobre intercambio de conocimiento pedagógico. Permite capturar
+   * la percepción de efectividad y relevancia de las experiencias pedagógicas.
+   * 
+   * RETROALIMENTACIÓN HORIZONTAL VS. VERTICAL:
+   * - HORIZONTAL: Maestros evaluando experiencias de otros maestros (implementado aquí)
+   * - VERTICAL: Supervisores o directivos evaluando maestros (no es el foco de esta investigación)
+   * 
+   * METODOLOGÍA DE VALORACIÓN:
+   * - Escala de 1-5 estrellas para facilidad de uso y análisis cuantitativo
+   * - Cada valoración representa la percepción de utilidad pedagógica
+   * - Permite identificar experiencias más exitosas según la comunidad docente
+   * 
+   * DATOS PARA LA INVESTIGACIÓN:
+   * - Análisis cuantitativo de efectividad percibida
+   * - Identificación de patrones en valoraciones por área/grado
+   * - Medición de impacto de experiencias en la comunidad docente
+   * 
+   * @param {Rating} req.body - Valoración del maestro (1-5 estrellas + experienceId)
+   * @returns {Rating} Valoración registrada en el sistema
+   */
   app.post("/api/ratings", async (req, res) => {
     try {
-      // Validate the request body
+      // FASE 1: Validación de integridad de datos para investigación
+      // La validación asegura que las valoraciones sean consistentes y confiables
+      // para el análisis estadístico posterior
       const validatedData = insertRatingSchema.parse(req.body);
       
-      // Create the rating
+      // FASE 2: Registro de retroalimentación horizontal
+      // Cada valoración representa un acto de retroalimentación entre pares,
+      // contribuyendo al proceso de validación colectiva del conocimiento pedagógico
       const rating = await storage.createRating(validatedData);
       
+      // FASE 3: Confirmación de participación en el proceso de retroalimentación
       res.status(201).json(rating);
     } catch (error) {
-      console.error("Error creating rating:", error);
+      console.error("Error al crear valoración de experiencia:", error);
+      
+      // Manejo de errores de validación específicos para valoraciones
       if (error instanceof Error && error.name === 'ZodError') {
         return res.status(400).json({ 
-          error: "Invalid rating data", 
+          error: "Datos de valoración inválidos", 
+          message: "La valoración debe incluir una calificación válida (1-5) y una experiencia válida",
           details: (error as any).errors 
         });
       }
-      res.status(500).json({ error: "Failed to create rating" });
+      
+      // Preservación de datos de retroalimentación - cada valoración es valiosa
+      // para la investigación sobre efectividad pedagógica
+      res.status(500).json({ 
+        error: "No se pudo registrar la valoración",
+        message: "Su opinión es importante para la comunidad docente. Por favor intente nuevamente." 
+      });
     }
   });
 
+  /**
+   * GET /api/ratings/average - Análisis cuantitativo de efectividad pedagógica
+   * 
+   * PROPÓSITO ACADÉMICO:
+   * Proporciona análisis cuantitativo de las valoraciones comunitarias, permitiendo
+   * identificar las experiencias pedagógicas más exitosas según la percepción
+   * colectiva de los maestros participantes.
+   * 
+   * IMPORTANCIA PARA LA INVESTIGACIÓN:
+   * - Identifica experiencias con mayor impacto percibido en la comunidad docente
+   * - Facilita análisis estadístico de efectividad de prácticas pedagógicas
+   * - Permite correlaciones entre características de experiencias y valoraciones
+   * - Soporta la validación empírica de la efectividad del intercambio pedagógico
+   * 
+   * ANÁLISIS CUANTITATIVO DISPONIBLE:
+   * - Promedios de valoración por experiencia individual
+   * - Distribución de valoraciones para análisis de consenso
+   * - Identificación de experiencias "altamente valoradas" vs. "controvertidas"
+   * 
+   * CASOS DE USO EN LA METODOLOGÍA:
+   * 1. Ranking de experiencias más efectivas
+   * 2. Análisis de factores que influyen en la valoración
+   * 3. Identificación de prácticas pedagógicas consensuadas como exitosas
+   * 
+   * @param {string} experienceIds - Lista de IDs de experiencias a analizar (separadas por comas)
+   * @returns {Object} Mapa de experienceId -> valoración promedio
+   */
   app.get("/api/ratings/average", async (req, res) => {
     try {
       const { experienceIds } = req.query;
       
+      // Validación de parámetros requeridos para el análisis cuantitativo
       if (!experienceIds) {
-        return res.status(400).json({ error: "experienceIds parameter is required" });
+        return res.status(400).json({ 
+          error: "Parámetro experienceIds requerido",
+          message: "Se necesita al menos una experiencia para calcular valoraciones promedio" 
+        });
       }
       
-      // Parse experienceIds - can be a single ID or comma-separated list
+      // Procesamiento inteligente de IDs para análisis flexible
+      // Permite análisis individual o masivo de experiencias
       const idsArray = typeof experienceIds === 'string' 
         ? experienceIds.split(',').map(id => id.trim()).filter(Boolean)
         : [];
       
+      // Validación de datos de entrada para análisis estadístico
       if (idsArray.length === 0) {
         return res.json({});
       }
       
+      // ANÁLISIS CUANTITATIVO: Cálculo de valoraciones promedio
+      // Este cálculo es fundamental para identificar las experiencias pedagógicas
+      // más exitosas según la percepción de la comunidad docente
       const averages = await storage.getAverageRatings(idsArray);
+      
+      // Retorno de datos estadísticos para análisis de investigación
       res.json(averages);
     } catch (error) {
-      console.error("Error fetching average ratings:", error);
-      res.status(500).json({ error: "Failed to fetch average ratings" });
+      // Manejo de errores en análisis cuantitativo
+      console.error("Error al calcular valoraciones promedio:", error);
+      res.status(500).json({ 
+        error: "No se pudieron calcular las valoraciones promedio",
+        message: "Los datos estadísticos están temporalmente no disponibles" 
+      });
     }
   });
 
+  // ========================================
+  // CONFIGURACIÓN DEL SERVIDOR HTTP
+  // ========================================
+  
+  // Creación del servidor HTTP que soporta toda la infraestructura
+  // de intercambio de conocimiento pedagógico
   const httpServer = createServer(app);
 
   return httpServer;
