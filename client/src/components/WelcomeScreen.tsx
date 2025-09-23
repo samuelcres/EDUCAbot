@@ -35,13 +35,15 @@
  * @version 1.0.0 - Plataforma de Intercambio Pedagógico
  */
 
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
+import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight, HelpCircle } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
 import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
+import { UserGuide } from './UserGuide'
 
 /**
  * Props del componente WelcomeScreen
@@ -67,6 +69,8 @@ interface WelcomeScreenProps {
  * @returns {JSX.Element} Pantalla de bienvenida y presentación de la investigación
  */
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
+  // Estado para controlar la visibilidad de la guía de usuario
+  const [showGuide, setShowGuide] = useState(false)
 
   return (
     <div className="min-h-screen flex flex-col relative">
@@ -134,6 +138,20 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
               Tu asistente de formación docente basada en retroalimentación horizontal significativa entre docentes de educación primaria
             </p>
+            
+            {/* Botón de ayuda para mostrar la guía de usuario */}
+            <div className="mt-4">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setShowGuide(true)}
+                className="gap-2 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border-primary/20 hover:border-primary/40"
+                data-testid="button-show-guide"
+              >
+                <HelpCircle className="w-4 h-4" />
+                ¿Cómo usar EduBot?
+              </Button>
+            </div>
           </div>
           
           {/* Features Grid */}
@@ -321,6 +339,9 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
         </div>
       </footer>
       </div>
+      
+      {/* Componente de guía de usuario */}
+      <UserGuide open={showGuide} onOpenChange={setShowGuide} />
     </div>
   )
 }
