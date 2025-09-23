@@ -41,6 +41,7 @@ import { Badge } from '@/components/ui/badge'
 import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight } from 'lucide-react'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
+import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
 
 /**
  * Props del componente WelcomeScreen
@@ -68,7 +69,26 @@ interface WelcomeScreenProps {
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 flex flex-col">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Imagen de fondo fija */}
+      <div 
+        className="fixed inset-0 z-0"
+        style={{
+          backgroundImage: `url(${teachersMeetingBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      />
+      
+      {/* Overlay de color para legibilidad */}
+      <div className="fixed inset-0 z-10 bg-white/85 dark:bg-slate-900/85" />
+      
+      {/* Overlay de gradiente para estética */}
+      <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
+      
+      {/* Contenido principal */}
+      <div className="relative z-30 min-h-screen flex flex-col">
       {/* 
         SECCIÓN HERO: Representación visual de la metodología investigativa
         La imagen central simboliza el ciclo de retroalimentación horizontal
@@ -300,6 +320,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   )
 }
