@@ -112,7 +112,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
               - Orientación hacia la formación docente (objetivo aplicado)
             */}
             <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-              Tu asistente de formación docente basada en retroalimentación horizontal significativa entre maestros de educación primaria
+              Tu asistente de formación docente basada en retroalimentación horizontal significativa entre docentes de educación primaria
             </p>
           </div>
           
@@ -295,7 +295,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
               - Genera confianza institucional en los participantes
             */}
             <p className="text-sm text-slate-500 dark:text-slate-400 text-center">
-              Programa de doctorado financiado por la Cátedra Eduemer
+              Entidad colaboradora: Cátedra Eduemer
             </p>
           </div>
         </div>

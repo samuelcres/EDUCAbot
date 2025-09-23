@@ -157,7 +157,7 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
                 {/* Finalidad específica del tratamiento en el contexto investigativo */}
                 <li><strong>Finalidad:</strong> Gestionar y responder a las consultas o comunicaciones recibidas a través del formulario de contacto.</li>
                 {/* Base legal del tratamiento (consentimiento) y ubicación de datos */}
-                <li><strong>Legitimación:</strong> Consentimiento del interesado. Los datos se alojarán en los servidores de Raiola Networks S.L</li>
+                <li><strong>Legitimación:</strong> Consentimiento del interesado. Los datos se alojarán en los servidores de Replit S.L</li>
                 {/* Política de no cesión de datos (protección de privacidad) */}
                 <li><strong>Destinatarios:</strong> No se cederán datos salvo obligación legal.</li>
                 {/* Enumeración de derechos del participante según GDPR */}
