@@ -24,6 +24,7 @@ import { Card } from '@/components/ui/card'
 import { ChatMessage } from './ChatMessage'
 import { TypingIndicator } from './TypingIndicator'
 import { Send, RotateCcw, ArrowLeft, Save } from 'lucide-react'
+import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
 
 /**
  * ESTRUCTURA DE MENSAJE PEDAGÓGICO
@@ -202,7 +203,26 @@ export function ChatInterface({
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Imagen de fondo fija */}
+      <div 
+        className="fixed inset-0 z-0"
+        style={{
+          backgroundImage: `url(${teachersMeetingBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      />
+      
+      {/* Overlay de color para legibilidad */}
+      <div className="fixed inset-0 z-10 bg-white/85 dark:bg-slate-900/85" />
+      
+      {/* Overlay de gradiente para estética */}
+      <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
+      
+      {/* Contenido principal */}
+      <div className="relative z-30 flex flex-col h-full">
       {/* 
         HEADER DE CHAT PARA INVESTIGACIÓN PEDAGÓGICA
         
@@ -430,6 +450,7 @@ export function ChatInterface({
             <span className="sr-only">Enviar mensaje</span>
           </Button>
         </form>
+      </div>
       </div>
     </div>
   )

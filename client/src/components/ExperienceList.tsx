@@ -29,12 +29,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { BookOpen, Users, Heart, ClipboardCheck, Calendar, User, ArrowLeft, MessageSquare, Star } from 'lucide-react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { BookOpen, Users, Heart, ClipboardCheck, Calendar, User, ArrowLeft, MessageSquare, Star, ArrowUpDown, SortAsc, SortDesc } from 'lucide-react'
 import { StarRating } from '@/components/StarRating'
 import { apiRequest, queryClient } from '@/lib/queryClient'
 import { useToast } from '@/hooks/use-toast'
 import { type AreaSelectionData } from './AreaSelector'
 import { type Experience, type InsertRating } from '@shared/schema'
+import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
 
 /**
  * @interface ExperienceListProps
@@ -131,6 +133,18 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
    * profunda y la evaluación contextualizada por parte del maestro investigador.
    */
   const [selectedExperience, setSelectedExperience] = useState<Experience | null>(null)
+
+  /**
+   * @state sortBy
+   * @description Criterio de ordenación para experiencias
+   */
+  const [sortBy, setSortBy] = useState<'date' | 'rating'>('date')
+  
+  /**
+   * @state sortOrder
+   * @description Orden de clasificación: ascendente o descendente
+   */
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
   
   /**
    * @state userRating
@@ -402,26 +416,81 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
    * Manejo elegante del estado de carga para mantener la confianza
    * del participante durante la consulta al repositorio pedagógico.
    */
+  // Lógica de ordenación de experiencias
+  const sortedExperiences = [...experiences].sort((a, b) => {
+    if (sortBy === 'date') {
+      const dateA = new Date(a.createdAt || '').getTime()
+      const dateB = new Date(b.createdAt || '').getTime()
+      return sortOrder === 'desc' ? dateB - dateA : dateA - dateB
+    } else if (sortBy === 'rating') {
+      const ratingA = averageRatings[a.id] || 0
+      const ratingB = averageRatings[b.id] || 0
+      return sortOrder === 'desc' ? ratingB - ratingA : ratingA - ratingB
+    }
+    return 0
+  })
+
   if (isLoading) {
     return (
-      <Card className="max-w-2xl mx-auto">
-        <CardContent className="flex items-center justify-center py-8">
-          <div className="text-center">
-            <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Cargando experiencias...</p>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="min-h-screen flex flex-col relative">
+        {/* Imagen de fondo fija */}
+        <div 
+          className="fixed inset-0 z-0"
+          style={{
+            backgroundImage: `url(${teachersMeetingBg})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat'
+          }}
+        />
+        
+        {/* Overlay de color para legibilidad */}
+        <div className="fixed inset-0 z-10 bg-white/85 dark:bg-slate-900/85" />
+        
+        {/* Overlay de gradiente para estética */}
+        <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
+        
+        {/* Contenido principal */}
+        <div className="relative z-30 min-h-screen flex items-center justify-center p-4">
+          <Card className="max-w-2xl mx-auto bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl">
+            <CardContent className="flex items-center justify-center py-8">
+              <div className="text-center">
+                <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+                <p className="text-muted-foreground">Cargando experiencias...</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     )
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4 sm:space-y-6">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Imagen de fondo fija */}
+      <div 
+        className="fixed inset-0 z-0"
+        style={{
+          backgroundImage: `url(${teachersMeetingBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      />
+      
+      {/* Overlay de color para legibilidad */}
+      <div className="fixed inset-0 z-10 bg-white/85 dark:bg-slate-900/85" />
+      
+      {/* Overlay de gradiente para estética */}
+      <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
+      
+      {/* Contenido principal */}
+      <div className="relative z-30 max-w-2xl mx-auto space-y-4 sm:space-y-6 p-4 min-h-screen flex flex-col">
       
       {/* ===================================
           ENCABEZADO - CONTEXTO DEL ÁREA DE INVESTIGACIÓN
           =================================== */}
-      <Card>
+      <Card className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl">
         <CardHeader>
           <div className="flex items-center gap-3 mb-2">
             {/* Icono representativo del área pedagógica */}
@@ -449,6 +518,40 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
               : `${experiences.length} experiencia${experiences.length === 1 ? '' : 's'} encontrada${experiences.length === 1 ? '' : 's'}`
             }
           </p>
+          
+          {/* Controles de ordenación */}
+          {experiences.length > 0 && (
+            <div className="flex gap-4 items-center pt-4 border-t">
+              <div className="flex items-center gap-2">
+                <ArrowUpDown className="w-4 h-4" />
+                <span className="text-sm font-medium">Ordenar por:</span>
+              </div>
+              <Select value={sortBy} onValueChange={(value: 'date' | 'rating') => setSortBy(value)}>
+                <SelectTrigger className="w-40" data-testid="select-sort-by">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="date">Fecha de creación</SelectItem>
+                  <SelectItem value="rating">Valoración</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={sortOrder} onValueChange={(value: 'asc' | 'desc') => setSortOrder(value)}>
+                <SelectTrigger className="w-36" data-testid="select-sort-order">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="desc">
+                    {sortBy === 'date' ? 'Más reciente' : 'Mejor valorada'}
+                    <SortDesc className="w-4 h-4 ml-1" />
+                  </SelectItem>
+                  <SelectItem value="asc">
+                    {sortBy === 'date' ? 'Más antigua' : 'Peor valorada'}
+                    <SortAsc className="w-4 h-4 ml-1" />
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </CardHeader>
       </Card>
 
@@ -477,7 +580,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
               LISTA DE EXPERIENCIAS - REPOSITORIO PEDAGÓGICO COMPARTIDO
               =================================== */}
           <div className="grid gap-4">
-            {experiences.map((experience: Experience) => (
+            {sortedExperiences.map((experience: Experience) => (
               <Card 
                 key={experience.id} 
                 className={`cursor-pointer transition-all hover-elevate ${
@@ -657,6 +760,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
         >
           Conversación general
         </Button>
+      </div>
       </div>
     </div>
   )

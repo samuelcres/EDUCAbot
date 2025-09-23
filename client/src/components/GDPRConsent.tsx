@@ -65,6 +65,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Shield, Info } from 'lucide-react'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
+import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
 
 /**
  * Props del componente GDPRConsent
@@ -119,7 +120,27 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
   }
 
   return (
-    <Card className="max-w-2xl mx-auto">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Imagen de fondo fija */}
+      <div 
+        className="fixed inset-0 z-0"
+        style={{
+          backgroundImage: `url(${teachersMeetingBg})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat'
+        }}
+      />
+      
+      {/* Overlay de color para legibilidad */}
+      <div className="fixed inset-0 z-10 bg-white/85 dark:bg-slate-900/85" />
+      
+      {/* Overlay de gradiente para estética */}
+      <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
+      
+      {/* Contenido principal */}
+      <div className="relative z-30 min-h-screen flex items-center justify-center p-4">
+        <Card className="max-w-2xl mx-auto bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl">
       <CardHeader className="text-center">
         {/* Imagen contextual que mantiene la coherencia visual con el estudio */}
         <div className="mb-4">
@@ -242,5 +263,7 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
         </div>
       </CardContent>
     </Card>
+      </div>
+    </div>
   )
 }
