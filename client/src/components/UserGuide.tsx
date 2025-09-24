@@ -1,5 +1,5 @@
 /**
- * @fileoverview UserGuide - Componente de guía de usuario para EduBot
+ * @fileoverview UserGuide - Componente de guía de usuario para EDUCAbot
  * 
  * CONTEXTO DE INVESTIGACIÓN DOCTORAL:
  * Proporciona orientación clara a los docentes participantes sobre cómo utilizar
@@ -49,7 +49,7 @@ export function UserGuide({ open, onOpenChange }: UserGuideProps) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <GraduationCap className="w-6 h-6 text-primary" />
-            Guía de Uso de EduBot
+            Guía de Uso de EDUCAbot
           </DialogTitle>
         </DialogHeader>
         
@@ -59,10 +59,10 @@ export function UserGuide({ open, onOpenChange }: UserGuideProps) {
             <CardContent className="p-4">
               <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-primary" />
-                ¿Qué es EduBot?
+                ¿Qué es EDUCAbot?
               </h3>
               <p className="text-muted-foreground">
-                EduBot es una plataforma de intercambio pedagógico que permite a los docentes de educación primaria 
+                EDUCAbot es una plataforma de intercambio pedagógico que permite a los docentes de educación primaria 
                 <strong> compartir experiencias</strong> y <strong>aprender de sus compañeros/as</strong> en cuatro áreas clave: 
                 Atención a la Diversidad, Metodología, Convivencia y Evaluación.
               </p>
@@ -143,7 +143,7 @@ export function UserGuide({ open, onOpenChange }: UserGuideProps) {
           {/* Flujo paso a paso */}
           <Card>
             <CardContent className="p-4">
-              <h3 className="font-semibold text-lg mb-4">Pasos para usar EduBot</h3>
+              <h3 className="font-semibold text-lg mb-4">Pasos para usar EDUCAbot</h3>
               <div className="space-y-3">
                 <div className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium">1</div>
@@ -172,7 +172,7 @@ export function UserGuide({ open, onOpenChange }: UserGuideProps) {
                 <div className="flex items-start gap-3">
                   <div className="w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium">4</div>
                   <div>
-                    <p className="font-medium">Conversa con EduBot</p>
+                    <p className="font-medium">Conversa con EDUCAbot</p>
                     <p className="text-sm text-muted-foreground">Describe tu experiencia o explora las de otros docentes</p>
                   </div>
                 </div>

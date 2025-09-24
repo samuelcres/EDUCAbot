@@ -5,7 +5,7 @@ export default function ChatInterfaceExample() {
   const [messages, setMessages] = useState([
     {
       id: '1',
-      content: '¡Hola! Soy EduBot, tu asistente para la formación docente. ¿En qué puedo ayudarte hoy?',
+      content: '¡Hola! Soy EDUCAbot, tu asistente para la formación docente. ¿En qué puedo ayudarte hoy?',
       isBot: true,
       timestamp: '14:30'
     },

@@ -1,4 +1,4 @@
-# DOCUMENTACIÓN ACADÉMICA CONSOLIDADA - EDUBOT PARA INVESTIGACIÓN DOCTORAL
+# DOCUMENTACIÓN ACADÉMICA CONSOLIDADA - EDUCAbot PARA INVESTIGACIÓN DOCTORAL
 
 ## Intercambio de Conocimiento Pedagógico en Educación Primaria mediante Retroalimentación Horizontal
 
@@ -15,7 +15,7 @@
 
 ### Contexto de la Investigación Doctoral
 
-Esta documentación presenta la plataforma digital **EduBot**, desarrollada específicamente como instrumento metodológico para una investigación doctoral que analiza el **intercambio de conocimiento pedagógico entre maestros de educación primaria mediante retroalimentación horizontal**.
+Esta documentación presenta la plataforma digital **EDUCAbot**, desarrollada específicamente como instrumento metodológico para una investigación doctoral que analiza el **intercambio de conocimiento pedagógico entre maestros de educación primaria mediante retroalimentación horizontal**.
 
 ### Fundamentación Teórica
 
@@ -60,7 +60,7 @@ La plataforma estructura el intercambio pedagógico en cuatro dimensiones analí
 
 ### Diseño Metodológico del Sistema
 
-La plataforma EduBot implementa un **modelo bidireccional de intercambio pedagógico** que facilita dos modalidades de participación complementarias:
+La plataforma EDUCAbot implementa un **modelo bidireccional de intercambio pedagógico** que facilita dos modalidades de participación complementarias:
 
 - **COMPARTIR**: Los maestros contribuyen al repositorio colectivo con sus experiencias pedagógicas
 - **APRENDER**: Los maestros acceden y evalúan experiencias de sus pares educativos
@@ -322,7 +322,7 @@ interface Message {
 
 #### Propósito Académico
 
-Implementa la **interfaz principal de conversación** para capturar el diálogo educativo estructurado entre maestros participantes y el asistente de IA (EduBot).
+Implementa la **interfaz principal de conversación** para capturar el diálogo educativo estructurado entre maestros participantes y el asistente de IA (EDUCAbot).
 
 #### Metodología de Captura
 
@@ -707,7 +707,7 @@ interface ChatMessageProps {
 
 **Visualización Diferenciada por Roles**:
 - **Maestro participante**: Contribuciones auténticas de conocimiento pedagógico
-- **EduBot (IA educativa)**: Facilitación y retroalimentación estructurada
+- **EDUCAbot (IA educativa)**: Facilitación y retroalimentación estructurada
 - **Indicadores temporales**: Secuencia cronológica para análisis conversacional
 - **Contenido pedagógico**: Unidades temáticas para categorización académica
 
@@ -885,9 +885,9 @@ async getAverageRating(experienceId: string): Promise<number> {
 
 ## CONCLUSIÓN
 
-### Contribución de la Plataforma EduBot a la Investigación Doctoral
+### Contribución de la Plataforma EDUCAbot a la Investigación Doctoral
 
-La plataforma EduBot constituye un **ecosistema tecnológico integral** específicamente diseñado para facilitar, capturar y analizar el **intercambio de conocimiento pedagógico horizontal entre maestros de educación primaria**.
+La plataforma EDUCAbot constituye un **ecosistema tecnológico integral** específicamente diseñado para facilitar, capturar y analizar el **intercambio de conocimiento pedagógico horizontal entre maestros de educación primaria**.
 
 ### Aportaciones Metodológicas Clave
 
@@ -897,7 +897,7 @@ La plataforma facilita la **externalización del conocimiento pedagógico** que 
 
 #### 2. Democratización del Intercambio Pedagógico
 
-Mediante el **modelo horizontal peer-to-peer**, EduBot elimina barreras jerárquicas tradicionales, permitiendo que maestros de igual nivel compartan, evalúen y se beneficien mutuamente de sus experiencias profesionales.
+Mediante el **modelo horizontal peer-to-peer**, EDUCAbot elimina barreras jerárquicas tradicionales, permitiendo que maestros de igual nivel compartan, evalúen y se beneficien mutuamente de sus experiencias profesionales.
 
 #### 3. Segmentación Analítica por Dimensiones Pedagógicas
 
@@ -971,7 +971,7 @@ La implementación del **rating peer-to-peer** directamente en la plataforma per
 
 ### Proyección Future de la Investigación
 
-La plataforma EduBot establece las bases tecnológicas y metodológicas para:
+La plataforma EDUCAbot establece las bases tecnológicas y metodológicas para:
 
 - **Expansión a otras áreas pedagógicas** específicas
 - **Replicación en diferentes niveles educativos** (infantil, secundaria)
@@ -982,7 +982,7 @@ La plataforma EduBot establece las bases tecnológicas y metodológicas para:
 
 ### Reflexión Final
 
-EduBot representa más que una plataforma tecnológica; constituye un **paradigma metodológico** que reconoce a los maestros como **productores activos de conocimiento pedagógico** y facilita la construcción colaborativa de saberes educativos. 
+EDUCAbot representa más que una plataforma tecnológica; constituye un **paradigma metodológico** que reconoce a los maestros como **productores activos de conocimiento pedagógico** y facilita la construcción colaborativa de saberes educativos. 
 
 La investigación doctoral sustentada por esta plataforma contribuye al campo de las Ciencias de la Educación al demostrar cómo la **retroalimentación horizontal sistemática** puede transformar las prácticas individuales en **conocimiento colectivo** que beneficia a toda la comunidad educativa.
 

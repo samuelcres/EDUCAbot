@@ -1,8 +1,8 @@
-# EduBot - Educational Chatbot Platform
+# EDUCAbot - Educational Chatbot Platform
 
 ## Overview
 
-EduBot is a conversational AI platform designed for teacher professional development and peer learning in Spanish primary education. The application facilitates knowledge sharing among teachers in four key pedagogical areas: Attention to Diversity, Methodology, Coexistence, and Assessment. Teachers can either share their educational experiences or learn from their peers through an intelligent chatbot interface that provides personalized feedback and recommendations.
+EDUCAbot is a conversational AI platform designed for teacher professional development and peer learning in Spanish primary education. The application facilitates knowledge sharing among teachers in four key pedagogical areas: Attention to Diversity, Methodology, Coexistence, and Assessment. Teachers can either share their educational experiences or learn from their peers through an intelligent chatbot interface that provides personalized feedback and recommendations.
 
 The platform features a multi-step user journey including GDPR compliance, area selection with grade and subject specification, and an interactive chat interface powered by AI for educational content processing and feedback generation.
 

@@ -127,7 +127,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             </div>
             {/* Denominación de la herramienta de investigación doctoral */}
             <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
-              EduBot
+              EDUCAbot
             </h1>
             {/* 
               Descripción que encapsula la esencia metodológica del proyecto doctoral:
@@ -149,7 +149,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                 data-testid="button-show-guide"
               >
                 <HelpCircle className="w-4 h-4" />
-                ¿Cómo usar EduBot?
+                ¿Cómo usar EDUCAbot?
               </Button>
             </div>
           </div>
@@ -278,7 +278,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
                     - Preserva el enfoque en retroalimentación horizontal como objetivo principal
                   */}
                   <p className="text-slate-600 dark:text-slate-300">
-                    EduBot proporciona retroalimentación personalizada usando fuentes externas de conocimiento educativo cuando no hay experiencias previas registradas.
+                    EDUCAbot proporciona retroalimentación personalizada usando fuentes externas de conocimiento educativo cuando no hay experiencias previas registradas.
                   </p>
                 </div>
               </div>

@@ -15,7 +15,7 @@ export function TypingIndicator() {
             <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:150ms]"></div>
             <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce [animation-delay:300ms]"></div>
           </div>
-          <span className="text-xs text-muted-foreground ml-2">EduBot está escribiendo...</span>
+          <span className="text-xs text-muted-foreground ml-2">EDUCAbot está escribiendo...</span>
         </div>
       </Card>
     </div>

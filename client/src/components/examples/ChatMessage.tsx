@@ -4,7 +4,7 @@ export default function ChatMessageExample() {
   return (
     <div className="w-full max-w-2xl mx-auto p-4 space-y-4">
       <ChatMessage 
-        message="¡Hola! Soy EduBot, tu asistente para la formación docente. Estoy aquí para ayudarte a compartir y aprender experiencias educativas en las áreas de Atención a la Diversidad, Metodología, Convivencia y Evaluación."
+        message="¡Hola! Soy EDUCAbot, tu asistente para la formación docente. Estoy aquí para ayudarte a compartir y aprender experiencias educativas en las áreas de Atención a la Diversidad, Metodología, Convivencia y Evaluación."
         isBot={true}
         timestamp="14:30"
       />

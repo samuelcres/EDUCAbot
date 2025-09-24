@@ -3,7 +3,7 @@
  * 
  * Este archivo implementa la interfaz principal de conversación para la investigación doctoral
  * sobre retroalimentación horizontal en educación primaria. La interfaz facilita el diálogo
- * educativo estructurado entre maestros participantes y un asistente de IA (EduBot),
+ * educativo estructurado entre maestros participantes y un asistente de IA (EDUCAbot),
  * capturando conocimiento pedagógico valioso para el análisis académico.
  * 
  * METODOLOGÍA DE CAPTURA:
@@ -260,7 +260,7 @@ export function ChatInterface({
             la finalidad pedagógica de la interacción para la investigación
           */}
           <div>
-            <h2 className="font-semibold">EduBot - Asistente Educativo</h2>
+            <h2 className="font-semibold">EDUCAbot - Asistente Educativo</h2>
             <p className="text-sm text-muted-foreground">
               Chatbot para formación docente
             </p>
@@ -339,7 +339,7 @@ export function ChatInterface({
         */}
         {messages.length === 0 ? (
           <div className="text-center text-muted-foreground py-8">
-            <p>¡Hola! Soy EduBot, tu asistente para la formación docente.</p>
+            <p>¡Hola! Soy EDUCAbot, tu asistente para la formación docente.</p>
             <p className="mt-2">Escribe un mensaje para comenzar nuestra conversación.</p>
           </div>
         ) : (
