@@ -451,6 +451,13 @@ export function ChatInterface({
           </Button>
         </form>
       </div>
+      
+      {/* Footer */}
+      <footer className="mt-auto border-t border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm p-4">
+        <div className="text-center">
+          <p className="text-sm text-slate-500 dark:text-slate-400">EDUCAbot</p>
+        </div>
+      </footer>
       </div>
     </div>
   )
