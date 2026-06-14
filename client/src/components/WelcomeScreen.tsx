@@ -36,10 +36,12 @@
  */
 
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight, HelpCircle } from 'lucide-react'
+import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight, HelpCircle, Library } from 'lucide-react'
+import type { Experience } from '@shared/schema'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
 import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
@@ -69,8 +71,11 @@ interface WelcomeScreenProps {
  * @returns {JSX.Element} Pantalla de bienvenida y presentación de la investigación
  */
 export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
-  // Estado para controlar la visibilidad de la guía de usuario
   const [showGuide, setShowGuide] = useState(false)
+
+  const { data: allExperiences = [] } = useQuery<Experience[]>({
+    queryKey: ['/api/experiences'],
+  })
 
   return (
     <div className="min-h-screen flex flex-col relative">
@@ -138,6 +143,16 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
               Tu asistente de formación docente basada en retroalimentación horizontal significativa entre docentes de educación primaria
             </p>
+
+            {/* Contador de experiencias del repositorio */}
+            {allExperiences.length > 0 && (
+              <div className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-primary/10 rounded-full border border-primary/20">
+                <Library className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium text-primary">
+                  {allExperiences.length} experiencia{allExperiences.length === 1 ? '' : 's'} pedagógica{allExperiences.length === 1 ? '' : 's'} en el repositorio
+                </span>
+              </div>
+            )}
             
             {/* Botón de ayuda para mostrar la guía de usuario */}
             <div className="mt-4">

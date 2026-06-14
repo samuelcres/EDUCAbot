@@ -163,6 +163,7 @@ export class MemStorage implements IStorage {
       ...insertRating,
       id,
       userId: insertRating.userId ?? null,
+      comment: insertRating.comment ?? null,
       createdAt: new Date(),
     };
     this.ratings.set(id, rating);

@@ -164,39 +164,28 @@ export const ratings = pgTable("ratings", {
   
   /** 
    * ID de la experiencia siendo valorada - Campo obligatorio
-   * Establece la relación directa con la experiencia pedagógica evaluada
-   * Permite agregación de múltiples valoraciones por experiencia
    */
   experienceId: varchar("experience_id").notNull(),
   
   /** 
    * ID del maestro que realiza la valoración - CAMPO OPCIONAL
-   * Si es NULL, la valoración es completamente anónima
-   * Permite diferentes grados de anonimato según preferencias del evaluador:
-   * - Valoración anónima: mayor sinceridad, menos sesgos sociales
-   * - Valoración identificada: posibilita seguimiento de patrones individuales
    */
   userId: varchar("user_id"),
   
   /** 
-   * Puntuación otorgada a la experiencia pedagógica
-   * Escala Likert de 1-5 puntos:
-   * 1 = Muy poco útil/relevante
-   * 2 = Poco útil/relevante  
-   * 3 = Moderadamente útil/relevante
-   * 4 = Útil/relevante
-   * 5 = Muy útil/relevante para mi práctica docente
-   * 
-   * Esta escala permite análisis cuantitativo del consenso profesional
+   * Puntuación otorgada a la experiencia pedagógica (escala Likert 1-5)
    */
   rating: integer("rating").notNull(),
+
+  /**
+   * Comentario cualitativo opcional del evaluador
+   * Complementa la valoración numérica con retroalimentación narrativa,
+   * aportando datos cualitativos para el análisis de la investigación.
+   */
+  comment: text("comment"),
   
   /** 
    * Timestamp de la valoración
-   * Permite análisis temporal de los patrones de retroalimentación:
-   * - Tiempo transcurrido entre publicación de experiencia y primera valoración
-   * - Evolución temporal de las valoraciones de una experiencia
-   * - Correlación temporal entre compartir experiencias y valorar experiencias de otros
    */
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

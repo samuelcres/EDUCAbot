@@ -595,14 +595,16 @@ export function EduChatbot() {
       {state.step === 'chat' && (
         <div className="h-screen flex flex-col">
           <ChatInterface
-            messages={state.messages} // Conversación educativa completa
-            onSendMessage={handleSendMessage} // Captura nuevos intercambios pedagógicos
-            onRestart={handleRestart} // Permite nueva participación
-            onBack={handleBackFromChat} // Navegación contextual inteligente
-            onFinishExperience={state.choice === 'share' ? handleFinishExperience : undefined} // Solo disponible para contribuir conocimiento
-            isTyping={state.isTyping} // Simulación de interacción natural
-            disabled={saveExperienceMutation.isPending} // Previene acciones durante guardado
-            isSaving={saveExperienceMutation.isPending} // Indicador de progreso de guardado
+            messages={state.messages}
+            onSendMessage={handleSendMessage}
+            onRestart={handleRestart}
+            onBack={handleBackFromChat}
+            onFinishExperience={state.choice === 'share' ? handleFinishExperience : undefined}
+            isTyping={state.isTyping}
+            disabled={saveExperienceMutation.isPending}
+            isSaving={saveExperienceMutation.isPending}
+            area={state.areaData?.area}
+            mode={state.choice}
           />
         </div>
       )}

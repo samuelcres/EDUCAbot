@@ -30,12 +30,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { BookOpen, Users, Heart, ClipboardCheck, Calendar, User, ArrowLeft, MessageSquare, Star, ArrowUpDown, SortAsc, SortDesc } from 'lucide-react'
+import { BookOpen, Users, Heart, ClipboardCheck, Calendar, ArrowLeft, MessageSquare, Star, ArrowUpDown, SortAsc, SortDesc, Eye, Search, X } from 'lucide-react'
 import { StarRating } from '@/components/StarRating'
 import { apiRequest, queryClient } from '@/lib/queryClient'
 import { useToast } from '@/hooks/use-toast'
 import { type AreaSelectionData } from './AreaSelector'
 import { type Experience, type InsertRating } from '@shared/schema'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
 import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
 
 /**
@@ -139,32 +142,12 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
    * @description Criterio de ordenación para experiencias
    */
   const [sortBy, setSortBy] = useState<'date' | 'rating'>('date')
-  
-  /**
-   * @state sortOrder
-   * @description Orden de clasificación: ascendente o descendente
-   */
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc')
-  
-  /**
-   * @state userRating
-   * @description Valoración actual del maestro en escala 1-5
-   * 
-   * CONTEXTO DE INVESTIGACIÓN:
-   * Captura la percepción de efectividad pedagógica según el criterio profesional
-   * del docente, generando datos cuantitativos para análisis estadístico posterior.
-   */
   const [userRating, setUserRating] = useState<number>(0)
-  
-  /**
-   * @state hasRated
-   * @description Control para evitar múltiples valoraciones del mismo usuario
-   * 
-   * ROBUSTEZ INVESTIGATIVA:
-   * Garantiza la integridad de los datos y evita sesgos por valoraciones repetidas,
-   * manteniendo la validez de las métricas de evaluación entre pares.
-   */
   const [hasRated, setHasRated] = useState<boolean>(false)
+  const [searchText, setSearchText] = useState<string>('')
+  const [previewExperience, setPreviewExperience] = useState<Experience | null>(null)
+  const [userComment, setUserComment] = useState<string>('')
   
   /**
    * @hook toast
@@ -366,10 +349,9 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
    */
   const handleExperienceClick = (experience: Experience) => {
     setSelectedExperience(experience)
-    
-    // Reset de estado valorativo para evaluación independiente
     setUserRating(0)
     setHasRated(false)
+    setUserComment('')
   }
 
   /**
@@ -401,8 +383,8 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
     if (selectedExperience && userRating > 0) {
       ratingMutation.mutate({
         experienceId: selectedExperience.id,
-        rating: userRating
-        // userId omitido para calificaciones anónimas (preserva confidencialidad investigativa)
+        rating: userRating,
+        comment: userComment.trim() || undefined,
       })
     }
   }
@@ -416,8 +398,15 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
    * Manejo elegante del estado de carga para mantener la confianza
    * del participante durante la consulta al repositorio pedagógico.
    */
-  // Lógica de ordenación de experiencias
-  const sortedExperiences = [...experiences].sort((a, b) => {
+  const searchFiltered = searchText.trim()
+    ? experiences.filter(
+        (e) =>
+          e.title.toLowerCase().includes(searchText.toLowerCase()) ||
+          e.content.toLowerCase().includes(searchText.toLowerCase())
+      )
+    : experiences
+
+  const sortedExperiences = [...searchFiltered].sort((a, b) => {
     if (sortBy === 'date') {
       const dateA = new Date(a.createdAt || '').getTime()
       const dateB = new Date(b.createdAt || '').getTime()
@@ -466,6 +455,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
   }
 
   return (
+    <>
     <div className="min-h-screen flex flex-col relative">
       {/* Imagen de fondo fija */}
       <div 
@@ -519,9 +509,31 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
             }
           </p>
           
+          {/* Búsqueda de texto */}
+          {experiences.length > 0 && (
+            <div className="relative mt-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Buscar por título o contenido..."
+                className="pl-9 pr-8"
+                data-testid="input-search-experiences"
+              />
+              {searchText && (
+                <button
+                  onClick={() => setSearchText('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Controles de ordenación */}
           {experiences.length > 0 && (
-            <div className="flex gap-4 items-center pt-4 border-t">
+            <div className="flex flex-wrap gap-4 items-center pt-2 border-t">
               <div className="flex items-center gap-2">
                 <ArrowUpDown className="w-4 h-4" />
                 <span className="text-sm font-medium">Ordenar por:</span>
@@ -592,17 +604,12 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      {/* Título de la experiencia pedagógica */}
                       <h3 className="font-semibold text-lg mb-2 line-clamp-2">
                         {experience.title}
                       </h3>
-                      
-                      {/* Resumen del contenido para evaluación inicial */}
                       <p className="text-muted-foreground text-sm mb-3 line-clamp-3">
                         {experience.content}
                       </p>
-                      
-                      {/* Metadatos contextuales para análisis */}
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
@@ -615,19 +622,13 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                           <div className="truncate">{experience.subject}</div>
                         )}
                       </div>
-                      
-                      {/* ===================================
-                          SISTEMA DE VALORACIÓN - MÉTRICAS AGREGADAS
-                          =================================== */}
                       <div className="flex items-center gap-2 mt-2">
-                        {/* Visualización de valoración promedio */}
                         <StarRating 
                           value={averageRatings[experience.id] || 0}
                           readonly={true}
                           size="sm"
                           data-testid={`experience-rating-${experience.id}`}
                         />
-                        {/* Información cuantitativa de la valoración */}
                         <span className="text-xs text-muted-foreground">
                           {averageRatings[experience.id] 
                             ? `${averageRatings[experience.id].toFixed(1)}/5`
@@ -637,14 +638,28 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                       </div>
                     </div>
                     
-                    {/* Indicador visual de selección */}
-                    {selectedExperience?.id === experience.id && (
-                      <div className="flex-shrink-0">
+                    <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                      {/* Botón previsualización completa */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setPreviewExperience(experience)
+                        }}
+                        data-testid={`button-preview-${experience.id}`}
+                        className="gap-1"
+                      >
+                        <Eye className="w-3 h-3" />
+                        Ver más
+                      </Button>
+
+                      {selectedExperience?.id === experience.id && (
                         <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
                           <div className="w-2 h-2 bg-primary-foreground rounded-full"></div>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -671,29 +686,36 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                     SECCIÓN DE CALIFICACIÓN INTERACTIVA - EVALUACIÓN ENTRE PARES
                     =================================== */}
                 {!hasRated && (
-                  <div className="border-t pt-4">
-                    <div className="flex items-center gap-2 mb-2">
+                  <div className="border-t pt-4 space-y-3">
+                    <div className="flex items-center gap-2">
                       <Star className="w-4 h-4 text-primary" />
                       <span className="font-medium text-sm">Califica esta experiencia (opcional)</span>
                     </div>
-                    
-                    {/* Instrucción metodológica para el participante */}
-                    <p className="text-xs text-muted-foreground mb-3">
+                    <p className="text-xs text-muted-foreground">
                       Tu calificación ayuda a otros docentes a encontrar experiencias valiosas
                     </p>
-                    
-                    {/* Interface de calificación con retroalimentación inmediata */}
-                    <div className="flex items-center gap-3">
-                      <StarRating
-                        value={userRating}
-                        onChange={setUserRating}
-                        readonly={false}
-                        size="md"
-                        data-testid="interactive-rating"
-                      />
-                      
-                      {/* Botón de envío condicionado a valoración válida */}
-                      {userRating > 0 && (
+                    <StarRating
+                      value={userRating}
+                      onChange={setUserRating}
+                      readonly={false}
+                      size="md"
+                      data-testid="interactive-rating"
+                    />
+
+                    {/* Campo de comentario cualitativo */}
+                    {userRating > 0 && (
+                      <div className="space-y-2">
+                        <label className="text-xs font-medium text-muted-foreground">
+                          Añade un comentario (opcional):
+                        </label>
+                        <Textarea
+                          value={userComment}
+                          onChange={(e) => setUserComment(e.target.value)}
+                          placeholder="¿Qué te ha parecido útil de esta experiencia? ¿En qué contexto la aplicarías?"
+                          className="text-sm resize-none"
+                          rows={3}
+                          data-testid="textarea-rating-comment"
+                        />
                         <Button
                           onClick={handleRatingSubmit}
                           disabled={ratingMutation.isPending}
@@ -706,11 +728,11 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                               Enviando...
                             </>
                           ) : (
-                            'Enviar calificación'
+                            'Enviar valoración'
                           )}
                         </Button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -770,5 +792,62 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
       </footer>
       </div>
     </div>
+
+    {/* Modal de previsualización ampliada */}
+    <Dialog open={!!previewExperience} onOpenChange={(open) => !open && setPreviewExperience(null)}>
+      <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="pr-6">{previewExperience?.title}</DialogTitle>
+          <DialogDescription className="flex flex-wrap gap-2 pt-1">
+            {previewExperience?.grade && (
+              <Badge variant="outline">{previewExperience.grade}º Primaria</Badge>
+            )}
+            {previewExperience?.subject && (
+              <Badge variant="outline">{previewExperience.subject}</Badge>
+            )}
+            {previewExperience?.createdAt && (
+              <span className="text-xs text-muted-foreground flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                {formatDate(previewExperience.createdAt)}
+              </span>
+            )}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-2 space-y-4">
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">
+            {previewExperience?.content}
+          </p>
+          {previewExperience && averageRatings[previewExperience.id] && (
+            <div className="flex items-center gap-2 pt-2 border-t">
+              <StarRating value={averageRatings[previewExperience.id]} readonly size="sm" />
+              <span className="text-xs text-muted-foreground">
+                {averageRatings[previewExperience.id].toFixed(1)}/5
+              </span>
+            </div>
+          )}
+          <div className="flex gap-2 pt-2">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setPreviewExperience(null)}
+            >
+              Cerrar
+            </Button>
+            <Button
+              className="flex-1"
+              onClick={() => {
+                if (previewExperience) {
+                  handleExperienceClick(previewExperience)
+                  setPreviewExperience(null)
+                }
+              }}
+            >
+              Seleccionar experiencia
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   )
 }
