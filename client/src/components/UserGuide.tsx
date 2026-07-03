@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Users, BookOpen, Heart, ClipboardCheck, Share2, GraduationCap, Shield, ArrowRight } from 'lucide-react'
+import { Users, BookOpen, Heart, ClipboardCheck, Share2, GraduationCap, Shield, ArrowRight, Sparkles, TrendingUp, Leaf, Repeat2 } from 'lucide-react'
 
 /**
  * Props del componente UserGuide
@@ -99,6 +99,70 @@ export function UserGuide({ open, onOpenChange }: UserGuideProps) {
               </CardContent>
             </Card>
           </div>
+
+          {/* Requisitos de Buena Práctica Docente */}
+          <Card className="border-amber-200 dark:border-amber-800">
+            <CardContent className="p-4">
+              <h3 className="font-semibold text-lg mb-1 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-500" />
+                Requisitos de Buena Práctica Docente
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Para que una experiencia sea reconocida como <strong>Buena Práctica Docente</strong> debe cumplir estos cuatro requisitos (Inspección General de Educación, Andalucía, 2015-2016). EDUCAbot te orientará durante la conversación para que tu práctica los satisfaga.
+              </p>
+              <div className="grid md:grid-cols-2 gap-3">
+
+                <div className="rounded-md border border-amber-100 dark:border-amber-900 bg-amber-50/60 dark:bg-amber-950/30 p-3 flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-md bg-amber-100 dark:bg-amber-900 flex items-center justify-center flex-shrink-0">
+                      <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                    </div>
+                    <span className="font-semibold text-sm">1. Innovadora</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-snug">
+                    Desarrolla soluciones nuevas o creativas a partir de principios de intervención, objetivos de trabajo y procedimientos apropiados con la investigación educativa y coherentes con la norma.
+                  </p>
+                </div>
+
+                <div className="rounded-md border border-green-100 dark:border-green-900 bg-green-50/60 dark:bg-green-950/30 p-3 flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-md bg-green-100 dark:bg-green-900 flex items-center justify-center flex-shrink-0">
+                      <TrendingUp className="w-4 h-4 text-green-600 dark:text-green-400" />
+                    </div>
+                    <span className="font-semibold text-sm">2. Efectiva</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-snug">
+                    Demuestra un impacto positivo y tangible sobre la mejora. Los resultados avalan su efectividad mediante la medición de indicadores válidos y fiables.
+                  </p>
+                </div>
+
+                <div className="rounded-md border border-teal-100 dark:border-teal-900 bg-teal-50/60 dark:bg-teal-950/30 p-3 flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-md bg-teal-100 dark:bg-teal-900 flex items-center justify-center flex-shrink-0">
+                      <Leaf className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                    </div>
+                    <span className="font-semibold text-sm">3. Sostenible</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-snug">
+                    Puede mantenerse en el tiempo y producir efectos duraderos. La innovación deja de ser algo puntual y se incorpora al funcionamiento normal de la organización escolar.
+                  </p>
+                </div>
+
+                <div className="rounded-md border border-blue-100 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/30 p-3 flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-md bg-blue-100 dark:bg-blue-900 flex items-center justify-center flex-shrink-0">
+                      <Repeat2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    </div>
+                    <span className="font-semibold text-sm">4. Replicable</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-snug">
+                    Sirve como modelo para desarrollar políticas e iniciativas en otros lugares. Es útil y transferible para otros centros, está bien documentada y permite su transferibilidad a otros ámbitos.
+                  </p>
+                </div>
+
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Áreas pedagógicas */}
           <Card>
