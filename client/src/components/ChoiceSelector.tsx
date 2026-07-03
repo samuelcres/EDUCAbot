@@ -76,8 +76,8 @@ export function ChoiceSelector({ onChoice, onBack }: ChoiceSelectorProps) {
       <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
       
       {/* Contenido principal */}
-      <div className="relative z-30 min-h-screen flex items-center justify-center sm:p-4">
-        <Card className="w-full max-w-2xl mx-auto bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl rounded-none sm:rounded-xl">
+      <div className="relative z-30 min-h-screen w-full flex flex-col sm:items-center sm:justify-center sm:p-4">
+        <Card className="w-full sm:max-w-2xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl rounded-none sm:rounded-xl sm:mx-auto">
       <CardHeader className="text-center pb-2 sm:pb-4">
         <div className="mb-2 sm:mb-3">
           <img 
