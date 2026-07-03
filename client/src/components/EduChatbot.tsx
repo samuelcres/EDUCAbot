@@ -917,40 +917,32 @@ export function EduChatbot() {
 
       {/* PASO 2: Consentimiento GDPR - Cumplimiento ético para investigación académica */}
       {state.step === 'gdpr' && (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <GDPRConsent onAccept={handleGDPRAccept} onDecline={handleGDPRDecline} onBack={handleBackFromGDPR} />
-        </div>
+        <GDPRConsent onAccept={handleGDPRAccept} onDecline={handleGDPRDecline} onBack={handleBackFromGDPR} />
       )}
 
       {/* PASO 3: Selección de modalidad - Diferenciación metodológica clave */}
       {state.step === 'choice' && (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <ChoiceSelector onChoice={handleChoice} onBack={handleBackFromChoice} />
-        </div>
+        <ChoiceSelector onChoice={handleChoice} onBack={handleBackFromChoice} />
       )}
 
       {/* PASO 4: Selección de área - Segmentación por dominio pedagógico */}
       {state.step === 'area' && state.choice && (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <AreaSelector 
-            mode={state.choice} 
-            onSubmit={handleAreaSelection} 
-            onBack={handleBack}
-          />
-        </div>
+        <AreaSelector 
+          mode={state.choice} 
+          onSubmit={handleAreaSelection} 
+          onBack={handleBack}
+        />
       )}
 
       {/* PASO 5: Lista de experiencias - Exploración del repositorio colectivo (solo APRENDER) */}
       {state.step === 'experiences' && state.choice && state.areaData && (
-        <div className="min-h-screen flex items-center justify-center p-4">
-          <ExperienceList
-            areaData={state.areaData}
-            mode={state.choice}
-            onBack={handleBackToArea}
-            onStartChat={handleStartGeneralChat}
-            onSelectExperience={handleSelectExperience}
-          />
-        </div>
+        <ExperienceList
+          areaData={state.areaData}
+          mode={state.choice}
+          onBack={handleBackToArea}
+          onStartChat={handleStartGeneralChat}
+          onSelectExperience={handleSelectExperience}
+        />
       )}
 
       {/* PASO 6: Interfaz de chat - Intercambio pedagógico horizontal mediado por IA */}

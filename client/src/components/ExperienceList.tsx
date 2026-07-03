@@ -481,7 +481,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
       <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
       
       {/* Contenido principal */}
-      <div className="relative z-30 max-w-2xl mx-auto space-y-4 sm:space-y-6 p-4 min-h-screen flex flex-col">
+      <div className="relative z-30 w-full max-w-2xl mx-auto space-y-4 sm:space-y-6 px-0 sm:px-4 pt-4 pb-4 min-h-screen flex flex-col">
       
       {/* ===================================
           ENCABEZADO - CONTEXTO DEL ÁREA DE INVESTIGACIÓN

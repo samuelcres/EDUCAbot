@@ -139,8 +139,8 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
       <div className="fixed inset-0 z-20 bg-gradient-to-br from-slate-50/50 via-transparent to-slate-100/50 dark:from-slate-900/50 dark:via-transparent dark:to-slate-800/50" />
       
       {/* Contenido principal */}
-      <div className="relative z-30 min-h-screen flex items-center justify-center p-4">
-        <Card className="max-w-2xl mx-auto bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl">
+      <div className="relative z-30 min-h-screen flex items-center justify-center sm:p-4">
+        <Card className="w-full max-w-2xl mx-auto bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 shadow-xl rounded-none sm:rounded-xl">
       <CardHeader className="text-center">
         {/* Imagen contextual que mantiene la coherencia visual con el estudio */}
         <div className="mb-4">
