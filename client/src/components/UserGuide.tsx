@@ -169,37 +169,37 @@ export function UserGuide({ open, onOpenChange }: UserGuideProps) {
             <CardContent className="p-4">
               <h3 className="font-semibold text-lg mb-4">Áreas Pedagógicas Disponibles</h3>
               <div className="grid grid-cols-2 gap-3">
-                <Badge variant="secondary" className="justify-start p-3 h-auto flex-col items-start gap-1 bg-purple-50 dark:bg-purple-950 border-purple-200 dark:border-purple-800">
+                <div className="rounded-md border border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950 p-3 flex flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-purple-600" />
-                    <span className="font-medium">Atención a la Diversidad</span>
+                    <Users className="w-4 h-4 text-purple-600 flex-shrink-0" />
+                    <span className="font-medium text-sm leading-tight">Atención a la Diversidad</span>
                   </div>
-                  <span className="text-xs text-muted-foreground">Estrategias inclusivas, adaptaciones curriculares</span>
-                </Badge>
-                
-                <Badge variant="secondary" className="justify-start p-3 h-auto flex-col items-start gap-1 bg-emerald-50 dark:bg-emerald-950 border-emerald-200 dark:border-emerald-800">
+                  <span className="text-xs text-muted-foreground leading-snug">Estrategias inclusivas, adaptaciones curriculares</span>
+                </div>
+
+                <div className="rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950 p-3 flex flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-emerald-600" />
-                    <span className="font-medium">Metodología</span>
+                    <BookOpen className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <span className="font-medium text-sm leading-tight">Metodología</span>
                   </div>
-                  <span className="text-xs text-muted-foreground">Técnicas de enseñanza, metodologías activas</span>
-                </Badge>
-                
-                <Badge variant="secondary" className="justify-start p-3 h-auto flex-col items-start gap-1 bg-rose-50 dark:bg-rose-950 border-rose-200 dark:border-rose-800">
+                  <span className="text-xs text-muted-foreground leading-snug">Técnicas de enseñanza, metodologías activas</span>
+                </div>
+
+                <div className="rounded-md border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950 p-3 flex flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <Heart className="w-4 h-4 text-rose-600" />
-                    <span className="font-medium">Convivencia</span>
+                    <Heart className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                    <span className="font-medium text-sm leading-tight">Convivencia</span>
                   </div>
-                  <span className="text-xs text-muted-foreground">Gestión del clima escolar, resolución de conflictos</span>
-                </Badge>
-                
-                <Badge variant="secondary" className="justify-start p-3 h-auto flex-col items-start gap-1 bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
+                  <span className="text-xs text-muted-foreground leading-snug">Gestión del clima escolar, resolución de conflictos</span>
+                </div>
+
+                <div className="rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950 p-3 flex flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <ClipboardCheck className="w-4 h-4 text-amber-600" />
-                    <span className="font-medium">Evaluación</span>
+                    <ClipboardCheck className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                    <span className="font-medium text-sm leading-tight">Evaluación</span>
                   </div>
-                  <span className="text-xs text-muted-foreground">Instrumentos evaluativos, retroalimentación</span>
-                </Badge>
+                  <span className="text-xs text-muted-foreground leading-snug">Instrumentos evaluativos, retroalimentación</span>
+                </div>
               </div>
             </CardContent>
           </Card>
