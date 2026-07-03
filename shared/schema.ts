@@ -121,6 +121,30 @@ export const experiences = pgTable("experiences", {
    */
   authorId: varchar("author_id"),
   
+  /**
+   * Descripción detallada de la práctica y su justificación
+   * Por qué el docente decidió llevarla a cabo y contexto de aplicación
+   */
+  description: text("description"),
+
+  /**
+   * Objetivos pretendidos con la práctica
+   * Metas pedagógicas concretas que se perseguían alcanzar
+   */
+  objectives: text("objectives"),
+
+  /**
+   * Metodología o estrategias empleadas
+   * Descripción del enfoque didáctico y las técnicas utilizadas
+   */
+  methodology: text("methodology"),
+
+  /**
+   * Resultados obtenidos tras la aplicación de la práctica
+   * Logros, aprendizajes generados y valoración del impacto
+   */
+  results: text("results"),
+
   /** 
    * Timestamp de creación de la experiencia
    * Fundamental para análisis temporal de la colaboración docente:

@@ -15,6 +15,8 @@ interface Message {
   timestamp: string
 }
 
+type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'done'
+
 interface ChatInterfaceProps {
   messages: Message[]
   onSendMessage: (message: string) => void
@@ -26,6 +28,7 @@ interface ChatInterfaceProps {
   isSaving?: boolean
   area?: string
   mode?: 'share' | 'learn'
+  conversationPhase?: ConversationPhase
 }
 
 const quickRepliesByArea: Record<string, { share: string[]; learn: string[] }> = {
@@ -47,6 +50,16 @@ const quickRepliesByArea: Record<string, { share: string[]; learn: string[] }> =
   },
 }
 
+const phaseOrder: ConversationPhase[] = ['title', 'description', 'objectives', 'methodology', 'results', 'done']
+const phaseLabels: Record<ConversationPhase, string> = {
+  title: 'Título',
+  description: 'Descripción',
+  objectives: 'Objetivos',
+  methodology: 'Metodología',
+  results: 'Resultados',
+  done: 'Completado',
+}
+
 export function ChatInterface({
   messages,
   onSendMessage,
@@ -58,6 +71,7 @@ export function ChatInterface({
   isSaving = false,
   area,
   mode,
+  conversationPhase,
 }: ChatInterfaceProps) {
   const [input, setInput] = useState('')
   const [showSummary, setShowSummary] = useState(false)
@@ -110,8 +124,17 @@ export function ChatInterface({
   const showQuickReplies = userMessageCount === 0 && area && mode
   const quickReplies = area && mode ? (quickRepliesByArea[area]?.[mode] ?? []) : []
 
-  const showProgress = mode === 'share' && messages.length > 0 && userMessageCount < 4
-  const progressPct = Math.min((userMessageCount / 4) * 100, 100)
+  // Progress for structured share flow (5 phases: title→description→objectives→methodology→results)
+  const totalPhases = 5
+  const completedPhases = conversationPhase
+    ? Math.min(phaseOrder.indexOf(conversationPhase), totalPhases)
+    : 0
+  const progressPct = Math.min((completedPhases / totalPhases) * 100, 100)
+  const showProgress = mode === 'share' && messages.length > 0 && conversationPhase !== 'done'
+  const currentPhaseLabel = conversationPhase ? phaseLabels[conversationPhase] : ''
+
+  // Show save button only when all structured fields have been collected
+  const canSave = conversationPhase === 'done' || (!conversationPhase && messages.length >= 4)
 
   const botMessagesForSummary = messages.filter((m) => m.isBot).slice(1)
 
@@ -181,7 +204,7 @@ export function ChatInterface({
             )}
 
             {/* Guardar como experiencia */}
-            {messages.length >= 4 && onFinishExperience && (
+            {canSave && onFinishExperience && (
               <Button
                 variant="default"
                 size="sm"
@@ -210,7 +233,7 @@ export function ChatInterface({
           </div>
         </div>
 
-        {/* Indicador de progreso (solo modo compartir) */}
+        {/* Indicador de progreso por fases (solo modo compartir) */}
         {showProgress && (
           <div className="px-4 py-2 bg-amber-50 dark:bg-amber-900/20 border-b border-amber-100 dark:border-amber-800">
             <div className="flex items-center gap-3">
@@ -221,7 +244,7 @@ export function ChatInterface({
                 />
               </div>
               <span className="text-xs text-amber-700 dark:text-amber-300 whitespace-nowrap font-medium">
-                {userMessageCount}/4 mensajes para poder guardar
+                {completedPhases}/{totalPhases} — {currentPhaseLabel}
               </span>
             </div>
           </div>

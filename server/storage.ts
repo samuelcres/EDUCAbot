@@ -46,6 +46,10 @@ export class MemStorage implements IStorage {
         grade: "3",
         subject: "Lengua Castellana y Literatura",
         authorId: null,
+        description: "Detecté que varios alumnos con dificultades lectoras no lograban retener la información de los textos, por lo que diseñé una secuencia de actividades basada en mapas conceptuales y técnicas de visualización. La justificación es que el aprendizaje visual facilita la comprensión en estos perfiles.",
+        objectives: "Mejorar la comprensión lectora del alumnado con dificultades específicas. Desarrollar estrategias de organización de la información. Aumentar la autonomía lectora.",
+        methodology: "Se trabajó con mapas conceptuales elaborados conjuntamente al inicio de cada texto. Se usaron imágenes y códigos de colores para categorizar ideas principales y secundarias. Las sesiones alternaban lectura individual con puesta en común en parejas.",
+        results: "Al cabo de un trimestre, la comprensión lectora mejoró aproximadamente un 40% según las pruebas de control. El alumnado mostró mayor confianza en las actividades de lectura y redujo los errores de interpretación.",
         createdAt: new Date("2024-01-15"),
       },
       {
@@ -55,6 +59,10 @@ export class MemStorage implements IStorage {
         grade: "2",
         subject: "Matemáticas",
         authorId: null,
+        description: "El alumnado de 2º mostraba rechazo hacia las actividades de cálculo repetitivo. Decidí incorporar juegos de mesa adaptados para practicar operaciones básicas de forma lúdica y significativa, justificándolo en el aprendizaje por el juego.",
+        objectives: "Aumentar la motivación del alumnado hacia las matemáticas. Practicar las operaciones básicas de suma y resta en contextos significativos. Fomentar el trabajo cooperativo.",
+        methodology: "Se diseñaron tres juegos de mesa adaptados: un parchís con operaciones, una ruleta de cálculo mental y un juego de cartas de equivalencias. Se dedicaron dos sesiones semanales durante seis semanas, alternando juego libre supervisado con reflexión metacognitiva.",
+        results: "Los estudiantes mostraron una mayor motivación y participación activa. Las calificaciones en las evaluaciones mejoraron un 25% respecto al trimestre anterior. Se redujo significativamente el número de alumnos con dificultades en operaciones básicas.",
         createdAt: new Date("2024-02-10"),
       },
       {
@@ -64,6 +72,10 @@ export class MemStorage implements IStorage {
         grade: "4",
         subject: "Educación en Valores Cívicos y Éticos",
         authorId: null,
+        description: "Observé que muchos conflictos del aula surgían en los primeros minutos de la mañana, cuando el alumnado llegaba alterado. Implementé una rutina de mindfulness y respiración al inicio de la jornada para crear un clima calmado y propicio al aprendizaje.",
+        objectives: "Reducir la frecuencia de conflictos durante la jornada escolar. Dotar al alumnado de herramientas de autorregulación emocional. Mejorar el clima de convivencia del aula.",
+        methodology: "Cada mañana se dedicaban 10 minutos a: ejercicios de respiración guiada, visualización positiva y una reflexión breve sobre el bienestar del grupo. Se usaron recursos de audio y vídeo de mindfulness adaptados a primaria.",
+        results: "El número de partes de incidencias se redujo en un 60% en el segundo trimestre. El propio alumnado comenzó a solicitar las sesiones cuando percibía tensión en el grupo. Los tutores de otras clases mostraron interés en replicar la práctica.",
         createdAt: new Date("2024-03-05"),
       },
       {
@@ -73,6 +85,10 @@ export class MemStorage implements IStorage {
         grade: "5",
         subject: "Ciencias de la Naturaleza",
         authorId: null,
+        description: "El alumnado de 5º no comprendía con claridad qué se esperaba de ellos en cada tarea. Diseñé rúbricas visuales con iconos y colores para que pudieran autoevaluar su trabajo diariamente, devolviendo el protagonismo del aprendizaje al estudiante.",
+        objectives: "Desarrollar la capacidad de autoevaluación del alumnado. Hacer transparentes los criterios de evaluación. Fomentar la autonomía y la responsabilidad sobre el propio aprendizaje.",
+        methodology: "Se crearon rúbricas con tres niveles (inicio, desarrollo, consolidación) representados con colores e iconos. Al final de cada sesión, los alumnos marcaban su nivel y justificaban brevemente su elección. La maestra revisaba y daba retroalimentación escrita.",
+        results: "El alumnado aumentó su comprensión de los objetivos de aprendizaje y su capacidad para identificar sus propios errores. Las notas finales mejoraron y, sobre todo, se observó una mayor implicación y responsabilidad en el proceso de aprendizaje.",
         createdAt: new Date("2024-03-20"),
       }
     ];
@@ -128,6 +144,10 @@ export class MemStorage implements IStorage {
       grade: insertExperience.grade ?? null,
       subject: insertExperience.subject ?? null,
       authorId: insertExperience.authorId ?? null,
+      description: insertExperience.description ?? null,
+      objectives: insertExperience.objectives ?? null,
+      methodology: insertExperience.methodology ?? null,
+      results: insertExperience.results ?? null,
       createdAt: new Date(),
     };
     this.experiences.set(id, experience);

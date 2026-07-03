@@ -62,6 +62,16 @@ interface Message {
  * @property {Message[]} messages - Array de mensajes que captura toda la conversación educativa para análisis posterior
  * @property {boolean} isTyping - Simulador de interacción natural para mejorar la experiencia de intercambio pedagógico
  */
+type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'done'
+
+interface CollectedFields {
+  title?: string
+  description?: string
+  objectives?: string
+  methodology?: string
+  results?: string
+}
+
 interface ChatState {
   step: ChatStep
   choice?: UserChoice
@@ -69,6 +79,8 @@ interface ChatState {
   selectedExperience?: Experience
   messages: Message[]
   isTyping: boolean
+  conversationPhase?: ConversationPhase
+  collectedFields?: CollectedFields
 }
 
 /**
@@ -294,14 +306,6 @@ export function EduChatbot() {
   }
 
   const startChatSession = (areaData: AreaSelectionData, experience?: Experience) => {
-    setState(prev => ({ 
-      ...prev, 
-      step: 'chat',
-      messages: [],
-      selectedExperience: experience
-    }))
-
-    // Start chat with welcome message based on choice and area
     const areaNames = {
       diversidad: 'Atención a la Diversidad',
       metodologia: 'Metodología',
@@ -309,18 +313,28 @@ export function EduChatbot() {
       evaluacion: 'Evaluación'
     }
 
-    let welcomeMessage = `¡Perfecto! Has elegido ${state.choice === 'share' ? 'compartir' : 'aprender sobre'} experiencias en ${areaNames[areaData.area as keyof typeof areaNames]}.`
+    const isShare = state.choice === 'share'
+
+    setState(prev => ({ 
+      ...prev, 
+      step: 'chat',
+      messages: [],
+      selectedExperience: experience,
+      conversationPhase: isShare ? 'title' : undefined,
+      collectedFields: isShare ? {} : undefined,
+    }))
+
+    let welcomeMessage = `¡Perfecto! Has elegido ${isShare ? 'compartir' : 'aprender sobre'} experiencias en ${areaNames[areaData.area as keyof typeof areaNames]}.`
     
     if (areaData.grade) {
       welcomeMessage += ` Para ${areaData.grade}º de primaria.`
     }
-    
     if (areaData.subject) {
       welcomeMessage += ` En el área de ${areaData.subject}.`
     }
 
-    if (state.choice === 'share') {
-      welcomeMessage += '\n\n¿Podrías contarme sobre la experiencia que quieres compartir? Incluye todos los detalles que consideres relevantes.'
+    if (isShare) {
+      welcomeMessage += '\n\nVamos a registrar tu práctica de forma estructurada para que sea más útil a tus compañeros/as. Te haré cinco preguntas breves.\n\n¿Cuál sería el título o nombre de la práctica que quieres compartir?'
     } else if (experience) {
       welcomeMessage += `\n\nVas a discutir sobre: "${experience.title}"\n\n${experience.content}\n\n¿Qué aspectos de esta experiencia te gustaría profundizar o qué preguntas tienes al respecto?`
     } else {
@@ -376,17 +390,79 @@ export function EduChatbot() {
   const handleSendMessage = (message: string) => {
     addMessage(message, false)
 
-    // Simulate bot processing and response
-    const responses = [
-      'Esa es una perspectiva muy interesante. ¿Podrías profundizar un poco más en esa idea?',
-      'Gracias por compartir esa información. ¿Qué resultados obtuviste con esa metodología?',
-      'Me parece una experiencia muy valiosa. ¿Enfrentaste algún desafío durante la implementación?',
-      'Excelente punto. ¿Cómo crees que esto podría adaptarse a otros contextos educativos?',
-      'Muy interesante. ¿Qué recomendaciones darías a otros maestros que quieran implementar algo similar?'
-    ]
+    if (state.choice === 'share') {
+      const phase = state.conversationPhase
 
-    const randomResponse = responses[Math.floor(Math.random() * responses.length)]
-    simulateBotResponse(randomResponse)
+      if (phase === 'title') {
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'description',
+          collectedFields: { ...prev.collectedFields, title: message },
+        }))
+        simulateBotResponse('Perfecto. Ahora, ¿puedes describir brevemente la práctica y explicar por qué decidiste llevarla a cabo? (Descripción y justificación)')
+
+      } else if (phase === 'description') {
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'objectives',
+          collectedFields: { ...prev.collectedFields, description: message },
+        }))
+        simulateBotResponse('Muy bien. ¿Cuáles eran los objetivos que pretendías conseguir con esta práctica?')
+
+      } else if (phase === 'objectives') {
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'methodology',
+          collectedFields: { ...prev.collectedFields, objectives: message },
+        }))
+        simulateBotResponse('Entendido. ¿Qué metodología o estrategias empleaste para llevarla a cabo?')
+
+      } else if (phase === 'methodology') {
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'results',
+          collectedFields: { ...prev.collectedFields, methodology: message },
+        }))
+        simulateBotResponse('Excelente. Por último, ¿qué resultados obtuviste? ¿Qué aprendizajes se generaron o qué impacto tuvo en tu alumnado?')
+
+      } else if (phase === 'results') {
+        const updatedFields = { ...state.collectedFields, results: message }
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'done',
+          collectedFields: updatedFields,
+        }))
+        const summaryMsg =
+          `¡Genial! Ya tengo toda la información para registrar tu práctica:\n\n` +
+          `📌 Título: ${updatedFields.title}\n\n` +
+          `📝 Descripción: ${updatedFields.description}\n\n` +
+          `🎯 Objetivos: ${updatedFields.objectives}\n\n` +
+          `🔧 Metodología: ${updatedFields.methodology}\n\n` +
+          `📊 Resultados: ${message}\n\n` +
+          `Pulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
+        simulateBotResponse(summaryMsg)
+
+      } else {
+        // Fase 'done' — conversación libre tras recoger todos los campos
+        const freeResponses = [
+          '¿Hay algún aspecto adicional que quieras añadir antes de guardar la experiencia?',
+          '¿Te gustaría ajustar alguna de las respuestas antes de guardar?',
+          'Puedes guardar la experiencia cuando quieras pulsando el botón de arriba.',
+        ]
+        simulateBotResponse(freeResponses[Math.floor(Math.random() * freeResponses.length)])
+      }
+
+    } else {
+      // Modo aprender — respuestas libres para reflexión pedagógica
+      const responses = [
+        'Esa es una perspectiva muy interesante. ¿Podrías profundizar un poco más en esa idea?',
+        'Gracias por compartir esa reflexión. ¿Cómo crees que podrías aplicarlo en tu aula?',
+        'Me parece una observación muy valiosa. ¿Qué aspectos te gustaría explorar más?',
+        'Excelente punto. ¿Cómo crees que esto podría adaptarse a tu contexto educativo concreto?',
+        'Muy interesante. ¿Qué recursos o apoyos necesitarías para implementar algo similar?',
+      ]
+      simulateBotResponse(responses[Math.floor(Math.random() * responses.length)])
+    }
   }
 
   const handleRestart = () => {
@@ -508,14 +584,22 @@ export function EduChatbot() {
       ? `Experiencia en ${areaName}: ${firstWords}...`
       : `Experiencia en ${areaName}: ${firstWords}`
 
+    // Usa campos estructurados si los hay, si no construye desde mensajes libres
+    const cf = state.collectedFields || {}
+    const structuredTitle = cf.title || title
+
     // Construcción de datos de experiencia con metadatos pedagógicos
     const experienceData: InsertExperience = {
-      title: title.slice(0, 200), // Límite de longitud para título
-      content: userMessages, // Contenido pedagógico del maestro
-      area: state.areaData.area, // Área pedagógica específica
-      grade: state.areaData.grade || null, // Grado si fue especificado
-      subject: state.areaData.subject || null, // Materia si fue especificada
-      authorId: null // Anónimo para proteger privacidad del maestro
+      title: structuredTitle.slice(0, 200),
+      content: userMessages,
+      area: state.areaData.area,
+      grade: state.areaData.grade || null,
+      subject: state.areaData.subject || null,
+      authorId: null,
+      description: cf.description || null,
+      objectives: cf.objectives || null,
+      methodology: cf.methodology || null,
+      results: cf.results || null,
     }
 
     // Envía experiencia al repositorio colectivo
@@ -605,6 +689,7 @@ export function EduChatbot() {
             isSaving={saveExperienceMutation.isPending}
             area={state.areaData?.area}
             mode={state.choice}
+            conversationPhase={state.conversationPhase}
           />
         </div>
       )}

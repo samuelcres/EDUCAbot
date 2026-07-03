@@ -399,11 +399,17 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
    * del participante durante la consulta al repositorio pedagógico.
    */
   const searchFiltered = searchText.trim()
-    ? experiences.filter(
-        (e) =>
-          e.title.toLowerCase().includes(searchText.toLowerCase()) ||
-          e.content.toLowerCase().includes(searchText.toLowerCase())
-      )
+    ? experiences.filter((e) => {
+        const q = searchText.toLowerCase()
+        return (
+          e.title.toLowerCase().includes(q) ||
+          e.content.toLowerCase().includes(q) ||
+          (e.description ?? '').toLowerCase().includes(q) ||
+          (e.objectives ?? '').toLowerCase().includes(q) ||
+          (e.methodology ?? '').toLowerCase().includes(q) ||
+          (e.results ?? '').toLowerCase().includes(q)
+        )
+      })
     : experiences
 
   const sortedExperiences = [...searchFiltered].sort((a, b) => {
@@ -608,7 +614,7 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                         {experience.title}
                       </h3>
                       <p className="text-muted-foreground text-sm mb-3 line-clamp-3">
-                        {experience.content}
+                        {experience.description || experience.content}
                       </p>
                       <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1">
@@ -677,10 +683,41 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
                   <span className="font-medium text-sm">Experiencia seleccionada</span>
                 </div>
                 
-                {/* Confirmación de contexto para el análisis */}
-                <p className="text-sm text-muted-foreground">
-                  Discutirás sobre: <strong>{selectedExperience.title}</strong>
-                </p>
+                <p className="text-sm font-medium">{selectedExperience.title}</p>
+
+                {/* Campos estructurados de la experiencia */}
+                {(selectedExperience.description || selectedExperience.objectives || selectedExperience.methodology || selectedExperience.results) ? (
+                  <div className="space-y-3 text-sm">
+                    {selectedExperience.description && (
+                      <div>
+                        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Descripción y justificación</span>
+                        <p className="mt-1 text-muted-foreground line-clamp-3">{selectedExperience.description}</p>
+                      </div>
+                    )}
+                    {selectedExperience.objectives && (
+                      <div>
+                        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Objetivos</span>
+                        <p className="mt-1 text-muted-foreground line-clamp-2">{selectedExperience.objectives}</p>
+                      </div>
+                    )}
+                    {selectedExperience.methodology && (
+                      <div>
+                        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Metodología</span>
+                        <p className="mt-1 text-muted-foreground line-clamp-2">{selectedExperience.methodology}</p>
+                      </div>
+                    )}
+                    {selectedExperience.results && (
+                      <div>
+                        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">Resultados</span>
+                        <p className="mt-1 text-muted-foreground line-clamp-2">{selectedExperience.results}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {selectedExperience.content}
+                  </p>
+                )}
 
                 {/* ===================================
                     SECCIÓN DE CALIFICACIÓN INTERACTIVA - EVALUACIÓN ENTRE PARES
@@ -814,9 +851,39 @@ export function ExperienceList({ areaData, mode, onBack, onStartChat, onSelectEx
           </DialogDescription>
         </DialogHeader>
         <div className="mt-2 space-y-4">
-          <p className="text-sm leading-relaxed whitespace-pre-wrap">
-            {previewExperience?.content}
-          </p>
+          {/* Campos estructurados en el modal de previsualización */}
+          {(previewExperience?.description || previewExperience?.objectives || previewExperience?.methodology || previewExperience?.results) ? (
+            <div className="space-y-4">
+              {previewExperience.description && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Descripción y justificación</p>
+                  <p className="text-sm leading-relaxed">{previewExperience.description}</p>
+                </div>
+              )}
+              {previewExperience.objectives && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Objetivos pretendidos</p>
+                  <p className="text-sm leading-relaxed">{previewExperience.objectives}</p>
+                </div>
+              )}
+              {previewExperience.methodology && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Metodología empleada</p>
+                  <p className="text-sm leading-relaxed">{previewExperience.methodology}</p>
+                </div>
+              )}
+              {previewExperience.results && (
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Resultados obtenidos</p>
+                  <p className="text-sm leading-relaxed">{previewExperience.results}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm leading-relaxed whitespace-pre-wrap">
+              {previewExperience?.content}
+            </p>
+          )}
           {previewExperience && averageRatings[previewExperience.id] && (
             <div className="flex items-center gap-2 pt-2 border-t">
               <StarRating value={averageRatings[previewExperience.id]} readonly size="sm" />
