@@ -62,14 +62,21 @@ interface Message {
  * @property {Message[]} messages - Array de mensajes que captura toda la conversación educativa para análisis posterior
  * @property {boolean} isTyping - Simulador de interacción natural para mejorar la experiencia de intercambio pedagógico
  */
-type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'criteria_followup' | 'done'
+// 8 fases de recogida (ficha modelo BPD) + seguimiento de criterios + done
+type ConversationPhase =
+  | 'titulo' | 'necesidad' | 'objetivos' | 'desarrollo'
+  | 'recursos' | 'linea_base' | 'resultados' | 'sostenibilidad'
+  | 'criteria_followup' | 'done'
 
 interface CollectedFields {
   title?: string
-  description?: string
-  objectives?: string
-  methodology?: string
-  results?: string
+  necesidad?: string
+  objetivos?: string
+  desarrollo?: string
+  recursos?: string
+  lineaBase?: string
+  resultados?: string
+  sostenibilidad?: string
 }
 
 interface ChatState {
@@ -81,62 +88,81 @@ interface ChatState {
   isTyping: boolean
   conversationPhase?: ConversationPhase
   collectedFields?: CollectedFields
-  pendingCriteria?: string[]       // criteria keys still to address
-  criteriaAttempts?: Record<string, number>  // attempts per criterion key
+  pendingCriteria?: string[]
+  criteriaAttempts?: Record<string, number>
 }
 
 // ─── Detección de criterios de Buena Práctica Docente ────────────────────────
+// Guía de orientación BPD · Inspección Educativa de Andalucía 2015-2016
 
 const INNOVADORA_KW = [
-  'nuevo','nueva','creativ','innovad','original','diseñé','diseñamos','desarrollé',
-  'desarrollamos','primera vez','diferente','novedos','alternativa','propuesta',
-  'creé','creamos','inventé','vanguardia','inédito','nunca antes','distinta',
-  'nuevo enfoque','estrategia nueva','idea nueva','propio','propia','adaptado','adaptada',
+  // Novedad contextual
+  'nuevo','nueva','creativ','innovad','original','diferente','novedos','distinto','distinta',
+  'cambia','cambio','alternativa','nunca antes','primera vez',
+  // Verbos de diseño/creación
+  'diseñé','diseñamos','desarrollé','desarrollamos','creé','creamos',
+  'implementé','implementamos','introduje','propuse','elaboré','elaboramos',
+  // Fundamentación (novedad con base)
+  'principio','evidencia','investigación','fundament','base teórica',
+  // Mejora sobre lo anterior
+  'a diferencia','respecto a lo que','mejor que','más que antes','mejora respecto',
+  'antes se hacía','antes hacíamos','antes hacía',
 ]
 const EFECTIVA_KW = [
-  'resultado','resultados','mejoró','mejora','impacto','efectivo','efectiva',
-  'logré','logramos','demostró','datos','porcentaje','%','indicador',
-  'medición','aumentó','redujo','evidencia','calificacion','rendimiento',
-  'notas','comprobé','verificamos','evaluamos','cuantificar','cuantificable',
-  'se puede ver','se notó','apreciable','tangible','logro','notoria',
+  // Evidencia cuantitativa
+  'resultado','resultados','datos','porcentaje','%','indicador','medición','cifra',
+  // Comparación con línea base
+  'antes era','ha pasado de','comparando','respecto al año anterior','antes de aplicar',
+  'situación de partida','línea base','diagnóstico inicial','ha mejorado','mejor que antes',
+  // Medición concreta
+  'medimos','medí','se midió','comprobé','verificamos','evaluamos','se evaluó',
+  // Impacto más allá de notas
+  'motivación','participación','convivencia','actitud','proceso','competencia',
+  'clima','relación','mejoró','mejora','impacto','logré','logramos','aumentó','redujo',
 ]
 const SOSTENIBLE_KW = [
-  'sigue','continúa','continúan','mantiene','mantenemos','rutina','habitual',
-  'normal','permanente','incorporad','integrad','hoy en día','actualmente',
-  'ya forma parte','cada','todos los días','siempre','trimestre','año','largo plazo',
-  'duradera','duradero','repetimos','seguimos','incorporamos','no abandonamos',
+  // Continuidad temporal
+  'sigue','continúa','continúan','mantiene','mantenemos','trimestre','año',
+  'largo plazo','continuidad','rutina','habitual','cada curso','todos los años',
+  // Institucionalización
+  'plan de centro','proyecto educativo','programación','etcp','claustro',
+  'equipo docente','incorporad','integrad','recogida en','integrada en','documento del centro',
+  // Independencia de una persona
+  'no depende','equipo','compartida','independient','siguiente curso','relevo',
+  'si no estuviera','más allá de mí','recursos habituales',
 ]
 const REPLICABLE_KW = [
-  'otros','compañeros','compañeras','replicable','transferible','modelo',
-  'compartir','documentad','pasos','protocolo','guía','adaptar','adaptable',
-  'aplicar','cualquier','otros centros','otros docentes','generalizar',
-  'fácilmente','sencillo','sencilla','instrucciones','recursos disponibles',
+  // Documentación
+  'documentad','ficha','guía','instrucciones','protocolo','paso a paso',
+  'descrit','explicad','manual','plantilla','registrad',
+  // Transferibilidad
+  'transferible','otros centros','otros docentes','compañeros','replicable',
+  'adaptable','exportable','generalizar','cualquier centro','otra aula',
+  // Descripción de contexto
+  'núcleo','esencial','adaptar','contexto','condiciones','ajustar','modificar',
+  'lo que depende','lo que es común',
 ]
 
-const CRITERIA_CONFIG: Record<string, {
-  keywords: string[]
-  firstAsk: string
-  reAsk: string
-}> = {
+const CRITERIA_CONFIG: Record<string, { keywords: string[]; firstAsk: string; reAsk: string }> = {
   innovadora: {
     keywords: INNOVADORA_KW,
-    firstAsk: 'Para que tu práctica pueda considerarse una Buena Práctica Docente, es importante que tenga un carácter **innovador**: que aporte algo nuevo, diferente o creativo respecto a lo que ya se hacía.\n\n¿Puedes contarme qué tiene de nuevo o diferente tu práctica? ¿Qué la distingue de otras aproximaciones que ya existían?',
-    reAsk: 'Entiendo, pero necesitaría que me describieras más concretamente qué elemento innovador o creativo aporta tu práctica. Por ejemplo: ¿usaste alguna metodología nueva, combinaste recursos de forma original o planteaste la actividad de una manera diferente a lo habitual?',
+    firstAsk: 'Para valorar el **carácter innovador** de tu práctica, necesito entender qué había antes.\n\n¿Qué se hacía ante esta misma necesidad y qué cambia exactamente con tu propuesta? ¿En qué se diferencia de lo que ya se hacía en tu centro?\n\nRecuerda: la novedad no tiene que ser revolucionaria, basta con que aporte algo nuevo para tu aula o tu centro, pero debe estar fundamentada en por qué funciona mejor.',
+    reAsk: '¿En qué principios pedagógicos, evidencias o investigación educativa te apoyas para justificar que tu enfoque es mejor que lo anterior? Una práctica innovadora necesita tanto la novedad como el fundamento que explique por qué resuelve mejor el problema.',
   },
   efectiva: {
     keywords: EFECTIVA_KW,
-    firstAsk: 'Para que quede acreditado que la práctica fue **efectiva**, necesito que me cuentes los resultados de forma más concreta.\n\n¿Puedes indicarme si mejoró algo medible? Por ejemplo: ¿mejoraron las calificaciones, la participación o la motivación? ¿Tienes algún dato o evidencia del impacto real que tuvo?',
-    reAsk: 'Es importante que la efectividad quede clara con datos o evidencias. ¿Hay algún indicador, porcentaje o cambio observable que demuestre que la práctica funcionó? (Por ejemplo: "El 80% del alumnado mejoró sus notas", "Observé que la participación aumentó notablemente", etc.)',
+    firstAsk: 'Para acreditar la **efectividad** necesito datos comparativos. ¿Los resultados que describes mejoran la situación de partida que me indicaste?\n\n¿Con qué indicadores concretos puedes demostrarlo? Recuerda: "resultado" no es solo nota, puede ser motivación, participación, convivencia, competencias, clima de aula…',
+    reAsk: '¿Puedes concretar la mejora con algo medible? Por ejemplo: "antes el número de conflictos era X y ahora es Y", "la participación pasó de baja a que el 80% del alumnado interviene activamente". Sin una comparación concreta, la efectividad queda solo en impresiones subjetivas.',
   },
   sostenible: {
     keywords: SOSTENIBLE_KW,
-    firstAsk: 'Uno de los requisitos clave es que la práctica sea **sostenible**: que no haya sido algo puntual, sino que se haya incorporado al funcionamiento normal del aula o del centro.\n\n¿Puedes contarme si esta práctica sigue vigente? ¿Se repite de forma habitual o ya forma parte de tu rutina docente?',
-    reAsk: '¿Puedes indicarme si esta práctica se ha institucionalizado, es decir, si forma parte del funcionamiento ordinario del aula o del centro, o si se ha repetido en cursos o trimestres posteriores?',
+    firstAsk: 'Para evaluar la **sostenibilidad** necesito saber: si el próximo curso no pudieras seguir tú, ¿la práctica continuaría?\n\n¿Está recogida en algún documento del centro (programaciones, plan de centro, ETCP) o depende solo de tu voluntad personal? Una práctica sostenible se incorpora al funcionamiento normal del centro.',
+    reAsk: '¿Depende de recursos extraordinarios o de una financiación que podría terminar? ¿Cómo aseguras su continuidad y quién podría dar el relevo? Describe cómo esta práctica ha pasado de ser algo tuyo a formar parte del funcionamiento ordinario del equipo o del centro.',
   },
   replicable: {
     keywords: REPLICABLE_KW,
-    firstAsk: 'Para ser considerada Buena Práctica, tu experiencia debe ser **replicable**: útil para que otros docentes o centros puedan aplicarla en sus contextos.\n\n¿Crees que esta práctica podría aplicarse en otros lugares? ¿Está suficientemente documentada o explicada como para que otro/a docente pudiera llevarla a cabo?',
-    reAsk: '¿Podrías describir si has compartido esta práctica con compañeros/as, si existen materiales o una guía que la documenten, o si hay algún paso a paso que facilite su transferencia a otros docentes o centros?',
+    firstAsk: 'Para que sea **replicable**, otro/a docente debe poder entenderla y adaptarla sin hablar contigo directamente.\n\n¿Está documentada de modo que alguien de otro centro pudiera implementarla? ¿Qué es el núcleo esencial (lo que no puede cambiar) y qué elementos dependen de tu contexto concreto (lo que habría que adaptar)?',
+    reAsk: '¿Has descrito con claridad la secuencia de actuaciones, los recursos necesarios y los indicadores de éxito? ¿Señalas qué habría que ajustar en un centro con distinto barrio, alumnado o recursos? Sin esa documentación, el conocimiento no puede transferirse a otros contextos.',
   },
 }
 
@@ -161,34 +187,38 @@ function getUnmetCriteria(userText: string): string[] {
 
 function criterionLabel(key: string): string {
   const labels: Record<string, string> = {
-    innovadora: 'Innovadora',
-    efectiva: 'Efectiva',
-    sostenible: 'Sostenible',
-    replicable: 'Replicable',
+    innovadora: 'Innovadora', efectiva: 'Efectiva',
+    sostenible: 'Sostenible', replicable: 'Replicable',
   }
   return labels[key] ?? key
 }
 
 function criterionHint(key: string): string {
   const hints: Record<string, string> = {
-    innovadora: 'Te recomiendo añadir más adelante algún detalle sobre qué hace diferente o novedosa tu práctica.',
-    efectiva: 'Te recomiendo incluir, cuando puedas, datos o evidencias del impacto conseguido.',
-    sostenible: 'Te recomiendo indicar en la descripción si la práctica se ha consolidado como parte habitual del aula.',
-    replicable: 'Te recomiendo documentar los pasos o materiales para que otros docentes puedan replicarla.',
+    innovadora: 'Conviene añadir con qué base pedagógica o evidencia fundamentas la novedad y por qué tu propuesta mejora lo que se venía haciendo.',
+    efectiva: 'Conviene incluir indicadores concretos y datos comparativos antes/después. Sin esa comparación, la efectividad queda como impresión subjetiva.',
+    sostenible: 'Conviene explicar cómo esta práctica está integrada en el funcionamiento ordinario del centro y qué ocurriría si tú no pudieras seguir aplicándola.',
+    replicable: 'Conviene documentar los pasos esenciales y señalar qué habría que adaptar en otro contexto, para que otro/a docente pueda implementarla sin necesitar hablar contigo.',
   }
   return hints[key] ?? ''
 }
 
-function buildSummaryMessage(fields: CollectedFields, results: string): string {
+function buildSummaryMessage(fields: CollectedFields): string {
+  const parts: string[] = []
+  if (fields.necesidad)     parts.push(`Necesidad detectada: ${fields.necesidad}`)
+  if (fields.objetivos)     parts.push(`Objetivos: ${fields.objetivos}`)
+  if (fields.desarrollo)    parts.push(`Desarrollo: ${fields.desarrollo}`)
+  if (fields.recursos)      parts.push(`Recursos: ${fields.recursos}`)
+  if (fields.lineaBase)     parts.push(`Situación de partida: ${fields.lineaBase}`)
+  if (fields.resultados)    parts.push(`Resultados: ${fields.resultados}`)
+  if (fields.sostenibilidad) parts.push(`Sostenibilidad: ${fields.sostenibilidad}`)
+
   return (
-    `¡Fantástico! Tu práctica cumple todos los requisitos de Buena Práctica Docente.\n\n` +
-    `Aquí tienes el resumen:\n\n` +
+    `¡Excelente trabajo! Tu práctica reúne los cuatro requisitos de Buena Práctica Docente: innovadora, efectiva, sostenible y replicable.\n\n` +
+    `Aquí tienes el resumen completo:\n\n` +
     `Título: ${fields.title}\n\n` +
-    `Descripción: ${fields.description}\n\n` +
-    `Objetivos: ${fields.objectives}\n\n` +
-    `Metodología: ${fields.methodology}\n\n` +
-    `Resultados: ${results}\n\n` +
-    `Pulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
+    parts.join('\n\n') +
+    `\n\nPulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
   )
 }
 
@@ -429,7 +459,7 @@ export function EduChatbot() {
       step: 'chat',
       messages: [],
       selectedExperience: experience,
-      conversationPhase: isShare ? 'title' : undefined,
+      conversationPhase: isShare ? 'titulo' : undefined,
       collectedFields: isShare ? {} : undefined,
     }))
 
@@ -443,7 +473,7 @@ export function EduChatbot() {
     }
 
     if (isShare) {
-      welcomeMessage += '\n\nVamos a registrar tu práctica de forma estructurada para que sea más útil a tus compañeros/as. Te haré cinco preguntas breves.\n\n¿Cuál sería el título o nombre de la práctica que quieres compartir?'
+      welcomeMessage += '\n\nVamos a acompañarte para que tu experiencia reúna las condiciones de una Buena Práctica Docente: **innovadora, efectiva, sostenible y replicable**. Te haré ocho preguntas breves, una a una.\n\nEmpecemos: ¿cómo llamarías a esta práctica? ¿Cuál sería su título?'
     } else if (experience) {
       welcomeMessage += `\n\nVas a discutir sobre: "${experience.title}"\n\n${experience.content}\n\n¿Qué aspectos de esta experiencia te gustaría profundizar o qué preguntas tienes al respecto?`
     } else {
@@ -502,59 +532,99 @@ export function EduChatbot() {
     if (state.choice === 'share') {
       const phase = state.conversationPhase
 
-      if (phase === 'title') {
+      // ── Fase 1: Título ──────────────────────────────────────────────────────
+      if (phase === 'titulo') {
         setState(prev => ({
           ...prev,
-          conversationPhase: 'description',
+          conversationPhase: 'necesidad',
           collectedFields: { ...prev.collectedFields, title: message },
         }))
-        simulateBotResponse('Perfecto. Ahora, ¿puedes describir brevemente la práctica y explicar por qué decidiste llevarla a cabo? (Descripción y justificación)')
+        simulateBotResponse(
+          'Gracias. Para entender el origen de tu práctica, cuéntame: ¿qué necesidad detectaste en tu alumnado o en tu centro que te llevó a desarrollarla? ¿Cuál era el problema concreto que querías resolver?'
+        )
 
-      } else if (phase === 'description') {
+      // ── Fase 2: Necesidad detectada ────────────────────────────────────────
+      } else if (phase === 'necesidad') {
         setState(prev => ({
           ...prev,
-          conversationPhase: 'objectives',
-          collectedFields: { ...prev.collectedFields, description: message },
+          conversationPhase: 'objetivos',
+          collectedFields: { ...prev.collectedFields, necesidad: message },
         }))
-        simulateBotResponse('Muy bien. ¿Cuáles eran los objetivos que pretendías conseguir con esta práctica?')
+        simulateBotResponse(
+          '¿Qué objetivos concretos y realistas te planteaste? ¿Qué querías lograr exactamente con esta práctica?'
+        )
 
-      } else if (phase === 'objectives') {
+      // ── Fase 3: Objetivos ──────────────────────────────────────────────────
+      } else if (phase === 'objetivos') {
         setState(prev => ({
           ...prev,
-          conversationPhase: 'methodology',
-          collectedFields: { ...prev.collectedFields, objectives: message },
+          conversationPhase: 'desarrollo',
+          collectedFields: { ...prev.collectedFields, objetivos: message },
         }))
-        simulateBotResponse('Entendido. ¿Qué metodología o estrategias empleaste para llevarla a cabo?')
+        simulateBotResponse(
+          'Describe qué se hace exactamente en el aula: ¿cuál es la secuencia de actuaciones? Cuéntame paso a paso cómo se desarrolla la práctica.'
+        )
 
-      } else if (phase === 'methodology') {
+      // ── Fase 4: Desarrollo (secuencia de actuaciones) ─────────────────────
+      } else if (phase === 'desarrollo') {
         setState(prev => ({
           ...prev,
-          conversationPhase: 'results',
-          collectedFields: { ...prev.collectedFields, methodology: message },
+          conversationPhase: 'recursos',
+          collectedFields: { ...prev.collectedFields, desarrollo: message },
         }))
-        simulateBotResponse('Excelente. Por último, ¿qué resultados obtuviste? ¿Qué aprendizajes se generaron o qué impacto tuvo en tu alumnado?')
+        simulateBotResponse(
+          '¿Qué recursos materiales y humanos necesitas para llevarla a cabo? ¿Son los habituales del centro o requieres algo especial o extraordinario?'
+        )
 
-      } else if (phase === 'results') {
-        const updatedFields = { ...state.collectedFields, results: message }
+      // ── Fase 5: Recursos ───────────────────────────────────────────────────
+      } else if (phase === 'recursos') {
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'linea_base',
+          collectedFields: { ...prev.collectedFields, recursos: message },
+        }))
+        simulateBotResponse(
+          'Antes de hablar de resultados, es importante conocer el punto de partida. ¿Cuál era la situación de tu alumnado antes de aplicar esta práctica? ¿Cómo la observaste o mediste?'
+        )
 
-        // Evaluate all 4 criteria with the full collected text
-        const allText = [
-          updatedFields.title, updatedFields.description,
-          updatedFields.objectives, updatedFields.methodology, message,
-        ].filter(Boolean).join(' ').toLowerCase()
+      // ── Fase 6: Línea base (situación de partida) ──────────────────────────
+      } else if (phase === 'linea_base') {
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'resultados',
+          collectedFields: { ...prev.collectedFields, lineaBase: message },
+        }))
+        simulateBotResponse(
+          '¿Qué resultados has obtenido? Puedes hablar de calificaciones, pero también de motivación, participación, convivencia o cualquier cambio observable. ¿Puedes comparar con la situación inicial que me describiste?'
+        )
 
+      // ── Fase 7: Resultados ─────────────────────────────────────────────────
+      } else if (phase === 'resultados') {
+        setState(prev => ({
+          ...prev,
+          conversationPhase: 'sostenibilidad',
+          collectedFields: { ...prev.collectedFields, resultados: message },
+        }))
+        simulateBotResponse(
+          'Por último: ¿cómo garantizas que esta práctica continúe el próximo curso? ¿Depende solo de ti, o está compartida con el equipo docente? ¿Está recogida en algún documento del centro (programaciones, plan de centro, ETCP)?'
+        )
+
+      // ── Fase 8: Sostenibilidad → diagnóstico de los 4 requisitos BPD ───────
+      } else if (phase === 'sostenibilidad') {
+        const updatedFields = { ...state.collectedFields, sostenibilidad: message }
+
+        // Evalúa los 4 criterios con todo el texto recogido
+        const allText = Object.values(updatedFields).filter(Boolean).join(' ').toLowerCase()
         const unmet = getUnmetCriteria(allText)
 
         if (unmet.length === 0) {
-          // All criteria met — go straight to done with summary
           setState(prev => ({
             ...prev,
             conversationPhase: 'done',
             collectedFields: updatedFields,
           }))
-          simulateBotResponse(buildSummaryMessage(updatedFields, message))
+          simulateBotResponse(buildSummaryMessage(updatedFields))
         } else {
-          // Enter criteria follow-up loop
           const firstCriterion = unmet[0]
           const cfg = CRITERIA_CONFIG[firstCriterion]
           setState(prev => ({
@@ -565,17 +635,17 @@ export function EduChatbot() {
             criteriaAttempts: {},
           }))
           simulateBotResponse(
-            `¡Gracias! Ya tengo la información principal. Sin embargo, para que tu práctica pueda ser registrada como Buena Práctica Docente, necesito que queden claros algunos requisitos.\n\n${cfg.firstAsk}`
+            `¡Gracias! Ya tengo toda la información. Antes de cerrar el registro, quiero ayudarte a reforzar algunos requisitos de las Buenas Prácticas Docentes.\n\n${cfg.firstAsk}`
           )
         }
 
+      // ── Seguimiento de criterios ────────────────────────────────────────────
       } else if (phase === 'criteria_followup') {
         const pending = state.pendingCriteria ?? []
         const attempts = state.criteriaAttempts ?? {}
         const currentKey = pending[0]
 
         if (!currentKey) {
-          // No more pending — done
           setState(prev => ({ ...prev, conversationPhase: 'done' }))
           simulateBotResponse('¡Perfecto! Ya tienes todo listo. Pulsa el botón "Guardar como experiencia" para añadirla al repositorio.')
           return
@@ -583,13 +653,15 @@ export function EduChatbot() {
 
         const cfg = CRITERIA_CONFIG[currentKey]
 
-        // Append this response to the relevant existing field for re-evaluation
+        // Añade la respuesta al campo más relevante para re-evaluar
         const updatedFields = { ...state.collectedFields }
-        const appendField = (currentKey === 'innovadora' || currentKey === 'sostenible')
-          ? 'description'
-          : currentKey === 'efectiva' ? 'results' : 'methodology'
-        updatedFields[appendField as keyof CollectedFields] =
-          ((updatedFields[appendField as keyof CollectedFields] ?? '') + ' ' + message).trim()
+        const appendField: keyof CollectedFields =
+          currentKey === 'efectiva' ? 'resultados'
+          : currentKey === 'sostenible' ? 'sostenibilidad'
+          : 'desarrollo' // innovadora + replicable → desarrollo
+
+        updatedFields[appendField] =
+          ((updatedFields[appendField] ?? '') + ' ' + message).trim()
 
         const allText = Object.values(updatedFields).filter(Boolean).join(' ').toLowerCase()
         const nowMet = isCriterionMet(allText, cfg.keywords)
@@ -597,11 +669,9 @@ export function EduChatbot() {
         const maxAttempts = 2
 
         if (nowMet || currentAttempts >= maxAttempts) {
-          // Move to next pending criterion
           const remainingPending = pending.slice(1)
 
           if (remainingPending.length === 0) {
-            // All done
             setState(prev => ({
               ...prev,
               conversationPhase: 'done',
@@ -610,11 +680,10 @@ export function EduChatbot() {
             }))
             simulateBotResponse(
               nowMet
-                ? `¡Muy bien! Con esa información queda cubierto el requisito de ${criterionLabel(currentKey)}.\n\n¡Tu práctica ya cumple todos los requisitos de Buena Práctica Docente! Pulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
-                : `Anotado. ${criterionHint(currentKey)}\n\nVamos a continuar. Pulsa el botón "Guardar como experiencia" cuando estés listo/a.`
+                ? `¡Muy bien! Con esa información queda cubierto el requisito de ${criterionLabel(currentKey)}.\n\n¡Tu práctica está lista para registrarse como Buena Práctica Docente! Pulsa el botón "Guardar como experiencia" para compartirla con tus compañeros/as.`
+                : `Anotado. ${criterionHint(currentKey)}\n\nPuedes guardar la experiencia ahora. Te recomiendo añadir ese detalle más adelante para fortalecer aún más tu práctica.`
             )
           } else {
-            // Move to next criterion
             const nextKey = remainingPending[0]
             const nextCfg = CRITERIA_CONFIG[nextKey]
             setState(prev => ({
@@ -623,13 +692,13 @@ export function EduChatbot() {
               pendingCriteria: remainingPending,
               criteriaAttempts: { ...attempts, [currentKey]: currentAttempts },
             }))
-            const transitionMsg = nowMet
-              ? `¡Perfecto! El criterio de ${criterionLabel(currentKey)} queda cubierto.\n\nPasemos al siguiente: ${nextCfg.firstAsk}`
-              : `Entendido. ${criterionHint(currentKey)}\n\nPasemos al siguiente requisito: ${nextCfg.firstAsk}`
-            simulateBotResponse(transitionMsg)
+            simulateBotResponse(
+              nowMet
+                ? `¡Perfecto! El requisito de ${criterionLabel(currentKey)} queda bien cubierto.\n\nPasemos al siguiente: ${nextCfg.firstAsk}`
+                : `Anotado. ${criterionHint(currentKey)}\n\nPasemos al siguiente requisito: ${nextCfg.firstAsk}`
+            )
           }
         } else {
-          // Same criterion, more detail needed
           setState(prev => ({
             ...prev,
             collectedFields: updatedFields,
@@ -639,10 +708,10 @@ export function EduChatbot() {
         }
 
       } else {
-        // Fase 'done' — conversación libre tras recoger todos los campos
+        // Fase 'done' — conversación libre
         const freeResponses = [
           '¿Hay algún aspecto adicional que quieras añadir antes de guardar la experiencia?',
-          '¿Te gustaría ajustar alguna de las respuestas antes de guardar?',
+          '¿Te gustaría ajustar o completar alguna de las respuestas?',
           'Puedes guardar la experiencia cuando quieras pulsando el botón de arriba.',
         ]
         simulateBotResponse(freeResponses[Math.floor(Math.random() * freeResponses.length)])
@@ -784,6 +853,19 @@ export function EduChatbot() {
     const cf = state.collectedFields || {}
     const structuredTitle = cf.title || title
 
+    // Construye metodología combinando desarrollo + recursos
+    const methodologyParts = [
+      cf.desarrollo,
+      cf.recursos ? `Recursos: ${cf.recursos}` : null,
+    ].filter(Boolean)
+
+    // Construye resultados combinando línea base + resultados + sostenibilidad
+    const resultsParts = [
+      cf.lineaBase ? `Situación de partida: ${cf.lineaBase}` : null,
+      cf.resultados,
+      cf.sostenibilidad ? `Sostenibilidad: ${cf.sostenibilidad}` : null,
+    ].filter(Boolean)
+
     // Construcción de datos de experiencia con metadatos pedagógicos
     const experienceData: InsertExperience = {
       title: structuredTitle.slice(0, 200),
@@ -792,10 +874,10 @@ export function EduChatbot() {
       grade: state.areaData.grade || null,
       subject: state.areaData.subject || null,
       authorId: null,
-      description: cf.description || null,
-      objectives: cf.objectives || null,
-      methodology: cf.methodology || null,
-      results: cf.results || null,
+      description: cf.necesidad || null,
+      objectives: cf.objetivos || null,
+      methodology: methodologyParts.join('\n') || null,
+      results: resultsParts.join('\n\n') || null,
     }
 
     // Envía experiencia al repositorio colectivo

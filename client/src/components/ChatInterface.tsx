@@ -13,29 +13,37 @@ import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de
 type CriterionStatus = 'no' | 'parcial' | 'si'
 
 const INNOVADORA_KW = [
-  'nuevo','nueva','creativ','innovad','original','diseñé','diseñamos','desarrollé',
-  'desarrollamos','primera vez','diferente','novedos','alternativa','propuesta',
-  'creé','creamos','inventé','vanguardia','inédito','nunca antes','distinta',
-  'nuevo enfoque','estrategia nueva','idea nueva','propio','propia','adaptado','adaptada',
+  'nuevo','nueva','creativ','innovad','original','diferente','novedos','distinto','distinta',
+  'cambia','cambio','alternativa','nunca antes','primera vez',
+  'diseñé','diseñamos','desarrollé','desarrollamos','creé','creamos',
+  'implementé','implementamos','introduje','propuse','elaboré','elaboramos',
+  'principio','evidencia','investigación','fundament','base teórica',
+  'a diferencia','respecto a lo que','mejor que','más que antes','mejora respecto',
+  'antes se hacía','antes hacíamos','antes hacía',
 ]
 const EFECTIVA_KW = [
-  'resultado','resultados','mejoró','mejora','impacto','efectivo','efectiva',
-  'logré','logramos','demostró','datos','porcentaje','%','indicador',
-  'medición','aumentó','redujo','evidencia','calificacion','rendimiento',
-  'notas','comprobé','verificamos','evaluamos','cuantificar','cuantificable',
-  'se puede ver','se notó','apreciable','tangible','logro','notoria',
+  'resultado','resultados','datos','porcentaje','%','indicador','medición','cifra',
+  'antes era','ha pasado de','comparando','respecto al año anterior','antes de aplicar',
+  'situación de partida','línea base','diagnóstico inicial','ha mejorado','mejor que antes',
+  'medimos','medí','se midió','comprobé','verificamos','evaluamos','se evaluó',
+  'motivación','participación','convivencia','actitud','proceso','competencia',
+  'clima','relación','mejoró','mejora','impacto','logré','logramos','aumentó','redujo',
 ]
 const SOSTENIBLE_KW = [
-  'sigue','continúa','continúan','mantiene','mantenemos','rutina','habitual',
-  'normal','permanente','incorporad','integrad','hoy en día','actualmente',
-  'ya forma parte','cada','todos los días','siempre','trimestre','año','largo plazo',
-  'duradera','duradero','repetimos','seguimos','incorporamos','no abandonamos',
+  'sigue','continúa','continúan','mantiene','mantenemos','trimestre','año',
+  'largo plazo','continuidad','rutina','habitual','cada curso','todos los años',
+  'plan de centro','proyecto educativo','programación','etcp','claustro',
+  'equipo docente','incorporad','integrad','recogida en','integrada en','documento del centro',
+  'no depende','equipo','compartida','independient','siguiente curso','relevo',
+  'si no estuviera','más allá de mí','recursos habituales',
 ]
 const REPLICABLE_KW = [
-  'otros','compañeros','compañeras','replicable','transferible','modelo',
-  'compartir','documentad','pasos','protocolo','guía','adaptar','adaptable',
-  'aplicar','cualquier','otros centros','otros docentes','generalizar',
-  'fácilmente','sencillo','sencilla','instrucciones','recursos disponibles',
+  'documentad','ficha','guía','instrucciones','protocolo','paso a paso',
+  'descrit','explicad','manual','plantilla','registrad',
+  'transferible','otros centros','otros docentes','compañeros','replicable',
+  'adaptable','exportable','generalizar','cualquier centro','otra aula',
+  'núcleo','esencial','adaptar','contexto','condiciones','ajustar','modificar',
+  'lo que depende','lo que es común',
 ]
 
 function countMatches(text: string, keywords: string[]): number {
@@ -202,7 +210,10 @@ interface Message {
   timestamp: string
 }
 
-type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'criteria_followup' | 'done'
+type ConversationPhase =
+  | 'titulo' | 'necesidad' | 'objetivos' | 'desarrollo'
+  | 'recursos' | 'linea_base' | 'resultados' | 'sostenibilidad'
+  | 'criteria_followup' | 'done'
 
 interface ChatInterfaceProps {
   messages: Message[]
@@ -237,14 +248,21 @@ const quickRepliesByArea: Record<string, { share: string[]; learn: string[] }> =
   },
 }
 
-const phaseOrder: ConversationPhase[] = ['title', 'description', 'objectives', 'methodology', 'results', 'criteria_followup', 'done']
+const phaseOrder: ConversationPhase[] = [
+  'titulo', 'necesidad', 'objetivos', 'desarrollo',
+  'recursos', 'linea_base', 'resultados', 'sostenibilidad',
+  'criteria_followup', 'done',
+]
 const phaseLabels: Record<ConversationPhase, string> = {
-  title: 'Título',
-  description: 'Descripción',
-  objectives: 'Objetivos',
-  methodology: 'Metodología',
-  results: 'Resultados',
-  criteria_followup: 'Verificando requisitos',
+  titulo: 'Título',
+  necesidad: 'Necesidad detectada',
+  objetivos: 'Objetivos',
+  desarrollo: 'Desarrollo',
+  recursos: 'Recursos',
+  linea_base: 'Situación inicial',
+  resultados: 'Resultados',
+  sostenibilidad: 'Sostenibilidad',
+  criteria_followup: 'Verificando requisitos BPD',
   done: 'Completado',
 }
 
@@ -312,8 +330,8 @@ export function ChatInterface({
   const showQuickReplies = userMessageCount === 0 && area && mode
   const quickReplies = area && mode ? (quickRepliesByArea[area]?.[mode] ?? []) : []
 
-  // Progress for structured share flow (5 phases: title→description→objectives→methodology→results)
-  const totalPhases = 5
+  // Progress for structured share flow (8 phases from the BPD guide model card)
+  const totalPhases = 8
   const completedPhases = conversationPhase
     ? Math.min(phaseOrder.indexOf(conversationPhase), totalPhases)
     : 0
