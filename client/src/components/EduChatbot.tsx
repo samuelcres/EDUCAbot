@@ -739,6 +739,115 @@ export function EduChatbot() {
   }
 
   /**
+   * Exporta la práctica en curso como un fichero JSON reanudable.
+   *
+   * PROPÓSITO:
+   * Permite al maestro descargar el estado completo de su conversación
+   * (mensajes, área, modalidad, fase y campos recogidos) para poder retomar
+   * la edición más tarde subiendo de nuevo el fichero. A diferencia de una
+   * simple transcripción, este formato conserva todo el contexto necesario
+   * para seguir editando y acabar de compartir la práctica.
+   */
+  const handleExportSession = () => {
+    const session = {
+      app: 'EDUCAbot',
+      type: 'practica',
+      version: 1,
+      savedAt: new Date().toISOString(),
+      choice: state.choice,
+      areaData: state.areaData,
+      selectedExperience: state.selectedExperience,
+      messages: state.messages,
+      conversationPhase: state.conversationPhase,
+      collectedFields: state.collectedFields,
+      pendingCriteria: state.pendingCriteria,
+      criteriaAttempts: state.criteriaAttempts,
+    }
+
+    const blob = new Blob([JSON.stringify(session, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+
+    const rawTitle = state.collectedFields?.title ?? ''
+    const slug = rawTitle
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40)
+    const titlePart = slug ? `-${slug}` : ''
+
+    a.download = `educabot-practica${titlePart}-${new Date().toISOString().split('T')[0]}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+
+    toast({
+      title: 'Práctica descargada',
+      description: 'Guarda este archivo para retomar tu práctica más adelante subiéndolo de nuevo.',
+    })
+  }
+
+  /**
+   * Restaura una práctica guardada a partir de un fichero JSON descargado
+   * previamente, y sitúa al maestro directamente en la conversación para
+   * que pueda seguir editándola y acabar de compartirla.
+   *
+   * @param {File} file - Fichero JSON de práctica de EDUCAbot
+   */
+  const handleImportSession = (file: File) => {
+    const reader = new FileReader()
+
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target?.result as string)
+
+        if (!data || data.app !== 'EDUCAbot' || !Array.isArray(data.messages)) {
+          throw new Error('Formato de archivo no válido')
+        }
+
+        setState({
+          step: 'chat',
+          choice: data.choice,
+          areaData: data.areaData,
+          selectedExperience: data.selectedExperience,
+          messages: data.messages,
+          isTyping: false,
+          conversationPhase: data.conversationPhase,
+          collectedFields: data.collectedFields,
+          pendingCriteria: data.pendingCriteria,
+          criteriaAttempts: data.criteriaAttempts,
+        })
+
+        toast({
+          title: 'Práctica cargada',
+          description: 'Puedes continuar editándola donde la dejaste.',
+        })
+      } catch (err) {
+        toast({
+          title: 'No se pudo cargar el archivo',
+          description: 'Asegúrate de subir un archivo de práctica de EDUCAbot válido (.json).',
+          variant: 'destructive',
+        })
+        console.error('Error importing session:', err)
+      }
+    }
+
+    reader.onerror = () => {
+      toast({
+        title: 'No se pudo leer el archivo',
+        description: 'Inténtalo de nuevo con un archivo de práctica válido.',
+        variant: 'destructive',
+      })
+    }
+
+    reader.readAsText(file)
+  }
+
+  /**
    * Navegación flexible para comodidad de los maestros participantes.
    * 
    * USABILIDAD EN INVESTIGACIÓN:
@@ -912,7 +1021,7 @@ export function EduChatbot() {
       
       {/* PASO 1: Pantalla de bienvenida - Captación de maestros participantes */}
       {state.step === 'welcome' && (
-        <WelcomeScreen onStart={handleStart} />
+        <WelcomeScreen onStart={handleStart} onImportSession={handleImportSession} />
       )}
 
       {/* PASO 2: Consentimiento GDPR - Cumplimiento ético para investigación académica */}
@@ -954,6 +1063,7 @@ export function EduChatbot() {
             onRestart={handleRestart}
             onBack={handleBackFromChat}
             onFinishExperience={state.choice === 'share' ? handleFinishExperience : undefined}
+            onExportSession={handleExportSession}
             isTyping={state.isTyping}
             disabled={saveExperienceMutation.isPending}
             isSaving={saveExperienceMutation.isPending}

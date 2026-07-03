@@ -35,12 +35,12 @@
  * @version 1.0.0 - Plataforma de Intercambio Pedagógico
  */
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight, HelpCircle, Library } from 'lucide-react'
+import { Bot, Users, BookOpen, Heart, ClipboardCheck, ArrowRight, HelpCircle, Library, Upload } from 'lucide-react'
 import type { Experience } from '@shared/schema'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
@@ -55,6 +55,7 @@ import { UserGuide } from './UserGuide'
  */
 interface WelcomeScreenProps {
   onStart: () => void
+  onImportSession?: (file: File) => void
 }
 
 /**
@@ -70,8 +71,18 @@ interface WelcomeScreenProps {
  * @param {WelcomeScreenProps} props - Propiedades del componente
  * @returns {JSX.Element} Pantalla de bienvenida y presentación de la investigación
  */
-export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
+export function WelcomeScreen({ onStart, onImportSession }: WelcomeScreenProps) {
   const [showGuide, setShowGuide] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file && onImportSession) {
+      onImportSession(file)
+    }
+    // Permite volver a subir el mismo archivo si es necesario
+    e.target.value = ''
+  }
 
   const { data: allExperiences = [] } = useQuery<Experience[]>({
     queryKey: ['/api/experiences'],
@@ -305,7 +316,7 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
             Botón que convierte al visitante en participante activo del estudio doctoral.
             Marca el inicio formal de la recolección de datos y la experiencia de intercambio.
           */}
-          <div className="text-center">
+          <div className="text-center space-y-4">
             <Button 
               onClick={onStart}
               size="lg"
@@ -316,6 +327,33 @@ export function WelcomeScreen({ onStart }: WelcomeScreenProps) {
               Comenzar conversación
               <ArrowRight className="w-5 h-5 ml-2" />
             </Button>
+
+            {/* 
+              REANUDAR PRÁCTICA GUARDADA:
+              Permite retomar una práctica descargada previamente subiendo el
+              fichero, para seguir editándola y acabar de compartirla.
+            */}
+            {onImportSession && (
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  data-testid="input-import-session"
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="gap-2 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm border-primary/20 hover:border-primary/40"
+                  data-testid="button-import-session"
+                >
+                  <Upload className="w-4 h-4" />
+                  Continuar una práctica guardada
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </div>

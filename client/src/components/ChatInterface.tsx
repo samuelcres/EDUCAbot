@@ -221,6 +221,7 @@ interface ChatInterfaceProps {
   onRestart: () => void
   onBack: () => void
   onFinishExperience?: () => void
+  onExportSession?: () => void
   isTyping?: boolean
   disabled?: boolean
   isSaving?: boolean
@@ -272,6 +273,7 @@ export function ChatInterface({
   onRestart,
   onBack,
   onFinishExperience,
+  onExportSession,
   isTyping = false,
   disabled = false,
   isSaving = false,
@@ -380,15 +382,15 @@ export function ChatInterface({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Botón exportar conversación */}
+            {/* Botón descargar práctica (fichero reanudable) */}
             {messages.length >= 2 && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleExportChat}
+                onClick={onExportSession ?? handleExportChat}
                 data-testid="button-export-chat"
                 className="hover-elevate active-elevate-2"
-                title="Descargar conversación"
+                title="Descargar la práctica para seguir editándola más tarde"
               >
                 <Download className="w-4 h-4" />
                 <span className="hidden sm:inline ml-2">Descargar</span>
