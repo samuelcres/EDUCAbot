@@ -202,7 +202,7 @@ interface Message {
   timestamp: string
 }
 
-type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'done'
+type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'criteria_followup' | 'done'
 
 interface ChatInterfaceProps {
   messages: Message[]
@@ -237,13 +237,14 @@ const quickRepliesByArea: Record<string, { share: string[]; learn: string[] }> =
   },
 }
 
-const phaseOrder: ConversationPhase[] = ['title', 'description', 'objectives', 'methodology', 'results', 'done']
+const phaseOrder: ConversationPhase[] = ['title', 'description', 'objectives', 'methodology', 'results', 'criteria_followup', 'done']
 const phaseLabels: Record<ConversationPhase, string> = {
   title: 'Título',
   description: 'Descripción',
   objectives: 'Objetivos',
   methodology: 'Metodología',
   results: 'Resultados',
+  criteria_followup: 'Verificando requisitos',
   done: 'Completado',
 }
 

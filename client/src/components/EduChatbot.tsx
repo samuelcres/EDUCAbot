@@ -62,7 +62,7 @@ interface Message {
  * @property {Message[]} messages - Array de mensajes que captura toda la conversación educativa para análisis posterior
  * @property {boolean} isTyping - Simulador de interacción natural para mejorar la experiencia de intercambio pedagógico
  */
-type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'done'
+type ConversationPhase = 'title' | 'description' | 'objectives' | 'methodology' | 'results' | 'criteria_followup' | 'done'
 
 interface CollectedFields {
   title?: string
@@ -81,6 +81,115 @@ interface ChatState {
   isTyping: boolean
   conversationPhase?: ConversationPhase
   collectedFields?: CollectedFields
+  pendingCriteria?: string[]       // criteria keys still to address
+  criteriaAttempts?: Record<string, number>  // attempts per criterion key
+}
+
+// ─── Detección de criterios de Buena Práctica Docente ────────────────────────
+
+const INNOVADORA_KW = [
+  'nuevo','nueva','creativ','innovad','original','diseñé','diseñamos','desarrollé',
+  'desarrollamos','primera vez','diferente','novedos','alternativa','propuesta',
+  'creé','creamos','inventé','vanguardia','inédito','nunca antes','distinta',
+  'nuevo enfoque','estrategia nueva','idea nueva','propio','propia','adaptado','adaptada',
+]
+const EFECTIVA_KW = [
+  'resultado','resultados','mejoró','mejora','impacto','efectivo','efectiva',
+  'logré','logramos','demostró','datos','porcentaje','%','indicador',
+  'medición','aumentó','redujo','evidencia','calificacion','rendimiento',
+  'notas','comprobé','verificamos','evaluamos','cuantificar','cuantificable',
+  'se puede ver','se notó','apreciable','tangible','logro','notoria',
+]
+const SOSTENIBLE_KW = [
+  'sigue','continúa','continúan','mantiene','mantenemos','rutina','habitual',
+  'normal','permanente','incorporad','integrad','hoy en día','actualmente',
+  'ya forma parte','cada','todos los días','siempre','trimestre','año','largo plazo',
+  'duradera','duradero','repetimos','seguimos','incorporamos','no abandonamos',
+]
+const REPLICABLE_KW = [
+  'otros','compañeros','compañeras','replicable','transferible','modelo',
+  'compartir','documentad','pasos','protocolo','guía','adaptar','adaptable',
+  'aplicar','cualquier','otros centros','otros docentes','generalizar',
+  'fácilmente','sencillo','sencilla','instrucciones','recursos disponibles',
+]
+
+const CRITERIA_CONFIG: Record<string, {
+  keywords: string[]
+  firstAsk: string
+  reAsk: string
+}> = {
+  innovadora: {
+    keywords: INNOVADORA_KW,
+    firstAsk: 'Para que tu práctica pueda considerarse una Buena Práctica Docente, es importante que tenga un carácter **innovador**: que aporte algo nuevo, diferente o creativo respecto a lo que ya se hacía.\n\n¿Puedes contarme qué tiene de nuevo o diferente tu práctica? ¿Qué la distingue de otras aproximaciones que ya existían?',
+    reAsk: 'Entiendo, pero necesitaría que me describieras más concretamente qué elemento innovador o creativo aporta tu práctica. Por ejemplo: ¿usaste alguna metodología nueva, combinaste recursos de forma original o planteaste la actividad de una manera diferente a lo habitual?',
+  },
+  efectiva: {
+    keywords: EFECTIVA_KW,
+    firstAsk: 'Para que quede acreditado que la práctica fue **efectiva**, necesito que me cuentes los resultados de forma más concreta.\n\n¿Puedes indicarme si mejoró algo medible? Por ejemplo: ¿mejoraron las calificaciones, la participación o la motivación? ¿Tienes algún dato o evidencia del impacto real que tuvo?',
+    reAsk: 'Es importante que la efectividad quede clara con datos o evidencias. ¿Hay algún indicador, porcentaje o cambio observable que demuestre que la práctica funcionó? (Por ejemplo: "El 80% del alumnado mejoró sus notas", "Observé que la participación aumentó notablemente", etc.)',
+  },
+  sostenible: {
+    keywords: SOSTENIBLE_KW,
+    firstAsk: 'Uno de los requisitos clave es que la práctica sea **sostenible**: que no haya sido algo puntual, sino que se haya incorporado al funcionamiento normal del aula o del centro.\n\n¿Puedes contarme si esta práctica sigue vigente? ¿Se repite de forma habitual o ya forma parte de tu rutina docente?',
+    reAsk: '¿Puedes indicarme si esta práctica se ha institucionalizado, es decir, si forma parte del funcionamiento ordinario del aula o del centro, o si se ha repetido en cursos o trimestres posteriores?',
+  },
+  replicable: {
+    keywords: REPLICABLE_KW,
+    firstAsk: 'Para ser considerada Buena Práctica, tu experiencia debe ser **replicable**: útil para que otros docentes o centros puedan aplicarla en sus contextos.\n\n¿Crees que esta práctica podría aplicarse en otros lugares? ¿Está suficientemente documentada o explicada como para que otro/a docente pudiera llevarla a cabo?',
+    reAsk: '¿Podrías describir si has compartido esta práctica con compañeros/as, si existen materiales o una guía que la documenten, o si hay algún paso a paso que facilite su transferencia a otros docentes o centros?',
+  },
+}
+
+function countKeywordMatches(text: string, keywords: string[]): number {
+  return keywords.filter(kw => text.includes(kw)).length
+}
+
+function isCriterionMet(text: string, keywords: string[]): boolean {
+  return countKeywordMatches(text, keywords) >= 3
+}
+
+function isCriterionPartial(text: string, keywords: string[]): boolean {
+  const n = countKeywordMatches(text, keywords)
+  return n >= 1 && n < 3
+}
+
+function getUnmetCriteria(userText: string): string[] {
+  return Object.entries(CRITERIA_CONFIG)
+    .filter(([, cfg]) => !isCriterionMet(userText, cfg.keywords))
+    .map(([key]) => key)
+}
+
+function criterionLabel(key: string): string {
+  const labels: Record<string, string> = {
+    innovadora: 'Innovadora',
+    efectiva: 'Efectiva',
+    sostenible: 'Sostenible',
+    replicable: 'Replicable',
+  }
+  return labels[key] ?? key
+}
+
+function criterionHint(key: string): string {
+  const hints: Record<string, string> = {
+    innovadora: 'Te recomiendo añadir más adelante algún detalle sobre qué hace diferente o novedosa tu práctica.',
+    efectiva: 'Te recomiendo incluir, cuando puedas, datos o evidencias del impacto conseguido.',
+    sostenible: 'Te recomiendo indicar en la descripción si la práctica se ha consolidado como parte habitual del aula.',
+    replicable: 'Te recomiendo documentar los pasos o materiales para que otros docentes puedan replicarla.',
+  }
+  return hints[key] ?? ''
+}
+
+function buildSummaryMessage(fields: CollectedFields, results: string): string {
+  return (
+    `¡Fantástico! Tu práctica cumple todos los requisitos de Buena Práctica Docente.\n\n` +
+    `Aquí tienes el resumen:\n\n` +
+    `Título: ${fields.title}\n\n` +
+    `Descripción: ${fields.description}\n\n` +
+    `Objetivos: ${fields.objectives}\n\n` +
+    `Metodología: ${fields.methodology}\n\n` +
+    `Resultados: ${results}\n\n` +
+    `Pulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
+  )
 }
 
 /**
@@ -427,20 +536,107 @@ export function EduChatbot() {
 
       } else if (phase === 'results') {
         const updatedFields = { ...state.collectedFields, results: message }
-        setState(prev => ({
-          ...prev,
-          conversationPhase: 'done',
-          collectedFields: updatedFields,
-        }))
-        const summaryMsg =
-          `¡Genial! Ya tengo toda la información para registrar tu práctica:\n\n` +
-          `📌 Título: ${updatedFields.title}\n\n` +
-          `📝 Descripción: ${updatedFields.description}\n\n` +
-          `🎯 Objetivos: ${updatedFields.objectives}\n\n` +
-          `🔧 Metodología: ${updatedFields.methodology}\n\n` +
-          `📊 Resultados: ${message}\n\n` +
-          `Pulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
-        simulateBotResponse(summaryMsg)
+
+        // Evaluate all 4 criteria with the full collected text
+        const allText = [
+          updatedFields.title, updatedFields.description,
+          updatedFields.objectives, updatedFields.methodology, message,
+        ].filter(Boolean).join(' ').toLowerCase()
+
+        const unmet = getUnmetCriteria(allText)
+
+        if (unmet.length === 0) {
+          // All criteria met — go straight to done with summary
+          setState(prev => ({
+            ...prev,
+            conversationPhase: 'done',
+            collectedFields: updatedFields,
+          }))
+          simulateBotResponse(buildSummaryMessage(updatedFields, message))
+        } else {
+          // Enter criteria follow-up loop
+          const firstCriterion = unmet[0]
+          const cfg = CRITERIA_CONFIG[firstCriterion]
+          setState(prev => ({
+            ...prev,
+            conversationPhase: 'criteria_followup',
+            collectedFields: updatedFields,
+            pendingCriteria: unmet,
+            criteriaAttempts: {},
+          }))
+          simulateBotResponse(
+            `¡Gracias! Ya tengo la información principal. Sin embargo, para que tu práctica pueda ser registrada como Buena Práctica Docente, necesito que queden claros algunos requisitos.\n\n${cfg.firstAsk}`
+          )
+        }
+
+      } else if (phase === 'criteria_followup') {
+        const pending = state.pendingCriteria ?? []
+        const attempts = state.criteriaAttempts ?? {}
+        const currentKey = pending[0]
+
+        if (!currentKey) {
+          // No more pending — done
+          setState(prev => ({ ...prev, conversationPhase: 'done' }))
+          simulateBotResponse('¡Perfecto! Ya tienes todo listo. Pulsa el botón "Guardar como experiencia" para añadirla al repositorio.')
+          return
+        }
+
+        const cfg = CRITERIA_CONFIG[currentKey]
+
+        // Append this response to the relevant existing field for re-evaluation
+        const updatedFields = { ...state.collectedFields }
+        const appendField = (currentKey === 'innovadora' || currentKey === 'sostenible')
+          ? 'description'
+          : currentKey === 'efectiva' ? 'results' : 'methodology'
+        updatedFields[appendField as keyof CollectedFields] =
+          ((updatedFields[appendField as keyof CollectedFields] ?? '') + ' ' + message).trim()
+
+        const allText = Object.values(updatedFields).filter(Boolean).join(' ').toLowerCase()
+        const nowMet = isCriterionMet(allText, cfg.keywords)
+        const currentAttempts = (attempts[currentKey] ?? 0) + 1
+        const maxAttempts = 2
+
+        if (nowMet || currentAttempts >= maxAttempts) {
+          // Move to next pending criterion
+          const remainingPending = pending.slice(1)
+
+          if (remainingPending.length === 0) {
+            // All done
+            setState(prev => ({
+              ...prev,
+              conversationPhase: 'done',
+              collectedFields: updatedFields,
+              pendingCriteria: [],
+            }))
+            simulateBotResponse(
+              nowMet
+                ? `¡Muy bien! Con esa información queda cubierto el requisito de ${criterionLabel(currentKey)}.\n\n¡Tu práctica ya cumple todos los requisitos de Buena Práctica Docente! Pulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
+                : `Anotado. ${criterionHint(currentKey)}\n\nVamos a continuar. Pulsa el botón "Guardar como experiencia" cuando estés listo/a.`
+            )
+          } else {
+            // Move to next criterion
+            const nextKey = remainingPending[0]
+            const nextCfg = CRITERIA_CONFIG[nextKey]
+            setState(prev => ({
+              ...prev,
+              collectedFields: updatedFields,
+              pendingCriteria: remainingPending,
+              criteriaAttempts: { ...attempts, [currentKey]: currentAttempts },
+            }))
+            const transitionMsg = nowMet
+              ? `¡Perfecto! El criterio de ${criterionLabel(currentKey)} queda cubierto.\n\nPasemos al siguiente: ${nextCfg.firstAsk}`
+              : `Entendido. ${criterionHint(currentKey)}\n\nPasemos al siguiente requisito: ${nextCfg.firstAsk}`
+            simulateBotResponse(transitionMsg)
+          }
+        } else {
+          // Same criterion, more detail needed
+          setState(prev => ({
+            ...prev,
+            collectedFields: updatedFields,
+            criteriaAttempts: { ...attempts, [currentKey]: currentAttempts },
+          }))
+          simulateBotResponse(cfg.reAsk)
+        }
 
       } else {
         // Fase 'done' — conversación libre tras recoger todos los campos
