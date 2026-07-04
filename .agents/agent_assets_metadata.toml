@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "JXZXi3YsqJqUCKP0zf-qG"
+uri = "file://exports/EDUCAbot_mejoras.docx"
+type = "word_document"
+title = "EDUCAbot — Informe de mejoras (comparativa de versiones)"
