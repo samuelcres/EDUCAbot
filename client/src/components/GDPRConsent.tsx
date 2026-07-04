@@ -63,7 +63,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Shield, Info } from 'lucide-react'
+import { Shield, Info, AlertTriangle } from 'lucide-react'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
 import teachersMeetingBg from '@assets/stock_images/group_of_teachers_ha_89252de1.jpg'
 
@@ -186,6 +186,31 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
                 {/* Referencia a información adicional (transparencia completa) */}
                 <li><strong>Información adicional:</strong> Puede consultar la información adicional en el siguiente enlace.</li>
               </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* 
+          AVISO DE MINIMIZACIÓN DE DATOS: NO COMPARTIR DATOS PERSONALES
+          Recuerda al docente que no debe incluir datos de carácter personal
+          sobre alumnos, otros docentes o el centro educativo. Es un requisito
+          ético y legal clave para proteger a terceros que no han consentido.
+        */}
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 p-3 sm:p-4 rounded-lg">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+            <div className="text-sm leading-relaxed">
+              <p className="font-medium mb-1 text-amber-800 dark:text-amber-200">
+                No compartas datos personales
+              </p>
+              <p className="text-amber-700 dark:text-amber-300">
+                Al describir tu experiencia, por favor <strong>no incluyas datos
+                de carácter personal</strong> sobre alumnos, otros docentes o el
+                centro educativo (nombres y apellidos, DNI, teléfonos, correos,
+                direcciones o el nombre del colegio). Cuenta tu práctica de forma
+                anónima. Si detectamos algún dato de este tipo, te avisaremos y
+                <strong> no se guardará</strong>.
+              </p>
             </div>
           </div>
         </div>

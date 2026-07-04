@@ -223,6 +223,55 @@ function buildSummaryMessage(fields: CollectedFields): string {
 }
 
 /**
+ * Patrones de datos de carácter personal de alta confianza.
+ *
+ * PROTECCIÓN DE DATOS EN INVESTIGACIÓN:
+ * Detectamos identificadores personales (DNI/NIE, correos, teléfonos). Son
+ * patrones de alta confianza para evitar falsos positivos que frustren al
+ * docente. NO detectamos nombres propios porque generaría demasiados falsos
+ * positivos en texto pedagógico. La coincidencia usa el flag global para poder
+ * redactar TODAS las apariciones, no solo la primera.
+ */
+const PERSONAL_DATA_PATTERNS: RegExp[] = [
+  // Correo electrónico
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
+  // DNI español: 8 dígitos + letra
+  /\b\d{8}\s?[A-Za-z]\b/g,
+  // NIE español: X/Y/Z + 7 dígitos + letra
+  /\b[XYZxyz]\s?\d{7}\s?[A-Za-z]\b/g,
+  // Teléfono español: móvil/fijo de 9 dígitos (6/7/8/9) con separadores opcionales
+  /(?:\+34|0034)?[\s.-]?[6789]\d{2}[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}\b/g,
+]
+
+/**
+ * Comprueba si el texto contiene datos de carácter personal.
+ *
+ * @param {string} text - Texto escrito por el participante
+ * @returns {boolean} true si se detectan datos personales que no deben guardarse
+ */
+function containsPersonalData(text: string): boolean {
+  // Reiniciamos lastIndex por seguridad al reutilizar regex con flag global
+  return PERSONAL_DATA_PATTERNS.some((p) => {
+    p.lastIndex = 0
+    return p.test(text)
+  })
+}
+
+/**
+ * Sustituye los datos personales detectados por un marcador, de modo que el
+ * texto que se muestra y se almacena NUNCA contenga la información sensible.
+ *
+ * @param {string} text - Texto original del participante
+ * @returns {string} Texto con los datos personales redactados
+ */
+function redactPersonalData(text: string): string {
+  return PERSONAL_DATA_PATTERNS.reduce(
+    (acc, p) => acc.replace(p, '[dato personal omitido]'),
+    text
+  )
+}
+
+/**
  * EduChatbot - Componente principal orchestador del flujo de retroalimentación docente
  * para la investigación doctoral sobre intercambio pedagógico horizontal.
  * 
@@ -527,6 +576,19 @@ export function EduChatbot() {
   }
 
   const handleSendMessage = (message: string) => {
+    // ── Protección de datos personales ────────────────────────────────────────
+    // Si el mensaje contiene datos de carácter personal (DNI/NIE, correo,
+    // teléfono), lo REDACTAMOS antes de guardarlo en cualquier sitio (historial,
+    // experiencia guardada o exportación), avisamos de que no se guardará y
+    // pedimos al docente que lo reescriba de forma anónima. No avanzamos de fase.
+    if (containsPersonalData(message)) {
+      addMessage(redactPersonalData(message), false)
+      simulateBotResponse(
+        'He detectado lo que parecen datos de carácter personal (por ejemplo, un DNI, un correo electrónico o un teléfono). Por protección de datos, esa información no se guardará: la he ocultado en tu mensaje. Por favor, vuelve a escribir tu respuesta de forma anónima, sin datos personales de alumnos, docentes ni del centro.'
+      )
+      return
+    }
+
     addMessage(message, false)
 
     if (state.choice === 'share') {
@@ -805,21 +867,87 @@ export function EduChatbot() {
       try {
         const data = JSON.parse(e.target?.result as string)
 
+        // Validación básica de procedencia del archivo
         if (!data || data.app !== 'EDUCAbot' || !Array.isArray(data.messages)) {
           throw new Error('Formato de archivo no válido')
         }
 
+        // El modo (compartir/aprender) debe ser válido para no romper la navegación
+        const choice: UserChoice | null =
+          data.choice === 'share' || data.choice === 'learn' ? data.choice : null
+        if (!choice) {
+          throw new Error('El archivo no indica un modo de práctica válido')
+        }
+
+        // Saneamos los mensajes para evitar fallos de renderizado
+        const messages: Message[] = data.messages
+          .filter(
+            (m: any) =>
+              m && typeof m.content === 'string' && typeof m.isBot === 'boolean'
+          )
+          .map((m: any) => ({
+            id: typeof m.id === 'string' ? m.id : crypto.randomUUID(),
+            // Redactamos también al importar: un archivo antiguo o manipulado
+            // no debe poder reintroducir datos personales en el historial.
+            content: m.isBot === true ? m.content : redactPersonalData(m.content),
+            isBot: m.isBot,
+            timestamp:
+              typeof m.timestamp === 'string'
+                ? m.timestamp
+                : new Date().toLocaleTimeString('es-ES', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+          }))
+
+        if (messages.length === 0) {
+          throw new Error('El archivo no contiene una conversación válida')
+        }
+
+        // Invariante de flujo: para continuar en el chat se necesita el área elegida
+        const areaData: AreaSelectionData | undefined =
+          data.areaData && typeof data.areaData === 'object' && data.areaData.area
+            ? data.areaData
+            : undefined
+        if (!areaData) {
+          throw new Error('El archivo no contiene el área de la práctica')
+        }
+
+        const validPhases: ConversationPhase[] = [
+          'titulo', 'necesidad', 'objetivos', 'desarrollo',
+          'recursos', 'linea_base', 'resultados', 'sostenibilidad',
+          'criteria_followup', 'done',
+        ]
+        const conversationPhase: ConversationPhase | undefined =
+          validPhases.includes(data.conversationPhase)
+            ? data.conversationPhase
+            : undefined
+
         setState({
           step: 'chat',
-          choice: data.choice,
-          areaData: data.areaData,
-          selectedExperience: data.selectedExperience,
-          messages: data.messages,
+          choice,
+          areaData,
+          selectedExperience:
+            data.selectedExperience && typeof data.selectedExperience === 'object'
+              ? data.selectedExperience
+              : null,
+          messages,
           isTyping: false,
-          conversationPhase: data.conversationPhase,
-          collectedFields: data.collectedFields,
-          pendingCriteria: data.pendingCriteria,
-          criteriaAttempts: data.criteriaAttempts,
+          conversationPhase,
+          collectedFields:
+            data.collectedFields && typeof data.collectedFields === 'object'
+              ? Object.fromEntries(
+                  Object.entries(data.collectedFields).map(([k, v]) => [
+                    k,
+                    typeof v === 'string' ? redactPersonalData(v) : v,
+                  ])
+                )
+              : {},
+          pendingCriteria: Array.isArray(data.pendingCriteria)
+            ? data.pendingCriteria
+            : [],
+          criteriaAttempts:
+            typeof data.criteriaAttempts === 'number' ? data.criteriaAttempts : 0,
         })
 
         toast({
