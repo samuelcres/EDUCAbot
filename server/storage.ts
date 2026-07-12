@@ -1,5 +1,7 @@
 import { type User, type InsertUser, type Experience, type InsertExperience, type Rating, type InsertRating } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { mapRawToInsertExperience } from "./experienceImport";
+import { seedPractices } from "./seed-data/practicas";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -34,7 +36,38 @@ export class MemStorage implements IStorage {
     
     // Add some sample experiences for testing
     this.addSampleExperiences();
+    // Load the curated set of primary-education best practices
+    this.loadSeedPractices();
     this.addSampleRatings();
+  }
+
+  /**
+   * Carga el conjunto curado de buenas prácticas (server/seed-data/practicas.ts)
+   * reutilizando el mismo mapeador que el importador, de modo que quedan siempre
+   * disponibles en el repositorio aunque el almacenamiento sea en memoria.
+   */
+  private loadSeedPractices() {
+    for (const raw of seedPractices) {
+      const { data, error } = mapRawToInsertExperience(raw);
+      if (!data) {
+        console.warn(`[seed] Práctica omitida: ${error}`);
+        continue;
+      }
+      const id = randomUUID();
+      const experience: Experience = {
+        ...data,
+        id,
+        grade: data.grade ?? null,
+        subject: data.subject ?? null,
+        authorId: data.authorId ?? null,
+        description: data.description ?? null,
+        objectives: data.objectives ?? null,
+        methodology: data.methodology ?? null,
+        results: data.results ?? null,
+        createdAt: new Date(),
+      };
+      this.experiences.set(id, experience);
+    }
   }
 
   private addSampleExperiences() {
@@ -171,6 +204,7 @@ export class MemStorage implements IStorage {
       const fullRating: Rating = {
         ...rating,
         id,
+        comment: null,
         createdAt: new Date(),
       };
       this.ratings.set(id, fullRating);
