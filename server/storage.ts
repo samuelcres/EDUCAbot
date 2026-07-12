@@ -36,6 +36,8 @@ export class MemStorage implements IStorage {
     
     // Load the curated set of primary-education best practices
     this.loadSeedPractices();
+    // Seed baseline ratings so every practice starts rated between 3.5 and 5
+    this.addSeedRatings();
   }
 
   /**
@@ -65,6 +67,39 @@ export class MemStorage implements IStorage {
       };
       this.experiences.set(id, experience);
     }
+  }
+
+  /**
+   * Genera valoraciones base deterministas para cada práctica de forma que su
+   * media quede siempre dentro del rango [3.5, 5]. Es determinista (no usa
+   * azar) para que los valores sean estables entre reinicios; las valoraciones
+   * reales de los maestros se suman por encima de estas.
+   */
+  private addSeedRatings() {
+    const experiences = Array.from(this.experiences.values());
+    experiences.forEach((exp, i) => {
+      const count = 3 + (i % 4); // entre 3 y 6 valoraciones
+      const targetAvg = 3.5 + ((i * 0.37) % 1.5); // media objetivo en [3.5, 5)
+      const minTotal = Math.ceil(3.5 * count);
+      const maxTotal = 5 * count;
+      let total = Math.round(targetAvg * count);
+      if (total < minTotal) total = minTotal;
+      if (total > maxTotal) total = maxTotal;
+      const base = Math.floor(total / count);
+      const remainder = total - base * count;
+      for (let k = 0; k < count; k++) {
+        const value = k < remainder ? base + 1 : base;
+        const id = randomUUID();
+        this.ratings.set(id, {
+          id,
+          experienceId: exp.id,
+          rating: value,
+          userId: null,
+          comment: null,
+          createdAt: new Date(),
+        });
+      }
+    });
   }
 
   async getUser(id: string): Promise<User | undefined> {
