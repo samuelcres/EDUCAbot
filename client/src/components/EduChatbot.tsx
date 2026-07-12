@@ -8,6 +8,7 @@ import { ExperienceList } from './ExperienceList'
 import { ChatInterface } from './ChatInterface'
 import { ThemeToggle } from './ThemeToggle'
 import { type Experience, type InsertExperience } from '@shared/schema'
+import { containsPersonalData, redactPersonalData } from '@shared/pii'
 import { apiRequest, queryClient } from '@/lib/queryClient'
 import { useToast } from '@/hooks/use-toast'
 
@@ -219,55 +220,6 @@ function buildSummaryMessage(fields: CollectedFields): string {
     `Título: ${fields.title}\n\n` +
     parts.join('\n\n') +
     `\n\nPulsa el botón "Guardar como experiencia" para añadirla al repositorio y compartirla con tus compañeros/as.`
-  )
-}
-
-/**
- * Patrones de datos de carácter personal de alta confianza.
- *
- * PROTECCIÓN DE DATOS EN INVESTIGACIÓN:
- * Detectamos identificadores personales (DNI/NIE, correos, teléfonos). Son
- * patrones de alta confianza para evitar falsos positivos que frustren al
- * docente. NO detectamos nombres propios porque generaría demasiados falsos
- * positivos en texto pedagógico. La coincidencia usa el flag global para poder
- * redactar TODAS las apariciones, no solo la primera.
- */
-const PERSONAL_DATA_PATTERNS: RegExp[] = [
-  // Correo electrónico
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-  // DNI español: 8 dígitos + letra
-  /\b\d{8}\s?[A-Za-z]\b/g,
-  // NIE español: X/Y/Z + 7 dígitos + letra
-  /\b[XYZxyz]\s?\d{7}\s?[A-Za-z]\b/g,
-  // Teléfono español: móvil/fijo de 9 dígitos (6/7/8/9) con separadores opcionales
-  /(?:\+34|0034)?[\s.-]?[6789]\d{2}[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}\b/g,
-]
-
-/**
- * Comprueba si el texto contiene datos de carácter personal.
- *
- * @param {string} text - Texto escrito por el participante
- * @returns {boolean} true si se detectan datos personales que no deben guardarse
- */
-function containsPersonalData(text: string): boolean {
-  // Reiniciamos lastIndex por seguridad al reutilizar regex con flag global
-  return PERSONAL_DATA_PATTERNS.some((p) => {
-    p.lastIndex = 0
-    return p.test(text)
-  })
-}
-
-/**
- * Sustituye los datos personales detectados por un marcador, de modo que el
- * texto que se muestra y se almacena NUNCA contenga la información sensible.
- *
- * @param {string} text - Texto original del participante
- * @returns {string} Texto con los datos personales redactados
- */
-function redactPersonalData(text: string): string {
-  return PERSONAL_DATA_PATTERNS.reduce(
-    (acc, p) => acc.replace(p, '[dato personal omitido]'),
-    text
   )
 }
 

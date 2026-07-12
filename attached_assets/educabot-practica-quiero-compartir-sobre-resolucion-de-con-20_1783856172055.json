@@ -1,0 +1,60 @@
+{
+  "app": "EDUCAbot",
+  "type": "practica",
+  "version": 1,
+  "savedAt": "2026-07-12T11:29:06.547Z",
+  "choice": "share",
+  "areaData": {
+    "area": "convivencia"
+  },
+  "messages": [
+    {
+      "id": "1783855733746",
+      "content": "¡Perfecto! Has elegido compartir experiencias en Convivencia.\n\nVamos a acompañarte para que tu experiencia reúna las condiciones de una Buena Práctica Docente: **innovadora, efectiva, sostenible y replicable**. Te haré ocho preguntas breves, una a una.\n\nEmpecemos: ¿cómo llamarías a esta práctica? ¿Cuál sería su título?",
+      "isBot": true,
+      "timestamp": "13:28"
+    },
+    {
+      "id": "1783855735247",
+      "content": "Quiero compartir sobre resolución de conflictos",
+      "isBot": false,
+      "timestamp": "13:28"
+    },
+    {
+      "id": "1783855736749",
+      "content": "Gracias. Para entender el origen de tu práctica, cuéntame: ¿qué necesidad detectaste en tu alumnado o en tu centro que te llevó a desarrollarla? ¿Cuál era el problema concreto que querías resolver?",
+      "isBot": true,
+      "timestamp": "13:28"
+    },
+    {
+      "id": "1783855739381",
+      "content": "gadsgasdg",
+      "isBot": false,
+      "timestamp": "13:28"
+    },
+    {
+      "id": "1783855740883",
+      "content": "¿Qué objetivos concretos y realistas te planteaste? ¿Qué querías lograr exactamente con esta práctica?",
+      "isBot": true,
+      "timestamp": "13:29"
+    },
+    {
+      "id": "1783855744429",
+      "content": "gasdgdasgasdg",
+      "isBot": false,
+      "timestamp": "13:29"
+    },
+    {
+      "id": "1783855745931",
+      "content": "Describe qué se hace exactamente en el aula: ¿cuál es la secuencia de actuaciones? Cuéntame paso a paso cómo se desarrolla la práctica.",
+      "isBot": true,
+      "timestamp": "13:29"
+    }
+  ],
+  "conversationPhase": "desarrollo",
+  "collectedFields": {
+    "title": "Quiero compartir sobre resolución de conflictos",
+    "necesidad": "gadsgasdg",
+    "objetivos": "gasdgdasgasdg"
+  }
+}

@@ -25,7 +25,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRatingSchema, insertExperienceSchema } from "@shared/schema";
+import { insertRatingSchema, insertExperienceSchema, type Experience } from "@shared/schema";
+import { mapRawToInsertExperience, extractRawExperiences } from "./experienceImport";
 
 /**
  * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
@@ -200,6 +201,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ 
         error: "No se pudo guardar la experiencia pedagógica",
         message: "Su experiencia es valiosa. Por favor intente nuevamente o contacte al soporte técnico." 
+      });
+    }
+  });
+
+  /**
+   * POST /api/experiences/import - Importación masiva de experiencias preparadas
+   *
+   * Acepta experiencias en el formato "de investigación" (claves en español como
+   * `titulo`, `necesidad_detectada`, `innovacion`, `efectividad`, `sostenibilidad`,
+   * `replicabilidad`, etc.). El cuerpo puede ser un objeto suelto, un array o
+   * { experiencias: [...] }.
+   *
+   * Cada elemento se mapea al formato interno, se anonimiza (GDPR), se valida con
+   * Zod y se almacena. Devuelve un resumen con las importadas y los errores por
+   * elemento, sin abortar todo el lote si una experiencia falla.
+   */
+  app.post("/api/experiences/import", async (req, res) => {
+    try {
+      const rawList = extractRawExperiences(req.body);
+
+      if (rawList.length === 0) {
+        return res.status(400).json({
+          error: "No se encontraron experiencias para importar",
+          message:
+            "Envía un objeto JSON, un array de objetos o { experiencias: [...] }.",
+        });
+      }
+
+      const imported: Experience[] = [];
+      const errors: { index: number; title?: string; error: string }[] = [];
+
+      for (let i = 0; i < rawList.length; i++) {
+        const raw = rawList[i];
+        const mapped = mapRawToInsertExperience(raw);
+
+        if (mapped.error || !mapped.data) {
+          const title =
+            raw && typeof raw === "object" && !Array.isArray(raw)
+              ? (raw as Record<string, unknown>).titulo
+              : undefined;
+          errors.push({
+            index: i,
+            title: typeof title === "string" ? title : undefined,
+            error: mapped.error ?? "No se pudo mapear la experiencia.",
+          });
+          continue;
+        }
+
+        try {
+          const validatedData = insertExperienceSchema.parse(mapped.data);
+          const experience = await storage.createExperience(validatedData);
+          imported.push(experience);
+        } catch (validationError) {
+          errors.push({
+            index: i,
+            title: mapped.data.title,
+            error:
+              validationError instanceof Error
+                ? validationError.message
+                : "Error de validación desconocido.",
+          });
+        }
+      }
+
+      res.status(imported.length > 0 ? 201 : 400).json({
+        importedCount: imported.length,
+        failedCount: errors.length,
+        imported,
+        errors,
+      });
+    } catch (error) {
+      console.error("Error al importar experiencias pedagógicas:", error);
+      res.status(500).json({
+        error: "No se pudo procesar la importación",
+        message: "Revisa el formato del archivo e inténtalo de nuevo.",
       });
     }
   });
