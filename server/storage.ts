@@ -53,6 +53,9 @@ export class MemStorage implements IStorage {
         continue;
       }
       const id = randomUUID();
+      // Fecha declarada en la práctica (campo "fecha"); si no es válida, se usa la actual
+      const parsedDate = typeof raw.fecha === "string" ? new Date(raw.fecha) : null;
+      const createdAt = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : new Date();
       const experience: Experience = {
         ...data,
         id,
@@ -63,7 +66,7 @@ export class MemStorage implements IStorage {
         objectives: data.objectives ?? null,
         methodology: data.methodology ?? null,
         results: data.results ?? null,
-        createdAt: new Date(),
+        createdAt,
       };
       this.experiences.set(id, experience);
     }
