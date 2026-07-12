@@ -6,3 +6,9 @@ id = "JXZXi3YsqJqUCKP0zf-qG"
 uri = "file://exports/EDUCAbot_mejoras.docx"
 type = "word_document"
 title = "EDUCAbot — Informe de mejoras (comparativa de versiones)"
+
+[[outputs]]
+id = "wxorktismOdsMI0ZgANGd"
+uri = "file://exports/EDUCAbot_32_practicas.xlsx"
+type = "table"
+title = "EDUCAbot · 32 buenas prácticas (Excel)"
