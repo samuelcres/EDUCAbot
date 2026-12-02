@@ -34,6 +34,7 @@ import { mapRawToInsertExperience, extractRawExperiences } from "./experienceImp
 import { registerAiRoutes } from "./ai";
 import { rateLimit, requireAdmin, toCSV } from "./guards";
 import { registerResearchRoutes } from "./research";
+import { registerCommunityRoutes } from "./community";
 
 /**
  * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
@@ -549,6 +550,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
     next();
   });
+
+  // Comunidad: comentarios, seguimiento y retos
+  registerCommunityRoutes(app);
 
   // Investigación (consentimiento, registro de uso, cuestionarios)
   registerResearchRoutes(app);

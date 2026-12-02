@@ -180,6 +180,28 @@ Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué 
       );
       return parseJson(out);
     }
+    case "caso": {
+      const evitar = (Array.isArray(b.evitar) ? b.evitar : []).slice(0, 8).map((t: unknown) => "- " + str(t, 120)).join("\n");
+      const out = await claude(
+        `Plantea un caso práctico breve y realista de ${ETAPA} en el ámbito de ${A}, para que un/a docente decida qué haría. Debe ser una situación concreta de aula o de centro, verosímil en un colegio o instituto andaluz, sin nombres reales (usa iniciales) y sin una solución evidente.${evitar ? `\nNo repitas estos casos ya planteados:\n${evitar}` : ""}
+
+Devuelve solo JSON: {"titulo": "título breve", "situacion": "la situación en 3-5 frases", "pregunta": "una pregunta directa: ¿qué harías…?"}`,
+        { quick: true, maxTokens: 500 },
+      );
+      return parseJson(out);
+    }
+    case "caso_retro": {
+      const text = await claude(
+        `Un/a docente de ${ETAPA} responde a este caso práctico de ${A}.
+
+Caso: ${str(b.caso, 1500)}
+Su respuesta: """${str(b.answer, 2500)}"""
+
+Dale retroalimentación entre iguales en un máximo de 150 palabras: primero lo que tiene sentido de su decisión (concreto), después uno o dos aspectos que convendría considerar o anticipar, y termina con una pregunta que le haga pensar en cómo comprobaría si funciona. Puedes usar viñetas con «- ». No inventes normativa ni datos.`,
+        { maxTokens: 600 },
+      );
+      return { text };
+    }
     case "plan": {
       const text = await claude(
         `A partir de esta conversación con un/a docente de ${ETAPA} (${A}, modo ${b.mode === "share" ? "compartir su práctica" : "aprender de otros"}), elabora un plan de mejora personal breve. Usa exactamente estas secciones en negrita (**así**), cada una con 2-4 viñetas «- » concretas y realistas: **Fortalezas**, **Aspectos a mejorar**, **Próximos pasos (este trimestre)**, **Cómo saber si funciona** (indicadores observables). Basa todo en lo que dijo el docente; no inventes datos.
