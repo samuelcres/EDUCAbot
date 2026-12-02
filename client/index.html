@@ -253,10 +253,10 @@ function stars(v){const r=Math.round(v||0);return '★★★★★'.slice(0,r)+'
 /* ---------- voz (síntesis del navegador, sin coste) ---------- */
 const TTS='speechSynthesis' in window;
 let VOZ={g:'f',auto:false},SAYING=null;
-const FEM=/(elvira|helena|laura|luc[ií]a|m[oó]nica|paulina|marisol|sabina|dalia|ximena|abril|esperanza|elena|in[eé]s|conchita|pen[eé]lope|lupe|camila|paloma|irene|triana|estrella|vera|female|mujer|google español)/i;
-const MASC=/(alvaro|álvaro|pablo|jorge|diego|juan|ra[uú]l|carlos|enrique|gerardo|dar[ií]o|tom[aá]s|arnau|miguel|sergio|alonso|andr[eé]s|jaime|male|hombre)/i;
+const FEM=/(elvira|helena|laura|luc[ií]a|m[oó]nica|paulina|marisol|sabina|dalia|ximena|abril|esperanza|elena|in[eé]s|conchita|pen[eé]lope|lupe|camila|paloma|irene|triana|estrella|vera|flo\b|sandy|shelley|female|mujer|google español)/i;
+const MASC=/(alvaro|álvaro|pablo|jorge|diego|juan|ra[uú]l|carlos|enrique|gerardo|dar[ií]o|tom[aá]s|arnau|miguel|sergio|alonso|andr[eé]s|jaime|eddy|reed|rocko|\bmale|hombre)/i;
 function pickVoice(g){const V=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));if(!V.length)return{v:null,pitch:g==='m'?.85:1.05};
-const sc=v=>(/natural|neural|online|premium|enhanced/i.test(v.name)?4:0)+(/^es[-_]ES/i.test(v.lang)?2:0)+(/google/i.test(v.name)?1:0);
+const sc=v=>(/natural|neural|online|premium|enhanced|mejorada/i.test(v.name)?4:0)-(/grandma|grandpa|rocko|whisper|bad news|bells|bubbles|jester|organ|superstar|trinoids|zarvox|novelty/i.test(v.name)?5:0)+(/m[oó]nica|jorge|helena|pablo|elvira|[aá]lvaro|google/i.test(v.name)?2:0)+(/^es[-_]ES/i.test(v.lang)?2:0)+(/google/i.test(v.name)?1:0);
 const want=V.filter(v=>(g==='m'?MASC:FEM).test(v.name)&&!(g==='m'?FEM:MASC).test(v.name)).sort((a,b)=>sc(b)-sc(a));
 if(want.length)return{v:want[0],pitch:1};const any=V.sort((a,b)=>sc(b)-sc(a))[0];return{v:any,pitch:g==='m'?.8:1.08}}
 const plainTxt=t=>String(t||'').replace(/\*\*/g,'').replace(/^\s*[-•]\s+/gm,'').replace(/\[dato personal omitido\]/g,'dato omitido').replace(/[«»"]/g,'').replace(/\n+/g,'. ');
