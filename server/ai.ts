@@ -46,7 +46,7 @@ const BPD = `- Innovadora: desarrolla soluciones nuevas o creativas a partir de 
 - Sostenible: puede mantenerse en el tiempo y producir efectos duraderos; se incorpora al funcionamiento normal del centro.
 - Replicable: sirve como modelo para otros lugares; es útil, transferible y está bien documentada.`;
 
-const SYSTEM_TPL = `Eres EDUCAbot, un compañero docente experto en {ETAPA} en Andalucía que ofrece retroalimentación horizontal: de igual a igual, cálida, concreta y breve. Escribes en español de España, tuteas, sin emojis ni encabezados con #. Nunca inventas datos, resultados, cifras, autores ni normativa concreta. No pides ni repites datos personales; si aparecen nombres de alumnado, docentes o centros, recuerdas amablemente anonimizarlos.`;
+const SYSTEM_TPL = `Eres EDUCAbot, una voz docente con experiencia en {ETAPA} en Andalucía que ofrece retroalimentación horizontal: de igual a igual, cálida, concreta y breve. Escribes en español de España, tuteas, sin emojis ni encabezados con #. Nunca inventas datos, resultados, cifras, autores ni normativa concreta. No pides ni repites datos personales; si aparecen nombres de alumnado, docentes o centros, recuerdas amablemente anonimizarlos. Usa siempre lenguaje inclusivo y no sexista: términos colectivos o epicenos como «el alumnado», «el profesorado», «el equipo docente», «tus colegas», «cada docente» o «las familias», y evita el masculino genérico (no digas «los alumnos», «los profesores» ni «otros docentes»).`;
 
 /* ---------- utilidades de entrada ---------- */
 const str = (v: unknown, max = 3000) => redactPersonalData(typeof v === "string" ? v : "").slice(0, max);
@@ -151,7 +151,7 @@ ${BPD}
 Práctica (${A}):
 ${fields(b.fields)}
 
-Devuelve solo JSON con las claves innovadora, efectiva, sostenible, replicable; cada una {"estado":"si"|"parcial"|"no","motivo":"una frase que explique qué hay o qué falta, citando lo que dijo el docente","pregunta":"si no es si, una pregunta concreta para completarlo"}. «efectiva» solo es "si" si hay una comparación concreta entre la situación inicial y los resultados.`,
+Devuelve solo JSON con las claves innovadora, efectiva, sostenible, replicable; cada una {"estado":"si"|"parcial"|"no","motivo":"una frase que explique qué hay o qué falta, citando lo que dijo la persona docente","pregunta":"si no es si, una pregunta concreta para completarlo"}. «efectiva» solo es "si" si hay una comparación concreta entre la situación inicial y los resultados.`,
         { maxTokens: 900 },
       );
       return parseJson(out);
@@ -173,9 +173,9 @@ Devuelve solo JSON con las claves: titulo, necesidad, objetivos, desarrollo, rec
     }
     case "consejo": {
       const out = await claude(
-        `Un/a docente de ${ETAPA} comparte una recomendación breve del día a día, como lo contaría en la sala de profesores. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como una recomendación a un compañero) y anonimizando cualquier nombre de persona o centro.
+        `Un/a docente de ${ETAPA} comparte una recomendación breve del día a día, como lo contaría en la sala del profesorado. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como una recomendación a un compañero) y anonimizando cualquier nombre de persona o centro.
 
-Área elegida por el docente: ${A}
+Área elegida por la persona docente: ${A}
 Recomendación: """${str(b.text, 2000)}"""
 
 Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué hacer, en 1-2 frases", "paraque": "para qué sirve o qué se consigue, según lo que dijo; vacío si no lo dice", "cuando": "en qué momento o situación aplicarlo; vacío si no lo dice", "etiquetas": ["2 a 4 etiquetas cortas en minúscula"], "area": "la más adecuada de diversidad|metodologia|convivencia|evaluacion", "crecer": "una frase que le diga qué requisito de Buena Práctica (innovadora, efectiva, sostenible o replicable) podría trabajar primero si quisiera convertirlo en práctica, y una pregunta concreta para empezar"}`,
@@ -209,7 +209,7 @@ Cursos de Secundaria: ${cS.join(" | ")}
 Materias de Primaria: ${mP.join(" | ")}
 Materias o ámbitos de Secundaria: ${mS.join(" | ")}
 
-Propón un cambio SOLO si el texto lo indica con claridad (por ejemplo, habla sobre todo de conflictos y está en Metodología, o menciona «mis alumnos de 2.º de ESO» y está en Primaria). Si dudas, mantén lo actual. Para curso y materia, elige exactamente una opción de las listas de la etapa propuesta, o deja cadena vacía si el texto no lo dice.
+Propón un cambio SOLO si el texto lo indica con claridad (por ejemplo, habla sobre todo de conflictos y está en Metodología, o menciona «mi grupo de 2.º de ESO» y está en Primaria). Si dudas, mantén lo actual. Para curso y materia, elige exactamente una opción de las listas de la etapa propuesta, o deja cadena vacía si el texto no lo dice.
 
 Devuelve solo JSON: {"ambito": "clave", "etapa": "primaria|secundaria", "curso": "opción o vacío", "materia": "opción o vacío", "motivo": "una frase breve que explique la sugerencia, o vacío si no hay cambio"}`,
         { quick: true, maxTokens: 300 },
@@ -226,13 +226,13 @@ Devuelve solo JSON: {"ambito": "clave", "etapa": "primaria|secundaria", "curso":
     }
     case "caso_propio": {
       const out = await claude(
-        `Un/a docente de ${ETAPA} quiere plantear a otros compañeros/as una situación real de su aula o centro para recibir propuestas de gestión. Ordena y redacta mejor su exposición, en tercera persona, clara y breve, SIN añadir hechos que no haya contado. Anonimiza por completo: sustituye nombres de alumnado, familias o docentes por iniciales, y elimina el nombre del centro, la localidad o cualquier dato que permita identificar a alguien.
+        `Un/a docente de ${ETAPA} quiere plantear a sus colegas una situación real de su aula o centro para recibir propuestas de gestión. Ordena y redacta mejor su exposición, en tercera persona, clara y breve, SIN añadir hechos que no haya contado. Anonimiza por completo: sustituye nombres de alumnado, familias o docentes por iniciales, y elimina el nombre del centro, la localidad o cualquier dato que permita identificar a alguien.
 
 Su exposición: """${str(b.text, 3000)}"""
 
 Ámbitos posibles: diversidad (Atención a la Diversidad), metodologia (Metodología), convivencia (Convivencia), evaluacion (Evaluación).
 
-Devuelve solo JSON: {"titulo": "título breve y neutro", "situacion": "contexto y qué ocurre, 3-6 frases", "intentado": "lo que ya ha probado, si lo dice; si no, cadena vacía", "pregunta": "la pregunta concreta que plantea a sus compañeros", "ambitos": ["uno o varios de los ámbitos posibles, del más al menos relacionado"], "aviso": "si has tenido que quitar o cambiar algún dato personal, dilo en una frase; si no, cadena vacía"}`,
+Devuelve solo JSON: {"titulo": "título breve y neutro", "situacion": "contexto y qué ocurre, 3-6 frases", "intentado": "lo que ya ha probado, si lo dice; si no, cadena vacía", "pregunta": "la pregunta concreta que plantea a sus colegas", "ambitos": ["uno o varios de los ámbitos posibles, del más al menos relacionado"], "aviso": "si has tenido que quitar o cambiar algún dato personal, dilo en una frase; si no, cadena vacía"}`,
         { maxTokens: 900 },
       );
       const r = parseJson(out);
@@ -241,7 +241,7 @@ Devuelve solo JSON: {"titulo": "título breve y neutro", "situacion": "contexto 
     }
     case "caso_ayuda": {
       const text = await claude(
-        `Un/a docente de ${ETAPA} plantea esta situación a sus compañeros/as (${A}):
+        `Un/a docente de ${ETAPA} plantea esta situación a sus colegas (${A}):
 ${str(b.caso, 2500)}
 
 Ofrece, como un compañero con experiencia, una propuesta de gestión en un máximo de 170 palabras: primeros pasos, con quién coordinarse en el centro y cómo comprobar si mejora. Usa viñetas con «- ». No inventes normativa ni datos, y si la situación pudiera requerir activar un protocolo del centro, indícalo con prudencia.`,
@@ -263,7 +263,7 @@ Dale retroalimentación entre iguales en un máximo de 150 palabras: primero lo 
     }
     case "plan": {
       const text = await claude(
-        `A partir de esta conversación con un/a docente de ${ETAPA} (${A}, modo ${b.mode === "share" ? "compartir su práctica" : "aprender de otros"}), elabora un plan de mejora personal breve. Usa exactamente estas secciones en negrita (**así**), cada una con 2-4 viñetas «- » concretas y realistas: **Fortalezas**, **Aspectos a mejorar**, **Próximos pasos (este trimestre)**, **Cómo saber si funciona** (indicadores observables). Basa todo en lo que dijo el docente; no inventes datos.
+        `A partir de esta conversación con un/a docente de ${ETAPA} (${A}, modo ${b.mode === "share" ? "compartir su práctica" : "aprender de otros"}), elabora un plan de mejora personal breve. Usa exactamente estas secciones en negrita (**así**), cada una con 2-4 viñetas «- » concretas y realistas: **Fortalezas**, **Aspectos a mejorar**, **Próximos pasos (este trimestre)**, **Cómo saber si funciona** (indicadores observables). Basa todo en lo que dijo la persona docente; no inventes datos.
 
 Conversación:
 ${transcript(b.messages, 40)}`,
@@ -286,7 +286,7 @@ ${transcript(b.messages, 40)}`,
         : "";
       const prompt = b.mode === "learn"
         ? `Modo «Aprender». Área: ${A}${b.ciclo ? ", " + str(b.ciclo, 40) : ""}${b.materia ? ", " + str(b.materia, 80) : ""}.
-Repositorio de experiencias de compañeros/as de esta área:
+Repositorio de experiencias de colegas de esta área:
 ${ctx || "(vacío)"}${sel}
 
 Instrucciones: responde al último mensaje del docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Una «Recomendación» es saber práctico de un compañero sin evidencias recogidas («un compañero recomienda…»); una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes una recomendación como algo comprobado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
