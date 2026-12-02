@@ -14,13 +14,14 @@ const TABLES = {
   followups: `CREATE TABLE IF NOT EXISTS followups (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, participant varchar, result text NOT NULL, text text, created_at timestamp NOT NULL DEFAULT now());`,
   ia_feedback: `CREATE TABLE IF NOT EXISTS ia_feedback (id serial PRIMARY KEY, criterio text NOT NULL, estado text, motivo text, comentario text, area text, stage text, mode text, device varchar, participant varchar, created_at timestamp NOT NULL DEFAULT now());`,
   views: `CREATE TABLE IF NOT EXISTS views (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar NOT NULL, created_at timestamp NOT NULL DEFAULT now(), UNIQUE (experience_id, device));`,
+  circles: `CREATE TABLE IF NOT EXISTS circles (code varchar PRIMARY KEY, name text NOT NULL, created_at timestamp NOT NULL DEFAULT now());`,
   settings: `CREATE TABLE IF NOT EXISTS settings (key varchar PRIMARY KEY, value jsonb, updated_at timestamp NOT NULL DEFAULT now());`,
 };
 
 interface Store { insert(t: string, r: Row): Promise<Row>; list(t: string, where?: Row): Promise<Row[]>; update(t: string, id: number, r: Row): Promise<void>; getSetting(k: string): Promise<any>; setSetting(k: string, v: any): Promise<void>; }
 
 class Mem implements Store {
-  t: Record<string, Row[]> = { comments: [], followups: [], ia_feedback: [], views: [] }; s: Record<string, any> = {}; n = 1;
+  t: Record<string, Row[]> = { comments: [], followups: [], ia_feedback: [], views: [], circles: [] }; s: Record<string, any> = {}; n = 1;
   async insert(t: string, r: Row) { const row = { id: this.n++, status: t === "comments" ? "publicada" : undefined, created_at: new Date(), ...r }; this.t[t].push(row); return row; }
   async list(t: string, where: Row = {}) { return this.t[t].filter((r) => Object.entries(where).every(([k, v]) => r[k] === v)); }
   async update(t: string, id: number, r: Row) { const x = this.t[t].find((y) => y.id === id); if (x) Object.assign(x, r); }
@@ -106,6 +107,21 @@ export function registerCommunityRoutes(app: Express) {
     const out: Record<string, number> = {};
     for (const v of await db.list("views")) out[v.experience_id] = (out[v.experience_id] || 0) + 1;
     res.json(out);
+  });
+
+  /* círculos de colegas: grupos pequeños que comparten con un código */
+  app.post("/api/circles", rateLimit(10, 60 * 60_000), async (req, res) => {
+    const name = str(req.body?.name, 60);
+    if (name.length < 3) return res.status(400).json({ error: "name" });
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const code = "CIR-" + Array.from({ length: 6 }, () => A[Math.floor(Math.random() * A.length)]).join("");
+    await db.insert("circles", { code, name });
+    res.status(201).json({ code, name });
+  });
+  app.get("/api/circles/:code", async (req, res) => {
+    const c = (await db.list("circles", { code: String(req.params.code).toUpperCase() }))[0];
+    if (!c) return res.status(404).json({ error: "not_found" });
+    res.json({ code: c.code, name: c.name });
   });
 
   /* retos del mes */
