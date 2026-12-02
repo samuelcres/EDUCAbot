@@ -64,7 +64,7 @@ Preferred communication style: Simple, everyday language.
 - **ESBuild**: Fast JavaScript bundler for production builds
 - **PostCSS**: CSS processing with Tailwind CSS integration
 - **TypeScript**: Static type checking across the entire application
-- **Replit Integration**: Development environment with live preview and debugging
+- **Despliegue**: Render (servidor web, ver render.yaml) y Neon (PostgreSQL)
 
 ### Fonts and Assets
 - **Google Fonts**: Inter for UI elements and Source Sans Pro for content
