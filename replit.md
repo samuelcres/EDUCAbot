@@ -76,3 +76,9 @@ Preferred communication style: Simple, everyday language.
 - **Static Assets**: Served from dist/public directory in production
 - **Environment Variables**: Database connection and configuration through environment variables
 - **Development Server**: Integrated Vite dev server with Express proxy
+## EDUCAbot v2 (diciembre 2026)
+
+- **Interfaz principal** (`client/index.html`): conversación guiada con retroalimentación de IA tras cada respuesta, revisión de los cuatro requisitos de Buena Práctica Docente, ficha editable antes de guardar, modo Aprender apoyado en el repositorio, plan de mejora, borrador automático en el navegador y descarga/carga en .json. La interfaz anterior sigue disponible en `/clasica.html`.
+- **IA en el servidor** (`server/ai.ts`): `POST /api/ai` con las instrucciones en el servidor. Se activa con el secreto `ANTHROPIC_API_KEY`. Opcionales: `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_QUICK`, `AI_DAILY_LIMIT` (por defecto 3000 llamadas/día) y límite de 60 llamadas cada 15 minutos por IP.
+- **Persistencia** (`server/storage.ts`): con `DATABASE_URL` se usa PostgreSQL (`DbStorage`); las tablas se crean solas y, si el repositorio está vacío, se cargan las 32 prácticas curadas. Sin `DATABASE_URL` se usa memoria (se pierde al reiniciar).
+- **Valoraciones**: solo se guardan las reales de los docentes; se eliminaron las valoraciones base generadas automáticamente. `GET /api/ratings/summary` devuelve media, número y últimos comentarios.

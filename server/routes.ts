@@ -27,6 +27,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertRatingSchema, insertExperienceSchema, type Experience } from "@shared/schema";
 import { mapRawToInsertExperience, extractRawExperiences } from "./experienceImport";
+import { registerAiRoutes } from "./ai";
 
 /**
  * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
@@ -410,6 +411,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+
+  /**
+   * GET /api/ratings/summary - Media, número de valoraciones y últimos comentarios
+   * por experiencia. Solo incluye valoraciones reales emitidas por docentes.
+   */
+  app.get("/api/ratings/summary", async (_req, res) => {
+    try {
+      res.json(await storage.getRatingsSummary());
+    } catch (error) {
+      console.error("Error al obtener el resumen de valoraciones:", error);
+      res.status(500).json({ error: "No se pudo obtener el resumen de valoraciones" });
+    }
+  });
+
+  // Retroalimentación con IA (prompts en el servidor; clave en ANTHROPIC_API_KEY)
+  registerAiRoutes(app);
 
   // ========================================
   // CONFIGURACIÓN DEL SERVIDOR HTTP

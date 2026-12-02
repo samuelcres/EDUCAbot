@@ -1,0 +1,216 @@
+/**
+ * @fileoverview Retroalimentación con IA para EDUCAbot (Anthropic Claude)
+ *
+ * Todas las instrucciones (prompts) viven en el servidor: el navegador solo envía
+ * la tarea y los datos de la conversación. Así la clave de API nunca sale del
+ * servidor y el endpoint no puede usarse como un chat genérico.
+ *
+ * Variables de entorno:
+ * - ANTHROPIC_API_KEY  (obligatoria para activar la IA; se configura en Secrets de Replit)
+ * - ANTHROPIC_MODEL    (opcional, modelo principal; por defecto claude-sonnet-5-5)
+ * - ANTHROPIC_MODEL_QUICK (opcional, modelo rápido; por defecto claude-haiku-5-5)
+ * - AI_DAILY_LIMIT     (opcional, máximo de llamadas al día en todo el servidor; por defecto 3000)
+ */
+
+import type { Express, Request } from "express";
+import { storage } from "./storage";
+import { redactPersonalData } from "@shared/pii";
+
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+const MODEL_QUICK = process.env.ANTHROPIC_MODEL_QUICK || "claude-haiku-5-5";
+const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 3000);
+
+const AREAS: Record<string, string> = {
+  diversidad: "Atención a la Diversidad",
+  metodologia: "Metodología",
+  convivencia: "Convivencia",
+  evaluacion: "Evaluación",
+};
+
+const PHASES: Record<string, string> = {
+  titulo: "Título", necesidad: "Necesidad detectada", objetivos: "Objetivos", desarrollo: "Desarrollo",
+  recursos: "Recursos", lineaBase: "Situación inicial", resultados: "Resultados", sostenibilidad: "Sostenibilidad",
+};
+
+const BPD = `- Innovadora: desarrolla soluciones nuevas o creativas a partir de principios de intervención, objetivos y procedimientos apropiados con la investigación educativa y coherentes con la norma.
+- Efectiva: demuestra un impacto positivo y tangible sobre la mejora; los resultados avalan su efectividad con indicadores válidos y fiables.
+- Sostenible: puede mantenerse en el tiempo y producir efectos duraderos; se incorpora al funcionamiento normal del centro.
+- Replicable: sirve como modelo para otros lugares; es útil, transferible y está bien documentada.`;
+
+const SYSTEM = `Eres EDUCAbot, un compañero docente experto en Educación Primaria en Andalucía que ofrece retroalimentación horizontal: de igual a igual, cálida, concreta y breve. Escribes en español de España, tuteas, sin emojis ni encabezados con #. Nunca inventas datos, resultados, cifras, autores ni normativa concreta. No pides ni repites datos personales; si aparecen nombres de alumnado, docentes o centros, recuerdas amablemente anonimizarlos.`;
+
+/* ---------- utilidades de entrada ---------- */
+const str = (v: unknown, max = 3000) => redactPersonalData(typeof v === "string" ? v : "").slice(0, max);
+const area = (v: unknown) => (typeof v === "string" && AREAS[v] ? v : "metodologia");
+function fields(v: unknown): string {
+  const f = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return Object.keys(PHASES).filter((k) => f[k]).map((k) => `${PHASES[k]}: ${str(f[k], 2500)}`).join("\n");
+}
+function transcript(v: unknown, last = 14): string {
+  const list = Array.isArray(v) ? v.slice(-last) : [];
+  return list
+    .filter((m: any) => m && typeof m.text === "string")
+    .map((m: any) => `${m.bot ? "EDUCAbot" : "Docente"}: ${str(m.text, 2000)}`)
+    .join("\n");
+}
+
+/* ---------- límites de uso ---------- */
+const perIp = new Map<string, number[]>();
+let day = new Date().toDateString();
+let dayCount = 0;
+function allowed(req: Request): boolean {
+  const today = new Date().toDateString();
+  if (today !== day) { day = today; dayCount = 0; perIp.clear(); }
+  if (dayCount >= DAILY_LIMIT) return false;
+  const ip = req.ip || "anon";
+  const now = Date.now();
+  const recent = (perIp.get(ip) || []).filter((t) => now - t < 15 * 60_000);
+  if (recent.length >= 60) return false;
+  recent.push(now);
+  perIp.set(ip, recent);
+  dayCount++;
+  return true;
+}
+
+/* ---------- llamada a Claude ---------- */
+async function claude(prompt: string, opts: { quick?: boolean; maxTokens?: number } = {}): Promise<string> {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": process.env.ANTHROPIC_API_KEY!,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: opts.quick ? MODEL_QUICK : MODEL,
+      max_tokens: opts.maxTokens ?? 1200,
+      system: SYSTEM,
+      messages: [{ role: "user", content: prompt }],
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw Object.assign(new Error(`Anthropic ${res.status}: ${body.slice(0, 300)}`), { status: res.status });
+  }
+  const data: any = await res.json();
+  return (data.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("").trim();
+}
+
+function parseJson(text: string): any {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end < start) throw new Error("La IA no devolvió JSON");
+  return JSON.parse(text.slice(start, end + 1));
+}
+
+/* ---------- tareas ---------- */
+async function runTask(task: string, b: any): Promise<unknown> {
+  const A = AREAS[area(b.area)];
+  switch (task) {
+    case "turn": {
+      const phase = typeof b.phase === "string" && PHASES[b.phase] ? b.phase : "necesidad";
+      const out = await claude(
+        `Un/a docente está describiendo su práctica (${A}) en una entrevista guiada de 8 preguntas.
+Lo recogido hasta ahora:
+${fields(b.fields)}
+
+Pregunta actual («${PHASES[phase]}»): ${str(b.question, 600)}
+Su respuesta: """${str(b.answer)}"""
+
+Devuelve solo JSON: {"retro": "1 o 2 frases de retroalimentación entre iguales que reconozcan algo concreto de la respuesta y, si procede, sugieran un matiz", "suficiente": true si la respuesta permite entender ese apartado aunque sea breve, false solo si es vaga, evasiva o no responde, "repregunta": "si no es suficiente, una pregunta breve y concreta para completarla; si no, cadena vacía"}`,
+        { quick: true, maxTokens: 400 },
+      );
+      return parseJson(out);
+    }
+    case "criterios": {
+      const out = await claude(
+        `Evalúa con rigor y sin inventar si esta práctica docente cumple cada requisito de Buena Práctica Docente (Inspección General de Educación de Andalucía):
+${BPD}
+
+Práctica (${A}):
+${fields(b.fields)}
+
+Devuelve solo JSON con las claves innovadora, efectiva, sostenible, replicable; cada una {"estado":"si"|"parcial"|"no","motivo":"una frase que explique qué hay o qué falta, citando lo que dijo el docente","pregunta":"si no es si, una pregunta concreta para completarlo"}. «efectiva» solo es "si" si hay una comparación concreta entre la situación inicial y los resultados.`,
+        { maxTokens: 900 },
+      );
+      return parseJson(out);
+    }
+    case "ficha": {
+      const out = await claude(
+        `Convierte estas respuestas de un/a docente en una ficha de Buena Práctica Docente para un repositorio compartido (${A}). Redacta en tercera persona impersonal, claro y conciso (2-4 frases por campo), anonimizando cualquier nombre de persona o centro. Usa SOLO la información dada: no inventes datos, cifras ni resultados; si un campo no tiene información, déjalo vacío.
+
+Respuestas:
+${fields(b.fields)}
+
+Aclaraciones posteriores del docente:
+${(Array.isArray(b.extra) ? b.extra : []).slice(0, 10).map((t: unknown) => "- " + str(t, 1500)).join("\n") || "(ninguna)"}
+
+Devuelve solo JSON con las claves: titulo, necesidad, objetivos, desarrollo, recursos, lineaBase, resultados, innovacion, sostenibilidad, replicabilidad.`,
+        { maxTokens: 1800 },
+      );
+      return parseJson(out);
+    }
+    case "plan": {
+      const text = await claude(
+        `A partir de esta conversación con un/a docente de primaria (${A}, modo ${b.mode === "share" ? "compartir su práctica" : "aprender de otros"}), elabora un plan de mejora personal breve. Usa exactamente estas secciones en negrita (**así**), cada una con 2-4 viñetas «- » concretas y realistas: **Fortalezas**, **Aspectos a mejorar**, **Próximos pasos (este trimestre)**, **Cómo saber si funciona** (indicadores observables). Basa todo en lo que dijo el docente; no inventes datos.
+
+Conversación:
+${transcript(b.messages, 40)}`,
+        { maxTokens: 1200 },
+      );
+      return { text };
+    }
+    case "chat": {
+      let ctx = "";
+      if (b.mode === "learn") {
+        const exps = await storage.getExperiencesByArea(area(b.area));
+        ctx = exps
+          .slice(0, 30)
+          .map((e) => `- ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`)
+          .join("\n");
+      }
+      const sel = b.selected && typeof b.selected === "object"
+        ? `\nExperiencia elegida para conversar: ${str(b.selected.titulo, 300)}. ${str(b.selected.resumen, 2500)}`
+        : "";
+      const prompt = b.mode === "learn"
+        ? `Modo «Aprender». Área: ${A}${b.ciclo ? ", " + str(b.ciclo, 40) : ""}${b.materia ? ", " + str(b.materia, 80) : ""}.
+Repositorio de experiencias de compañeros/as de esta área:
+${ctx || "(vacío)"}${sel}
+
+Instrucciones: responde al último mensaje del docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
+
+Conversación:
+${transcript(b.messages)}`
+        : `El/la docente ya ha terminado de describir su práctica (${A}):
+${fields(b.fields)}
+
+Conversación reciente:
+${transcript(b.messages, 6)}
+
+Responde brevemente (máximo 120 palabras) a su último mensaje y recuérdale, si procede, que puede revisar la ficha y guardarla.`;
+      return { text: await claude(prompt, { maxTokens: 700 }) };
+    }
+    default:
+      throw Object.assign(new Error("Tarea desconocida"), { status: 400 });
+  }
+}
+
+export function registerAiRoutes(app: Express) {
+  app.get("/api/ai/status", (_req, res) => {
+    res.json({ enabled: Boolean(process.env.ANTHROPIC_API_KEY) });
+  });
+
+  app.post("/api/ai", async (req, res) => {
+    if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "ai_disabled" });
+    if (!allowed(req)) return res.status(429).json({ error: "rate_limited" });
+    const task = typeof req.body?.task === "string" ? req.body.task : "";
+    try {
+      res.json(await runTask(task, req.body || {}));
+    } catch (err: any) {
+      console.error("[ai]", task, err?.message);
+      const status = err?.status === 400 ? 400 : err?.status === 429 || err?.status === 529 ? 429 : 502;
+      res.status(status).json({ error: status === 429 ? "rate_limited" : "ai_error" });
+    }
+  });
+}

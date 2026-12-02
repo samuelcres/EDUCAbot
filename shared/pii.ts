@@ -21,6 +21,8 @@ export const PERSONAL_DATA_PATTERNS: RegExp[] = [
   /\b[XYZxyz]\s?\d{7}\s?[A-Za-z]\b/g,
   // Teléfono español: móvil/fijo de 9 dígitos (6/7/8/9) con separadores opcionales
   /(?:\+34|0034)?[\s.-]?[6789]\d{2}[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}\b/g,
+  // Nombre de centro educativo (CEIP, IES, CPR, «Colegio …»)
+  /\b(?:CEIP|CEPR|IES|CPR|C\.E\.I\.P\.|[Cc]olegio)\s+(?:[A-ZÁÉÍÓÚ][\wáéíóúñ]+\s?){1,4}/g,
 ]
 
 /**
