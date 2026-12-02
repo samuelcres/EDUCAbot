@@ -61,7 +61,9 @@ label.f{display:block;font-size:14px;font-weight:500;margin:14px 0 6px}
 section.home{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head head" "net panel" "band band";align-items:stretch;row-gap:clamp(10px,2vh,22px);column-gap:clamp(24px,3vw,44px);padding-bottom:0}
 .hhead h1.hfit{margin:0;font-size:42px;line-height:1.06;letter-spacing:-.025em;text-wrap:nowrap}
 .hfit .hl1{display:block;white-space:nowrap;width:max-content}
-.hfit .hrow{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:.04em}
+.hfit .hrow{display:flex;align-items:center;justify-content:space-between;gap:48px;margin-top:.24em}
+section.home{padding-top:clamp(6px,1vw,16px)}
+section.home .panel h2{font-size:clamp(23px,2.05vw,30px);margin-bottom:14px}
 .hfit .hl2{white-space:nowrap;order:2}
 .hcta{display:flex;gap:12px;order:1;flex:none}.hcta .btn{font-size:17px;padding:13px 24px;border-radius:14px}
 .hnet{display:block;min-height:220px}
@@ -69,12 +71,12 @@ section.home{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-
 .hnet .cap{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;color:var(--mut);margin:0}
 section.home>.panel{align-self:center}
 .panel .mode h3{font-size:17.5px}.panel .area h3{font-size:17px}
-.hband{margin:0 calc(-1*max(3.5vw,16px));padding:14px max(3.5vw,16px) 14px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.7fr) auto auto;gap:8px 28px;align-items:center}
+.hband{margin:0 calc(-1*max(3.5vw,16px));padding:14px max(3.5vw,16px) 14px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1.7fr) auto auto;gap:0 28px;align-items:center}
 .hband .lead{margin:0;font-size:14px;line-height:1.45;max-width:46em}.hband .logos .xs{font-size:11.5px;line-height:1.35}
 .hband .facts{margin:0;font-size:12.5px}
 .hband .logos{margin:0;flex-wrap:nowrap}.hband .logos .xs{max-width:230px}
 .hband .hsec{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-.hband .hmeta{grid-column:1/-1;display:flex;gap:6px 22px;align-items:center;flex-wrap:wrap;font-size:12.5px}.hband .hmeta .voz,.hband .hmeta .links{margin:0}
+.hband .hmeta{grid-column:1/-1;margin-top:-8px;display:flex;gap:6px 22px;align-items:center;flex-wrap:wrap;font-size:12.5px}.hband .hmeta .voz,.hband .hmeta .links{margin:0}
 }
 @media(min-width:961px) and (max-height:920px){section.home .panel .mode p{display:none}section.home .panel .mode .art{aspect-ratio:3/1}section.home .panel .area .art{aspect-ratio:3/1;margin-bottom:6px}.panel .modes{margin-bottom:12px}.hband{padding-top:10px;padding-bottom:10px}}
 @media(min-width:961px) and (max-height:620px){.hnet{display:none}section.home{grid-template-areas:"head head" "panel panel" "band band"}}
@@ -894,7 +896,7 @@ function wmPing(color){if(WMB&&$('#wmb')?.classList.contains('on')){WMB.send(tru
 function fitLead(){const l=document.querySelector('.hband .lead');if(!l)return;l.hidden=false;if(innerWidth<=600&&document.documentElement.scrollHeight>innerHeight+1)l.hidden=true}
 function fitHead(){fitLead();const h=document.querySelector('.hfit');if(!h)return;const l1=h.querySelector('.hl1'),l2=h.querySelector('.hl2');
  if(innerWidth<=960){l1.style.fontSize=l2.style.fontSize='';return}l1.style.fontSize='100px';const f=Math.min(84,100*h.clientWidth/l1.scrollWidth*.995);l1.style.fontSize=f+'px';l2.style.fontSize=(f*1.1)+'px';
- const room=h.clientWidth-h.querySelector('.hcta').offsetWidth-24;if(l2.scrollWidth>room)l2.style.fontSize=(f*1.1*room/l2.scrollWidth)+'px'}
+ const room=h.clientWidth-h.querySelector('.hcta').offsetWidth-48;if(l2.scrollWidth>room)l2.style.fontSize=(f*1.1*room/l2.scrollWidth)+'px'}
 const NCOL=['#7c3aed','#059669','#e11d48','#b45309','#0369a1'],NNS='http://www.w3.org/2000/svg',nmk=(t,a,p)=>{const e=document.createElementNS(NNS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
 const NTY={experiencia:['Experiencia','#059669'],aprendizaje:['Aprendizaje','#0369a1'],consejo:['Recomendación','#b45309'],buena_practica:['Buena Práctica','#7c3aed']};
 const NMSG=[['experiencia','Las tertulias dialógicas subieron la participación'],['aprendizaje','¿Cómo evalúas el trabajo en grupo?'],['consejo','Observa al grupo en el recreo'],['buena_practica','Patrullas de convivencia: ya es Buena Práctica'],['experiencia','Asambleas de diez minutos al volver del recreo'],['aprendizaje','Aprendí a usar rúbricas con mi grupo de PDC'],['consejo','Empieza la clase con una pregunta'],['buena_practica','Lectura en parejas: Buena Práctica validada'],['aprendizaje','¿Qué hacéis con quien termina antes?'],['consejo','Dos minutos de calma antes del examen']];
