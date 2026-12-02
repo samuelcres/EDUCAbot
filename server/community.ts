@@ -13,13 +13,14 @@ const TABLES = {
     ALTER TABLE comments ADD COLUMN IF NOT EXISTS util integer NOT NULL DEFAULT 0;`,
   followups: `CREATE TABLE IF NOT EXISTS followups (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, participant varchar, result text NOT NULL, text text, created_at timestamp NOT NULL DEFAULT now());`,
   ia_feedback: `CREATE TABLE IF NOT EXISTS ia_feedback (id serial PRIMARY KEY, criterio text NOT NULL, estado text, motivo text, comentario text, area text, stage text, mode text, device varchar, participant varchar, created_at timestamp NOT NULL DEFAULT now());`,
+  views: `CREATE TABLE IF NOT EXISTS views (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar NOT NULL, created_at timestamp NOT NULL DEFAULT now(), UNIQUE (experience_id, device));`,
   settings: `CREATE TABLE IF NOT EXISTS settings (key varchar PRIMARY KEY, value jsonb, updated_at timestamp NOT NULL DEFAULT now());`,
 };
 
 interface Store { insert(t: string, r: Row): Promise<Row>; list(t: string, where?: Row): Promise<Row[]>; update(t: string, id: number, r: Row): Promise<void>; getSetting(k: string): Promise<any>; setSetting(k: string, v: any): Promise<void>; }
 
 class Mem implements Store {
-  t: Record<string, Row[]> = { comments: [], followups: [], ia_feedback: [] }; s: Record<string, any> = {}; n = 1;
+  t: Record<string, Row[]> = { comments: [], followups: [], ia_feedback: [], views: [] }; s: Record<string, any> = {}; n = 1;
   async insert(t: string, r: Row) { const row = { id: this.n++, status: t === "comments" ? "publicada" : undefined, created_at: new Date(), ...r }; this.t[t].push(row); return row; }
   async list(t: string, where: Row = {}) { return this.t[t].filter((r) => Object.entries(where).every(([k, v]) => r[k] === v)); }
   async update(t: string, id: number, r: Row) { const x = this.t[t].find((y) => y.id === id); if (x) Object.assign(x, r); }
@@ -91,6 +92,20 @@ export function registerCommunityRoutes(app: Express) {
     if (!["innovadora", "efectiva", "sostenible", "replicable"].includes(criterio)) return res.status(400).json({ error: "criterio" });
     await db.insert("ia_feedback", { criterio, estado: str(b.estado, 10) || null, motivo: str(b.motivo, 600) || null, comentario: str(b.comentario, 1000) || null, area: str(b.area, 30) || null, stage: str(b.stage, 20) || null, mode: str(b.mode, 20) || null, device: str(b.device, 60) || null, participant: str(b.participant, 12) || null });
     res.status(201).json({ ok: true });
+  });
+
+  /* lecturas: cuántas personas distintas han abierto cada aportación */
+  app.post("/api/experiences/:id/view", rateLimit(300, 60 * 60_000), async (req, res) => {
+    const device = str(req.body?.device, 60);
+    if (!device) return res.status(400).json({ error: "device" });
+    const prev = await db.list("views", { experience_id: req.params.id, device });
+    if (!prev.length) { try { await db.insert("views", { experience_id: req.params.id, device }); } catch { /* duplicada */ } }
+    res.json({ ok: true });
+  });
+  app.get("/api/views/summary", async (_req, res) => {
+    const out: Record<string, number> = {};
+    for (const v of await db.list("views")) out[v.experience_id] = (out[v.experience_id] || 0) + 1;
+    res.json(out);
   });
 
   /* retos del mes */
