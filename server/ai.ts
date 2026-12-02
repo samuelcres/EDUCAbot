@@ -120,7 +120,7 @@ function parseJson(text: string): any {
 }
 
 /* ---------- tareas ---------- */
-async function runTask(task: string, b: any): Promise<unknown> {
+export async function runTask(task: string, b: any): Promise<unknown> {
   const A = AREAS[area(b.area)];
   const ETAPA = b.etapa === "secundaria" ? "Educación Secundaria" : "Educación Primaria";
   SYSTEM = SYSTEM_TPL.replace("{ETAPA}", ETAPA);
@@ -247,6 +247,8 @@ Responde brevemente (máximo 120 palabras) a su último mensaje y recuérdale, s
       throw Object.assign(new Error("Tarea desconocida"), { status: 400 });
   }
 }
+
+export const aiAvailable = () => Boolean(process.env.ANTHROPIC_API_KEY) && !aiPaused();
 
 export function registerAiRoutes(app: Express) {
   app.get("/api/ai/status", (_req, res) => {
