@@ -9,7 +9,8 @@ import { storage } from "./storage";
 
 type Row = Record<string, any>;
 const TABLES = {
-  comments: `CREATE TABLE IF NOT EXISTS comments (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, text text NOT NULL, status text NOT NULL DEFAULT 'publicada', created_at timestamp NOT NULL DEFAULT now());`,
+  comments: `CREATE TABLE IF NOT EXISTS comments (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, text text NOT NULL, status text NOT NULL DEFAULT 'publicada', created_at timestamp NOT NULL DEFAULT now());
+    ALTER TABLE comments ADD COLUMN IF NOT EXISTS util integer NOT NULL DEFAULT 0;`,
   followups: `CREATE TABLE IF NOT EXISTS followups (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, participant varchar, result text NOT NULL, text text, created_at timestamp NOT NULL DEFAULT now());`,
   settings: `CREATE TABLE IF NOT EXISTS settings (key varchar PRIMARY KEY, value jsonb, updated_at timestamp NOT NULL DEFAULT now());`,
 };
@@ -47,7 +48,7 @@ export function registerCommunityRoutes(app: Express) {
   /* comentarios */
   app.get("/api/experiences/:id/comments", async (req, res) => {
     const L = await db.list("comments", { experience_id: req.params.id, status: "publicada" });
-    res.json(L.map((c) => ({ id: c.id, text: c.text, createdAt: c.created_at })));
+    res.json(L.map((c) => ({ id: c.id, text: c.text, createdAt: c.created_at, util: c.util || 0 })));
   });
   app.post("/api/experiences/:id/comments", rateLimit(20, 60 * 60_000), async (req, res) => {
     if (req.body?.website) return res.status(201).json({ ok: true });
@@ -57,6 +58,15 @@ export function registerCommunityRoutes(app: Express) {
     const status = process.env.MODERACION_PREVIA === "1" ? "pendiente" : "publicada";
     const c = await db.insert("comments", { experience_id: req.params.id, device: str(req.body?.device, 60) || null, text, status });
     res.status(201).json({ id: c.id, text: c.text, createdAt: c.created_at, status });
+  });
+
+  /** Voto «útil» a una respuesta o comentario */
+  app.post("/api/comments/:id/util", rateLimit(100, 60 * 60_000), async (req, res) => {
+    const c = (await db.list("comments")).find((x) => x.id === Number(req.params.id));
+    if (!c) return res.status(404).json({ error: "not_found" });
+    const util = (c.util || 0) + (req.body?.undo ? -1 : 1);
+    await db.update("comments", c.id, { util: Math.max(0, util) });
+    res.json({ util: Math.max(0, util) });
   });
 
   /* seguimiento a 30 días */

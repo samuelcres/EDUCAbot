@@ -81,7 +81,7 @@ export function fleiss(items: string[][]) {
 /* ---------- evaluación con IA de las aportaciones pendientes ---------- */
 const job = { running: false, done: 0, total: 0, errors: 0 };
 async function evaluatePending() {
-  const pend = (await storage.getExperiences()).filter((e) => !e.criteria || !Object.keys(e.criteria as object).length);
+  const pend = (await storage.getExperiences()).filter((e) => e.kind !== "caso" && (!e.criteria || !Object.keys(e.criteria as object).length));
   Object.assign(job, { running: true, done: 0, total: pend.length, errors: 0 });
   for (const e of pend) {
     if (!aiAvailable()) { job.errors += pend.length - job.done; break; }
@@ -195,7 +195,7 @@ export function registerReliabilityRoutes(app: Express) {
     });
     const doc = rows.filter((r) => pf(r.expert) === "docente"), exp = rows.filter((r) => pf(r.expert) === "experto");
     const cross = doc.flatMap((d) => exp.filter((e) => e.experience_id === d.experience_id).flatMap((e) => CRIT.map((k) => [d.ratings[k], e.ratings[k]] as [string, string])));
-    res.json({ porPerfil, docentesExpertos: cohen(cross), evaluadasIA: ai.size, pendientesIA: exps.filter((e) => e.status === "publicada" && !e.criteria).length, valoracionesExpertas: rows.length, expertos: experts.length, global: cohen(all), porCriterio, porExperto, trabajo: job });
+    res.json({ porPerfil, docentesExpertos: cohen(cross), evaluadasIA: ai.size, pendientesIA: exps.filter((e) => e.status === "publicada" && e.kind !== "caso" && !e.criteria).length, valoracionesExpertas: rows.length, expertos: experts.length, global: cohen(all), porCriterio, porExperto, trabajo: job });
   });
 
   app.get("/api/admin/export/:what", requireAdmin, async (req, res, next) => {
