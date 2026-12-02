@@ -169,6 +169,9 @@ export const experiences = pgTable("experiences", {
   /** Moderación: "publicada" | "pendiente" | "oculta". Solo las publicadas se muestran. */
   status: text("status").notNull().default("publicada"),
 
+  /** Etapa educativa: "primaria" | "secundaria" */
+  stage: text("stage").notNull().default("primaria"),
+
   /** 
    * Timestamp de creación de la experiencia
    * Fundamental para análisis temporal de la colaboración docente:
@@ -291,6 +294,7 @@ export const insertExperienceSchema = createInsertSchema(experiences)
     criteria: z.record(z.string(), z.unknown()).nullish(),
     tags: z.array(z.string().max(40)).max(12).nullish(),
     parentId: z.string().max(64).nullish(),
+    stage: z.enum(["primaria", "secundaria"]).default("primaria"),
   });
 
 /**

@@ -25,6 +25,9 @@
 import type { Express } from "express";
 import { redactPersonalData } from "@shared/pii";
 import { createServer, type Server } from "http";
+import { randomBytes, createHash } from "crypto";
+import fs from "fs";
+import path from "path";
 import { storage } from "./storage";
 import { insertRatingSchema, insertExperienceSchema, EXPERIENCE_STATUSES, type Experience } from "@shared/schema";
 import { mapRawToInsertExperience, extractRawExperiences } from "./experienceImport";
@@ -39,6 +42,11 @@ import { registerResearchRoutes } from "./research";
  * @returns {Promise<Server>} Servidor HTTP configurado con todas las rutas
  */
 /* ---------- protección básica de las rutas de escritura ---------- */
+
+/** Clave de edición: se entrega una sola vez al autor; en la base de datos solo se guarda su hash */
+const newEditKey = () => { const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const b = randomBytes(12); return Array.from(b, (x) => a[x % a.length]).join("").replace(/(.{4})(?=.)/g, "$1-"); };
+const hashKey = (k: string) => createHash("sha256").update(k.replace(/[^A-Z0-9]/gi, "").toUpperCase()).digest("hex");
+const OWN_FIELDS = ["title", "content", "area", "grade", "subject", "description", "objectives", "methodology", "results", "fields", "tags", "stage"] as const;
 
 /** Estado con el que entra una aportación nueva desde la web */
 const initialStatus = () => (process.env.MODERACION_PREVIA === "1" ? "pendiente" : "publicada");
@@ -201,12 +209,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // FASE 2: Transformación de conocimiento tácito a explícito
       // Al crear la experiencia, estamos documentando formalmente el conocimiento
       // pedagógico del maestro, haciéndolo accesible para la comunidad educativa
-      const experience = await storage.createExperience(validatedData);
+      const editKey = newEditKey();
+      const experience = await storage.createExperience(validatedData, hashKey(editKey));
       
       // FASE 3: Confirmación de contribución al conocimiento colectivo
       // La respuesta confirma que la experiencia ha sido incorporada exitosamente
       // al repositorio de conocimiento pedagógico
-      res.status(201).json(experience);
+      res.status(201).json({ ...experience, editKey });
     } catch (error) {
       console.error("Error al crear experiencia pedagógica:", error);
       
@@ -228,6 +237,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: "Su experiencia es valiosa. Por favor intente nuevamente o contacte al soporte técnico." 
       });
     }
+  });
+
+  /** POST /api/mine { keys } — aportaciones propias a partir de sus claves de edición */
+  app.post("/api/mine", rateLimit(60, 60 * 60_000), async (req, res) => {
+    const keys: string[] = (Array.isArray(req.body?.keys) ? req.body.keys : []).filter((k: unknown) => typeof k === "string").slice(0, 100);
+    const byHash = new Map(keys.map((k) => [hashKey(k), k]));
+    const found = await storage.findByEditHashes(Array.from(byHash.keys()));
+    res.json(found.map(({ editHash, ...e }) => ({ ...e, editKey: byHash.get(editHash) })));
+  });
+
+  /** PUT /api/experiences/:id { key, ...campos } — el autor edita su aportación */
+  app.put("/api/experiences/:id", rateLimit(30, 60 * 60_000), async (req, res) => {
+    const key = req.body?.key;
+    if (typeof key !== "string") return res.status(401).json({ error: "key" });
+    const clean = sanitize(req.body);
+    const patch: Record<string, unknown> = {};
+    for (const k of OWN_FIELDS) if (clean[k] !== undefined) patch[k] = clean[k];
+    if (typeof patch.title === "string") patch.title = (patch.title as string).slice(0, 200);
+    if (patch.stage && !["primaria", "secundaria"].includes(patch.stage as string)) delete patch.stage;
+    if (process.env.MODERACION_PREVIA === "1") patch.status = "pendiente";
+    const e = await storage.updateOwn(req.params.id, hashKey(key), patch);
+    if (!e) return res.status(403).json({ error: "forbidden" });
+    res.json(e);
+  });
+
+  /** POST /api/experiences/:id/withdraw { key } — el autor retira su aportación */
+  app.post("/api/experiences/:id/withdraw", rateLimit(30, 60 * 60_000), async (req, res) => {
+    const key = req.body?.key;
+    if (typeof key !== "string") return res.status(401).json({ error: "key" });
+    const e = await storage.updateOwn(req.params.id, hashKey(key), { status: "retirada" });
+    if (!e) return res.status(403).json({ error: "forbidden" });
+    res.json({ ok: true });
+  });
+
+  /** GET /a/:id — página propia de cada aportación, con vista previa al compartir */
+  app.get("/a/:id", async (req, res, next) => {
+    const file = path.resolve(import.meta.dirname, "public", "index.html");
+    if (!fs.existsSync(file)) return next();
+    const e = await storage.getExperience(req.params.id).catch(() => undefined);
+    let html = fs.readFileSync(file, "utf8");
+    if (e) {
+      const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const f = (e.fields || {}) as Record<string, string>;
+      const desc = esc(String(f.que || f.necesidad || e.description || e.content || "").replace(/\s+/g, " ").slice(0, 190));
+      const kind = e.kind === "consejo" ? "Recomendación" : e.kind === "buena_practica" ? "Buena Práctica Docente" : "Experiencia";
+      const title = esc(`${e.title} · ${kind} en EDUCAbot`);
+      const base = `https://${req.get("host")}`;
+      html = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${desc}">`)
+        .replace(/<!--og-->[\s\S]*?<!--\/og-->/, `<!--og--><meta property="og:type" content="article"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:image" content="${base}/og/${e.area}.png"><meta property="og:url" content="${base}/a/${e.id}"><meta name="twitter:card" content="summary_large_image"><!--/og-->`);
+    }
+    res.type("html").send(html);
   });
 
   /**
