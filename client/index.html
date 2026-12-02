@@ -163,7 +163,7 @@ dialog::backdrop{background:rgb(10 20 25/.55)}
 /* portada en una sola pantalla */
 .top.wide>div,.home{max-width:1840px}.top.wide>div{padding-left:max(3.5vw,16px);padding-right:max(3.5vw,16px)}
 .home{margin:0 auto;padding:clamp(16px,2.4vw,36px) max(3.5vw,16px);display:grid;grid-template-columns:minmax(340px,1fr) minmax(0,1.45fr);gap:clamp(24px,3.5vw,56px);align-items:center;min-height:calc(100dvh - 63px)}
-.home h1{font-size:clamp(32px,3.2vw,52px)}.h1b{display:block;margin-top:.25em}
+.home h1{font-size:clamp(28px,2.6vw,42px)}.h1b{display:block;margin-top:.25em}
 .home .lead{font-size:clamp(16px,1.2vw,19px);margin:14px 0 20px}
 .home .credit{margin-top:clamp(16px,4vh,48px)}
 .panel h2{font-size:clamp(18px,1.6vw,22px);margin:0 0 12px}
@@ -191,6 +191,15 @@ dialog .ladder{margin-top:4px;grid-template-columns:1fr}dialog .ladder>div{paddi
 .areapick .opt.ar .art{aspect-ratio:3/2}
 @media(max-width:860px){.areapick{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.areapick .opt.ar{grid-template-columns:64px 1fr;padding:8px}.areapick .opt.ar .art{aspect-ratio:1}.areapick{grid-template-columns:1fr;gap:10px}}
+.voz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:14px;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;background:var(--card);padding:2px}
+.seg button{border:0;background:none;border-radius:99px;padding:4px 12px;font-size:13px;min-height:30px}
+.seg button[aria-pressed=true]{background:var(--pz);color:var(--pzi)}
+.voz label{display:inline-flex;align-items:center;gap:6px;color:var(--mut)}
+.voz input{width:16px;height:16px}
+.say{display:inline-flex;align-items:center;gap:5px;margin-top:6px;border:1px solid var(--line);background:var(--soft);color:var(--pz);border-radius:99px;padding:2px 10px 2px 8px;font-size:12px;min-height:28px}
+.say svg{width:15px;height:15px}
+.say[aria-pressed=true]{background:var(--pz);color:var(--pzi);border-color:var(--pz)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -241,6 +250,22 @@ const app=$('#app'), dlg=$('#dlg');
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3800)}
 function areaChip(a){const A=AREAS[a];return A?`<span class="chip"><span class="dot" style="background:${A.c}"></span>${esc(A.s)}</span>`:''}
 function stars(v){const r=Math.round(v||0);return '★★★★★'.slice(0,r)+'☆☆☆☆☆'.slice(0,5-r)}
+/* ---------- voz (síntesis del navegador, sin coste) ---------- */
+const TTS='speechSynthesis' in window;
+let VOZ={g:'f',auto:false},SAYING=null;
+const FEM=/(elvira|helena|laura|luc[ií]a|m[oó]nica|paulina|marisol|sabina|dalia|ximena|abril|esperanza|elena|in[eé]s|conchita|pen[eé]lope|lupe|camila|paloma|irene|triana|estrella|vera|female|mujer|google español)/i;
+const MASC=/(alvaro|álvaro|pablo|jorge|diego|juan|ra[uú]l|carlos|enrique|gerardo|dar[ií]o|tom[aá]s|arnau|miguel|sergio|alonso|andr[eé]s|jaime|male|hombre)/i;
+function pickVoice(g){const V=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));if(!V.length)return{v:null,pitch:g==='m'?.85:1.05};
+const sc=v=>(/natural|neural|online|premium|enhanced/i.test(v.name)?4:0)+(/^es[-_]ES/i.test(v.lang)?2:0)+(/google/i.test(v.name)?1:0);
+const want=V.filter(v=>(g==='m'?MASC:FEM).test(v.name)&&!(g==='m'?FEM:MASC).test(v.name)).sort((a,b)=>sc(b)-sc(a));
+if(want.length)return{v:want[0],pitch:1};const any=V.sort((a,b)=>sc(b)-sc(a))[0];return{v:any,pitch:g==='m'?.8:1.08}}
+const plainTxt=t=>String(t||'').replace(/\*\*/g,'').replace(/^\s*[-•]\s+/gm,'').replace(/\[dato personal omitido\]/g,'dato omitido').replace(/[«»"]/g,'').replace(/\n+/g,'. ');
+function stopSay(){if(TTS)speechSynthesis.cancel();SAYING=null;document.querySelectorAll('.say[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'))}
+function say(text,id){if(!TTS||VOZ.g==='off')return;const again=SAYING===id;stopSay();if(again)return;const u=new SpeechSynthesisUtterance(plainTxt(text));const p=pickVoice(VOZ.g);if(p.v){u.voice=p.v;u.lang=p.v.lang}else u.lang='es-ES';u.pitch=p.pitch;u.rate=.97;SAYING=id;const b=document.querySelector(`.say[data-say="${id}"]`);if(b)b.setAttribute('aria-pressed','true');u.onend=u.onerror=()=>{if(SAYING===id)stopSay()};speechSynthesis.speak(u)}
+if(TTS){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const vozCtl=()=>TTS?`<div class="voz" role="group" aria-label="Voz de EDUCAbot"><span class="mut">Voz de EDUCAbot:</span><span class="seg">${[['f','Femenina'],['m','Masculina'],['off','Sin voz']].map(([k,l])=>`<button data-voz="${k}" aria-pressed="${VOZ.g===k}">${l}</button>`).join('')}</span>${VOZ.g!=='off'?`<label><input type="checkbox" id="vauto" ${VOZ.auto?'checked':''}>Leer las respuestas automáticamente</label>`:''}</div>`:'';
+
 /* ---------- pictogramas de cartulina (SVG propios) ---------- */
 const ILL={
 diversidad:`<g class="pc"><rect x="16" y="90" width="88" height="7" rx="3.5" fill="#5b21b6" opacity=".25"/><circle cx="36" cy="72" r="18" fill="#c4b5fd"/><rect x="52" y="40" width="26" height="50" rx="7" fill="#7c3aed"/><path d="M74 90 92 58 110 90Z" fill="#5b21b6" stroke="#5b21b6" stroke-width="5" stroke-linejoin="round"/></g><g fill="#fff"><circle cx="31" cy="68" r="2.6"/><circle cx="41" cy="68" r="2.6"/><circle cx="60" cy="54" r="2.6"/><circle cx="70" cy="54" r="2.6"/><circle cx="88" cy="78" r="2.4"/><circle cx="96" cy="78" r="2.4"/></g><path d="M31 76q5 4 10 0M60 62q5 4 10 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
@@ -261,8 +286,8 @@ const shell=(inner,home)=>`<header class="top${home?' wide':''}"><div><button cl
 
 /* ---------- pantallas ---------- */
 function vHome(){const n=EXPS.length,c=k=>EXPS.filter(e=>e.kind===k).length;
-app.innerHTML=shell(`<section class="home"><div class="intro"><h1>Cada docente enseña con la experiencia de todos</h1><p class="lead">Un espacio de retroalimentación entre maestros y maestras de primaria: comparte tu práctica y conviértela, con ayuda de la IA, en una Buena Práctica Docente, o aprende de lo que ya funciona en otras aulas.</p><div class="row"><button class="btn pri" data-act="start">Empezar</button><button class="btn" data-act="guide">Cómo funciona</button>${DRAFT?'<button class="btn" data-act="resume">Continuar mi práctica</button>':''}</div>
-<p class="facts">${n?`En el repositorio: <b>${c('buena_practica')}</b> buenas prácticas, <b>${c('experiencia')}</b> experiencias y <b>${c('consejo')}</b> recomendaciones.`:'Cargando el repositorio…'}</p><p class="facts" style="margin-top:4px"><button class="lnk" data-act="import">Cargar una práctica guardada (.json)</button></p>${AI?'':'<p class="xs mut" style="margin-top:8px">La retroalimentación con IA no está activa ahora mismo; EDUCAbot funciona con el guion básico.</p>'}
+app.innerHTML=shell(`<section class="home"><div class="intro"><h1>La experiencia docente se construye durante toda una vida. <span class="h1b">Compartirla permite que trascienda.</span></h1><p class="lead">Un espacio de retroalimentación entre maestros y maestras de primaria: comparte tu práctica y conviértela, con ayuda de la IA, en una Buena Práctica Docente, o aprende de lo que ya funciona en otras aulas.</p><div class="row"><button class="btn pri" data-act="start">Empezar</button><button class="btn" data-act="guide">Cómo funciona</button>${DRAFT?'<button class="btn" data-act="resume">Continuar mi práctica</button>':''}<button class="btn ghost" data-act="import" title="Cargar una práctica guardada (.json)">Cargar práctica</button></div>
+<p class="facts">${n?`En el repositorio: <b>${c('buena_practica')}</b> buenas prácticas, <b>${c('experiencia')}</b> experiencias y <b>${c('consejo')}</b> recomendaciones.`:'Cargando el repositorio…'}</p>${vozCtl()}${AI?'':'<p class="xs mut" style="margin-top:8px">La retroalimentación con IA no está activa ahora mismo; EDUCAbot funciona con el guion básico.</p>'}
 <p class="xs mut credit">Entidad colaboradora: Cátedra Eduemer.</p></div>
 <div class="panel"><h2>¿Qué quieres hacer?</h2><div class="modes">${Object.entries(MODES).map(([k,m])=>`<button class="mode" style="--c:${ILC[k]}" data-start="${k}">${art(k)}<h3>${m.t}</h3><p>${m.s}</p></button>`).join('')}</div>
 <h2>Explorar por ámbito</h2><div class="areas">${Object.entries(AREAS).map(([k,a])=>`<button class="area" style="--c:${a.c}" data-explore="${k}">${art(k)}<h3>${a.n}</h3><p class="n">${EXPS.filter(e=>e.area===k).length} aportaciones</p></button>`).join('')}</div></div></section>`,true)}
@@ -323,14 +348,14 @@ render();bot(t,300)}
 function vChat(){const share=S.mode==='share';app.innerHTML=`<div class="chat"><div class="bar"><div class="t"><button class="btn sm ghost" data-act="back" aria-label="Volver"><span>‹<span class="hide-s"> Volver</span></span></button>${art(S.area)}<div><h3 style="font-size:16px">${share?'Compartir<span class="hide-s"> experiencia</span>':'Aprender<span class="hide-s"> de otros</span>'}</h3><div class="xs mut">${esc(AREAS[S.area].n)}</div></div></div><div class="acts"><button class="btn sm" data-act="plan" id="bPlan" title="Plan de mejora"><span>Plan<span class="hide-s"> de mejora</span></span></button><button class="btn sm" data-act="export" id="bExp" title="Descargar la conversación (.json)" aria-label="Descargar"><span aria-hidden="true">⤓</span></button>${share?'<button class="btn sm pri" data-act="ficha" id="bFicha"><span>Ficha<span class="hide-s"> y guardar</span></span></button>':''}<button class="btn sm" data-act="restart" title="Reiniciar" aria-label="Reiniciar">↺</button></div></div><div class="prog ${share?'':'hidden'}" id="prog"></div><div class="crit ${share?'':'hidden'}" id="crit"></div><div class="msgs" id="msgs"><div id="mlist"></div></div><div><div class="sugg" id="sugg"></div><div class="composer"><form id="fm"><textarea id="in" rows="1" placeholder="Escribe tu mensaje… (Mayús+Intro para nueva línea)" aria-label="Mensaje"></textarea><button class="btn pri" id="snd" aria-label="Enviar">Enviar</button></form></div></div></div>`;
 const inp=$('#in');$('#fm').onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v||S.typing)return;inp.value='';send(v)};inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('#fm').requestSubmit()}};drawChat()}
 function drawChat(){if(S.view!=='chat'||!$('#mlist'))return;const share=S.mode==='share';
-$('#mlist').innerHTML=S.msgs.map(m=>`<div class="m ${m.bot?'':'u'}"><div class="av">${m.bot?logo():'Tú'}</div><div class="bx">${m.bot?md(m.text||'…'):'<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>'}<time>${m.ts}</time></div></div>`).join('')+(S.typing&&!S.streaming?`<div class="m"><div class="av">${logo()}</div><div class="bx typing" aria-label="EDUCAbot está escribiendo"><i></i><i></i><i></i></div></div>`:'');
+$('#mlist').innerHTML=S.msgs.map((m,i)=>`<div class="m ${m.bot?'':'u'}"><div class="av">${m.bot?logo():'Tú'}</div><div class="bx">${m.bot?md(m.text||'…'):'<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>'}<time>${m.ts}</time>${m.bot&&TTS&&VOZ.g!=='off'&&m.text?`<button class="say" data-say="${i}" aria-pressed="${SAYING===i}" aria-label="Escuchar este mensaje">${SPK}Escuchar</button>`:''}</div></div>`).join('')+(S.typing&&!S.streaming?`<div class="m"><div class="av">${logo()}</div><div class="bx typing" aria-label="EDUCAbot está escribiendo"><i></i><i></i><i></i></div></div>`:'');
 const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;
 const nUser=S.msgs.filter(m=>!m.bot).length;const sg=(SUGG[S.area]||{})[S.mode]||[];$('#sugg').innerHTML=nUser===0&&!S.sel&&!(share)?sg.map(s=>`<button data-sugg="${esc(s)}">${esc(s)}</button>`).join(''):'';
 $('#in').disabled=$('#snd').disabled=!!S.typing;$('#bPlan').disabled=nUser<2;$('#bExp').disabled=S.msgs.length<2;
 if(share){const i=S.phase==='done'?8:S.phase==='revision'?8:Math.max(0,PH.indexOf(S.phase));$('#prog').innerHTML=`<div class="tr"><i style="width:${i/8*100}%"></i></div><span><b>${Math.min(i,8)}/8</b> · ${PHL[S.phase]||''}</span><button class="btn sm show-s" data-act="crit" aria-controls="crit">Requisitos</button>`;$('#bFicha').disabled=!S.f.titulo||PH.indexOf(S.phase)>-1&&PH.indexOf(S.phase)<6;
 const txt=Object.values(S.f).join(' ').toLowerCase();const ai=S.crit;
 $('#crit').innerHTML=Object.entries(BPD).map(([k,b])=>{let st,h;if(ai&&ai[k]){st=ai[k].estado;h=ai[k].motivo}else{const n=KW[k].filter(w=>txt.includes(w)).length;st=n===0?'no':n<=2?'parcial':'si';h=st==='si'?'Hay indicios en tus respuestas':st==='parcial'?'Faltan algunos detalles':'Aún sin información'}return `<div class="cr ${st}"><b>${b.l}<span>${st==='si'?'✓':st==='parcial'?'◐':'○'}</span></b><span class="mut">${esc(h)}</span></div>`}).join('')+`<p class="xs mut" style="grid-column:1/-1;margin:0">${ai?'Valoración de la IA tras revisar tu práctica.':'Indicador orientativo por palabras clave; la IA lo revisará al final.'}</p>`}}
-function addMsg(text,isBot){const m={text,bot:isBot,ts:now()};S.msgs.push(m);drawChat();return m}
+function addMsg(text,isBot){const m={text,bot:isBot,ts:now()};S.msgs.push(m);drawChat();if(isBot&&VOZ.auto&&VOZ.g!=='off')say(text,S.msgs.length-1);return m}
 function bot(text,delay=900){S.typing=true;drawChat();return new Promise(r=>setTimeout(()=>{S.typing=false;addMsg(text,true);saveDraft();r()},delay))}
 async function send(text){if(hasPD(text)){addMsg(maskPD(text),false);return bot('He detectado lo que parecen datos de carácter personal (un correo, un DNI, un teléfono o el nombre de un centro). Por protección de datos los he ocultado y no se guardarán. ¿Puedes volver a escribir tu respuesta de forma anónima?')}
 addMsg(text,false);
@@ -386,10 +411,13 @@ function saveDraft(){if(S.view!=='chat'||S.msgs.length<2)return;DRAFT=JSON.parse
 function clearDraft(){DRAFT=null;LS.set('borrador',null)}
 
 /* ---------- navegación ---------- */
-function go(v){S.view=v;render();scrollTo(0,0)}
+function go(v){stopSay();S.view=v;render();scrollTo(0,0)}
+document.addEventListener('change',e=>{if(e.target.id==='vauto'){VOZ.auto=e.target.checked;LS.set('voz',VOZ)}});
 function render(){({home:vHome,gdpr:vGdpr,choice:vChoice,area:vArea,repo:vRepo,chat:vChat,tip:vTip})[S.view]()}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-act],[data-mode],[data-area],[data-exp],[data-sugg],[data-close],[data-start],[data-explore]');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-act],[data-mode],[data-area],[data-exp],[data-sugg],[data-close],[data-start],[data-explore],[data-say],[data-voz]');if(!t)return;
 if(t.dataset.close!==undefined)return dlg.close();
+if(t.dataset.say!==undefined){const m=S.msgs[+t.dataset.say];return m&&say(m.text,+t.dataset.say)}
+if(t.dataset.voz){VOZ.g=t.dataset.voz;LS.set('voz',VOZ);stopSay();render();if(VOZ.g!=='off')say(VOZ.g==='m'?'Hola, soy EDUCAbot. Así sonará mi voz.':'Hola, soy EDUCAbot. Así sonará mi voz.','prueba');return}
 if(t.dataset.go)return go(t.dataset.go);
 if(t.dataset.mode){S.mode=t.dataset.mode;S.area=null;return go('area')}
 if(t.dataset.start){S.mode=t.dataset.start;S.area=null;return need('area')}
@@ -409,7 +437,7 @@ $('#imp').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!
 async function loadExps(){try{const L=await api('/api/experiences');EXPS=L.map(fromApi).filter(e=>e.titulo&&AREAS[e.area])}catch{toast('No se pudo cargar el repositorio de experiencias.')}
 if(S.view==='home')vHome();else if(S.view==='repo')S.redrawRepo?.();else if(S.view==='area')vArea()}
 async function loadRates(){try{const R=await api('/api/ratings/summary');AVG=Object.fromEntries(Object.entries(R).map(([k,v])=>[k,{a:v.average,n:v.count,c:v.comments||[],t:v.tried||0}]))}catch{}if(S.view==='repo')S.redrawRepo?.()}
-MINE=LS.get('mine')||{};DRAFT=LS.get('borrador');DID=LS.get('did')||'';if(!DID){DID=(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));LS.set('did',DID)}
+MINE=LS.get('mine')||{};VOZ={...VOZ,...(LS.get('voz')||{})};DRAFT=LS.get('borrador');DID=LS.get('did')||'';if(!DID){DID=(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));LS.set('did',DID)}
 render();
 api('/api/ai/status').then(r=>{AI=!!r.enabled&&!r.paused;if(S.view==='home')vHome()}).catch(()=>{});
 loadExps();loadRates();
