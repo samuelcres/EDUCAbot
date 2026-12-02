@@ -46,7 +46,7 @@ const BPD = `- Innovadora: desarrolla soluciones nuevas o creativas a partir de 
 - Sostenible: puede mantenerse en el tiempo y producir efectos duraderos; se incorpora al funcionamiento normal del centro.
 - Replicable: sirve como modelo para otros lugares; es útil, transferible y está bien documentada.`;
 
-const SYSTEM = `Eres EDUCAbot, un compañero docente experto en Educación Primaria en Andalucía que ofrece retroalimentación horizontal: de igual a igual, cálida, concreta y breve. Escribes en español de España, tuteas, sin emojis ni encabezados con #. Nunca inventas datos, resultados, cifras, autores ni normativa concreta. No pides ni repites datos personales; si aparecen nombres de alumnado, docentes o centros, recuerdas amablemente anonimizarlos.`;
+const SYSTEM_TPL = `Eres EDUCAbot, un compañero docente experto en {ETAPA} en Andalucía que ofrece retroalimentación horizontal: de igual a igual, cálida, concreta y breve. Escribes en español de España, tuteas, sin emojis ni encabezados con #. Nunca inventas datos, resultados, cifras, autores ni normativa concreta. No pides ni repites datos personales; si aparecen nombres de alumnado, docentes o centros, recuerdas amablemente anonimizarlos.`;
 
 /* ---------- utilidades de entrada ---------- */
 const str = (v: unknown, max = 3000) => redactPersonalData(typeof v === "string" ? v : "").slice(0, max);
@@ -82,6 +82,7 @@ function allowed(req: Request): boolean {
 }
 
 /* ---------- llamada a Claude ---------- */
+let SYSTEM = SYSTEM_TPL.replace("{ETAPA}", "Educación Primaria");
 async function claude(prompt: string, opts: { quick?: boolean; maxTokens?: number } = {}): Promise<string> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -121,6 +122,8 @@ function parseJson(text: string): any {
 /* ---------- tareas ---------- */
 async function runTask(task: string, b: any): Promise<unknown> {
   const A = AREAS[area(b.area)];
+  const ETAPA = b.etapa === "secundaria" ? "Educación Secundaria" : "Educación Primaria";
+  SYSTEM = SYSTEM_TPL.replace("{ETAPA}", ETAPA);
   switch (task) {
     case "turn": {
       const phase = typeof b.phase === "string" && PHASES[b.phase] ? b.phase : "necesidad";
@@ -167,7 +170,7 @@ Devuelve solo JSON con las claves: titulo, necesidad, objetivos, desarrollo, rec
     }
     case "consejo": {
       const out = await claude(
-        `Un/a docente de primaria comparte una recomendación breve del día a día, como lo contaría en la sala de profesores. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como una recomendación a un compañero) y anonimizando cualquier nombre de persona o centro.
+        `Un/a docente de ${ETAPA} comparte una recomendación breve del día a día, como lo contaría en la sala de profesores. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como una recomendación a un compañero) y anonimizando cualquier nombre de persona o centro.
 
 Área elegida por el docente: ${A}
 Recomendación: """${str(b.text, 2000)}"""
@@ -179,7 +182,7 @@ Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué 
     }
     case "plan": {
       const text = await claude(
-        `A partir de esta conversación con un/a docente de primaria (${A}, modo ${b.mode === "share" ? "compartir su práctica" : "aprender de otros"}), elabora un plan de mejora personal breve. Usa exactamente estas secciones en negrita (**así**), cada una con 2-4 viñetas «- » concretas y realistas: **Fortalezas**, **Aspectos a mejorar**, **Próximos pasos (este trimestre)**, **Cómo saber si funciona** (indicadores observables). Basa todo en lo que dijo el docente; no inventes datos.
+        `A partir de esta conversación con un/a docente de ${ETAPA} (${A}, modo ${b.mode === "share" ? "compartir su práctica" : "aprender de otros"}), elabora un plan de mejora personal breve. Usa exactamente estas secciones en negrita (**así**), cada una con 2-4 viñetas «- » concretas y realistas: **Fortalezas**, **Aspectos a mejorar**, **Próximos pasos (este trimestre)**, **Cómo saber si funciona** (indicadores observables). Basa todo en lo que dijo el docente; no inventes datos.
 
 Conversación:
 ${transcript(b.messages, 40)}`,

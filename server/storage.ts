@@ -17,8 +17,12 @@ export interface IStorage {
   getExperiences(includeAll?: boolean): Promise<Experience[]>;
   getExperiencesByArea(area: string, grade?: string, subject?: string): Promise<Experience[]>;
   getExperience(id: string, includeAll?: boolean): Promise<Experience | undefined>;
-  createExperience(experience: InsertExperience): Promise<Experience>;
+  createExperience(experience: InsertExperience, editHash?: string): Promise<Experience>;
   setExperienceStatus(id: string, status: string): Promise<Experience | undefined>;
+  /** Aportaciones cuya clave de edición (hash) coincide: «Mis aportaciones» */
+  findByEditHashes(hashes: string[]): Promise<(Experience & { editHash: string })[]>;
+  /** Actualiza campos si el hash de la clave coincide; devuelve undefined si no */
+  updateOwn(id: string, editHash: string, patch: Partial<InsertExperience> & { status?: string }): Promise<Experience | undefined>;
   
   // Rating CRUD methods
   /** Si llega userId (identificador anónimo de dispositivo), sustituye su valoración anterior */
@@ -50,6 +54,7 @@ function buildExperience(e: InsertExperience, id: string, createdAt: Date): Expe
     tags: e.tags ?? null,
     parentId: e.parentId ?? null,
     status: e.status ?? "publicada",
+    stage: e.stage ?? "primaria",
     createdAt,
   };
 }
@@ -71,6 +76,7 @@ function summarize(ratings: Rating[]): Record<string, RatingSummary> {
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private experiences: Map<string, Experience>;
+  private editHashes = new Map<string, string>();
   private ratings: Map<string, Rating>;
 
   constructor() {
@@ -147,10 +153,24 @@ export class MemStorage implements IStorage {
     return e;
   }
 
-  async createExperience(insertExperience: InsertExperience): Promise<Experience> {
+  async findByEditHashes(hashes: string[]) {
+    const out: (Experience & { editHash: string })[] = [];
+    for (const [id, h] of Array.from(this.editHashes)) if (hashes.includes(h)) { const e = this.experiences.get(id); if (e) out.push({ ...e, editHash: h }); }
+    return out;
+  }
+
+  async updateOwn(id: string, editHash: string, patch: Partial<InsertExperience> & { status?: string }) {
+    const e = this.experiences.get(id);
+    if (!e || this.editHashes.get(id) !== editHash) return undefined;
+    Object.assign(e, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
+    return e;
+  }
+
+  async createExperience(insertExperience: InsertExperience, editHash?: string): Promise<Experience> {
     const id = randomUUID();
     const experience = buildExperience(insertExperience, id, new Date());
     this.experiences.set(id, experience);
+    if (editHash) this.editHashes.set(id, editHash);
     return experience;
   }
 
@@ -264,6 +284,8 @@ export class DbStorage implements IStorage {
       ALTER TABLE experiences ADD COLUMN IF NOT EXISTS parent_id varchar;
       ALTER TABLE experiences ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'publicada';
       ALTER TABLE ratings ADD COLUMN IF NOT EXISTS tried boolean NOT NULL DEFAULT false;
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS stage text NOT NULL DEFAULT 'primaria';
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS edit_hash varchar;
       CREATE UNIQUE INDEX IF NOT EXISTS ratings_user_experience_uq
         ON ratings (experience_id, user_id) WHERE user_id IS NOT NULL;
     `);
@@ -286,7 +308,7 @@ export class DbStorage implements IStorage {
       authorId: r.author_id, description: r.description, objectives: r.objectives,
       methodology: r.methodology, results: r.results,
       kind: r.kind ?? "experiencia", fields: r.fields ?? null, criteria: r.criteria ?? null,
-      tags: r.tags ?? null, parentId: r.parent_id ?? null, status: r.status ?? "publicada",
+      tags: r.tags ?? null, parentId: r.parent_id ?? null, status: r.status ?? "publicada", stage: r.stage ?? "primaria",
       createdAt: r.created_at,
     };
   }
@@ -295,15 +317,15 @@ export class DbStorage implements IStorage {
     return { id: r.id, experienceId: r.experience_id, userId: r.user_id, rating: r.rating, comment: r.comment, tried: !!r.tried, createdAt: r.created_at };
   }
 
-  private async insertExperience(e: InsertExperience, createdAt = new Date()): Promise<Experience> {
+  private async insertExperience(e: InsertExperience, createdAt = new Date(), editHash?: string): Promise<Experience> {
     const { rows } = await this.pool.query(
       `INSERT INTO experiences (title, content, area, grade, subject, author_id, description, objectives, methodology, results, created_at,
-         kind, fields, criteria, tags, parent_id, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+         kind, fields, criteria, tags, parent_id, status, stage, edit_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING *`,
       [e.title, e.content, e.area, e.grade ?? null, e.subject ?? null, e.authorId ?? null, e.description ?? null,
        e.objectives ?? null, e.methodology ?? null, e.results ?? null, createdAt,
        e.kind ?? "experiencia", e.fields ? JSON.stringify(e.fields) : null, e.criteria ? JSON.stringify(e.criteria) : null,
-       e.tags ?? null, e.parentId ?? null, e.status ?? "publicada"],
+       e.tags ?? null, e.parentId ?? null, e.status ?? "publicada", e.stage ?? "primaria", editHash ?? null],
     );
     return this.toExperience(rows[0]);
   }
@@ -351,9 +373,30 @@ export class DbStorage implements IStorage {
     const { rows } = await this.pool.query("UPDATE experiences SET status=$2 WHERE id=$1 RETURNING *", [id, status]);
     return rows[0] ? this.toExperience(rows[0]) : undefined;
   }
-  async createExperience(e: InsertExperience) {
+  async createExperience(e: InsertExperience, editHash?: string) {
     await this.ready;
-    return this.insertExperience(e);
+    return this.insertExperience(e, new Date(), editHash);
+  }
+  async findByEditHashes(hashes: string[]) {
+    await this.ready;
+    if (!hashes.length) return [];
+    const { rows } = await this.pool.query("SELECT * FROM experiences WHERE edit_hash = ANY($1::varchar[]) ORDER BY created_at DESC", [hashes]);
+    return rows.map((r) => ({ ...this.toExperience(r), editHash: r.edit_hash as string }));
+  }
+  async updateOwn(id: string, editHash: string, patch: Partial<InsertExperience> & { status?: string }) {
+    await this.ready;
+    const cols: Record<string, string> = { title: "title", content: "content", area: "area", grade: "grade", subject: "subject", description: "description",
+      objectives: "objectives", methodology: "methodology", results: "results", fields: "fields", tags: "tags", stage: "stage", status: "status" };
+    const sets: string[] = []; const vals: unknown[] = [id, editHash];
+    for (const [k, c] of Object.entries(cols)) {
+      const v = (patch as Record<string, unknown>)[k];
+      if (v === undefined) continue;
+      vals.push(k === "fields" && v ? JSON.stringify(v) : v);
+      sets.push(`${c}=$${vals.length}`);
+    }
+    if (!sets.length) return this.getExperience(id, true);
+    const { rows } = await this.pool.query(`UPDATE experiences SET ${sets.join(", ")} WHERE id=$1 AND edit_hash=$2 RETURNING *`, vals);
+    return rows[0] ? this.toExperience(rows[0]) : undefined;
   }
   async createRating(r: InsertRating): Promise<Rating> {
     await this.ready;
