@@ -163,7 +163,7 @@ dialog::backdrop{background:rgb(10 20 25/.55)}
 /* portada en una sola pantalla */
 .top.wide>div,.home{max-width:1840px}.top.wide>div{padding-left:max(3.5vw,16px);padding-right:max(3.5vw,16px)}
 .home{margin:0 auto;padding:clamp(16px,2.4vw,36px) max(3.5vw,16px);display:grid;grid-template-columns:minmax(340px,1fr) minmax(0,1.45fr);gap:clamp(24px,3.5vw,56px);align-items:center;min-height:calc(100dvh - 63px)}
-.home h1{font-size:clamp(28px,2.6vw,42px)}.h1b{display:block;margin-top:.25em}
+.home h1{font-size:clamp(32px,3.2vw,52px)}.h1b{display:block;margin-top:.25em}
 .home .lead{font-size:clamp(16px,1.2vw,19px);margin:14px 0 20px}
 .home .credit{margin-top:clamp(16px,4vh,48px)}
 .panel h2{font-size:clamp(18px,1.6vw,22px);margin:0 0 12px}
@@ -261,7 +261,7 @@ const shell=(inner,home)=>`<header class="top${home?' wide':''}"><div><button cl
 
 /* ---------- pantallas ---------- */
 function vHome(){const n=EXPS.length,c=k=>EXPS.filter(e=>e.kind===k).length;
-app.innerHTML=shell(`<section class="home"><div class="intro"><h1>La experiencia docente se construye durante toda una vida. <span class="h1b">Compartirla permite que trascienda.</span></h1><p class="lead">Un espacio de retroalimentación entre maestros y maestras de primaria: comparte tu práctica y conviértela, con ayuda de la IA, en una Buena Práctica Docente, o aprende de lo que ya funciona en otras aulas.</p><div class="row"><button class="btn pri" data-act="start">Empezar</button><button class="btn" data-act="guide">Cómo funciona</button>${DRAFT?'<button class="btn" data-act="resume">Continuar mi práctica</button>':''}</div>
+app.innerHTML=shell(`<section class="home"><div class="intro"><h1>Cada docente enseña con la experiencia de todos</h1><p class="lead">Un espacio de retroalimentación entre maestros y maestras de primaria: comparte tu práctica y conviértela, con ayuda de la IA, en una Buena Práctica Docente, o aprende de lo que ya funciona en otras aulas.</p><div class="row"><button class="btn pri" data-act="start">Empezar</button><button class="btn" data-act="guide">Cómo funciona</button>${DRAFT?'<button class="btn" data-act="resume">Continuar mi práctica</button>':''}</div>
 <p class="facts">${n?`En el repositorio: <b>${c('buena_practica')}</b> buenas prácticas, <b>${c('experiencia')}</b> experiencias y <b>${c('consejo')}</b> recomendaciones.`:'Cargando el repositorio…'}</p><p class="facts" style="margin-top:4px"><button class="lnk" data-act="import">Cargar una práctica guardada (.json)</button></p>${AI?'':'<p class="xs mut" style="margin-top:8px">La retroalimentación con IA no está activa ahora mismo; EDUCAbot funciona con el guion básico.</p>'}
 <p class="xs mut credit">Entidad colaboradora: Cátedra Eduemer.</p></div>
 <div class="panel"><h2>¿Qué quieres hacer?</h2><div class="modes">${Object.entries(MODES).map(([k,m])=>`<button class="mode" style="--c:${ILC[k]}" data-start="${k}">${art(k)}<h3>${m.t}</h3><p>${m.s}</p></button>`).join('')}</div>
