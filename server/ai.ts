@@ -167,10 +167,10 @@ Devuelve solo JSON con las claves: titulo, necesidad, objetivos, desarrollo, rec
     }
     case "consejo": {
       const out = await claude(
-        `Un/a docente de primaria comparte un consejo breve del día a día, como lo contaría en la sala de profesores. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como un consejo a un compañero) y anonimizando cualquier nombre de persona o centro.
+        `Un/a docente de primaria comparte una recomendación breve del día a día, como lo contaría en la sala de profesores. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como una recomendación a un compañero) y anonimizando cualquier nombre de persona o centro.
 
 Área elegida por el docente: ${A}
-Consejo: """${str(b.text, 2000)}"""
+Recomendación: """${str(b.text, 2000)}"""
 
 Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué hacer, en 1-2 frases", "paraque": "para qué sirve o qué se consigue, según lo que dijo; vacío si no lo dice", "cuando": "en qué momento o situación aplicarlo; vacío si no lo dice", "etiquetas": ["2 a 4 etiquetas cortas en minúscula"], "area": "la más adecuada de diversidad|metodologia|convivencia|evaluacion", "crecer": "una frase que le diga qué requisito de Buena Práctica (innovadora, efectiva, sostenible o replicable) podría trabajar primero si quisiera convertirlo en práctica, y una pregunta concreta para empezar"}`,
         { quick: true, maxTokens: 600 },
@@ -191,7 +191,7 @@ ${transcript(b.messages, 40)}`,
       let ctx = "";
       if (b.mode === "learn") {
         const exps = await storage.getExperiencesByArea(area(b.area));
-        const KIND: Record<string, string> = { consejo: "Consejo de aula", experiencia: "Experiencia", buena_practica: "Buena Práctica Docente" };
+        const KIND: Record<string, string> = { consejo: "Recomendación", experiencia: "Experiencia", buena_practica: "Buena Práctica Docente" };
         ctx = exps
           .slice(0, 30)
           .map((e) => `- [${KIND[e.kind] || "Experiencia"}] ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`)
@@ -205,7 +205,7 @@ ${transcript(b.messages, 40)}`,
 Repositorio de experiencias de compañeros/as de esta área:
 ${ctx || "(vacío)"}${sel}
 
-Instrucciones: responde al último mensaje del docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Un «Consejo de aula» es saber práctico de un compañero sin evidencias recogidas («un compañero aconseja…»); una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes un consejo como algo comprobado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
+Instrucciones: responde al último mensaje del docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Una «Recomendación» es saber práctico de un compañero sin evidencias recogidas («un compañero recomienda…»); una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes una recomendación como algo comprobado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
 
 Conversación:
 ${transcript(b.messages)}`
