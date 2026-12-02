@@ -190,6 +190,31 @@ Devuelve solo JSON: {"titulo": "título breve", "situacion": "la situación en 3
       );
       return parseJson(out);
     }
+    case "caso_propio": {
+      const out = await claude(
+        `Un/a docente de ${ETAPA} quiere plantear a otros compañeros/as una situación real de su aula o centro para recibir propuestas de gestión. Ordena y redacta mejor su exposición, en tercera persona, clara y breve, SIN añadir hechos que no haya contado. Anonimiza por completo: sustituye nombres de alumnado, familias o docentes por iniciales, y elimina el nombre del centro, la localidad o cualquier dato que permita identificar a alguien.
+
+Su exposición: """${str(b.text, 3000)}"""
+
+Ámbitos posibles: diversidad (Atención a la Diversidad), metodologia (Metodología), convivencia (Convivencia), evaluacion (Evaluación).
+
+Devuelve solo JSON: {"titulo": "título breve y neutro", "situacion": "contexto y qué ocurre, 3-6 frases", "intentado": "lo que ya ha probado, si lo dice; si no, cadena vacía", "pregunta": "la pregunta concreta que plantea a sus compañeros", "ambitos": ["uno o varios de los ámbitos posibles, del más al menos relacionado"], "aviso": "si has tenido que quitar o cambiar algún dato personal, dilo en una frase; si no, cadena vacía"}`,
+        { maxTokens: 900 },
+      );
+      const r = parseJson(out);
+      r.ambitos = (Array.isArray(r.ambitos) ? r.ambitos : []).filter((x: unknown) => typeof x === "string" && AREAS[x]).slice(0, 4);
+      return r;
+    }
+    case "caso_ayuda": {
+      const text = await claude(
+        `Un/a docente de ${ETAPA} plantea esta situación a sus compañeros/as (${A}):
+${str(b.caso, 2500)}
+
+Ofrece, como un compañero con experiencia, una propuesta de gestión en un máximo de 170 palabras: primeros pasos, con quién coordinarse en el centro y cómo comprobar si mejora. Usa viñetas con «- ». No inventes normativa ni datos, y si la situación pudiera requerir activar un protocolo del centro, indícalo con prudencia.`,
+        { maxTokens: 700 },
+      );
+      return { text };
+    }
     case "caso_retro": {
       const text = await claude(
         `Un/a docente de ${ETAPA} responde a este caso práctico de ${A}.
