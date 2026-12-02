@@ -124,6 +124,9 @@ export async function runTask(task: string, b: any): Promise<unknown> {
   const A = AREAS[area(b.area)];
   const ETAPA = b.etapa === "secundaria" ? "Educación Secundaria" : "Educación Primaria";
   SYSTEM = SYSTEM_TPL.replace("{ETAPA}", ETAPA);
+  const curso = str(b.curso, 40), materia = str(b.materia, 80);
+  if (curso || materia) SYSTEM += `\nContexto del docente: ${[curso, materia].filter(Boolean).join(", ")}.`;
+  if (/PDC/.test(curso + materia)) SYSTEM += " Trabaja en el Programa de Diversificación Curricular (PDC), medida de atención a la diversidad en 3.º y 4.º de ESO organizada en el ámbito lingüístico y social y el ámbito científico-tecnológico, con grupos reducidos y una tutoría específica; ten en cuenta ese contexto.";
   switch (task) {
     case "turn": {
       const phase = typeof b.phase === "string" && PHASES[b.phase] ? b.phase : "necesidad";
