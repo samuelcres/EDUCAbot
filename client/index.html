@@ -95,6 +95,7 @@ section.home>.panel{flex:none}section.home .hband{display:flex;flex-direction:co
 #wm.on{display:block}#wm.lit{opacity:.55;z-index:2}
 #wm .wl{stroke:var(--mut)}#wm .wn{fill:var(--card)}
 #app{position:relative;z-index:1}
+@media(min-width:961px){#wm{z-index:2}}
 @media(max-width:960px){#wm{width:96px;height:66px;left:auto;right:10px;bottom:12px;opacity:.16}}
 @media(prefers-reduced-motion:reduce){#wm,#wm.on{display:none}}
 .k-caso{background:light-dark(#fef3c7,#3a2a0c);color:light-dark(#92400e,#fcd34d)}
@@ -845,7 +846,7 @@ function wmInit(){if($('#wm'))return;const NS='http://www.w3.org/2000/svg',svg=d
  const L=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[7,1],[7,3],[7,5],[7,6],[0,7],[2,7],[4,7]];
  svg.innerHTML=L.map(([a,b])=>`<line class="wl" x1="${WM.n[a][0]}" y1="${WM.n[a][1]}" x2="${WM.n[b][0]}" y2="${WM.n[b][1]}" stroke-width="1.4"/>`).join('')+WM.n.map(([x,y],i)=>`<circle class="wn" data-i="${i}" cx="${x}" cy="${y}" r="7" stroke="${NCOL[i%4]}" stroke-width="2.4"/>`).join('');
  document.body.appendChild(svg)}
-function wmShow(){wmInit();$('#wm').classList.toggle('on',S.view!=='home'&&S.view!=='admin')}
+function wmShow(){wmInit();const w=$('#wm');w.classList.toggle('on',S.view!=='home'&&S.view!=='admin');requestAnimationFrame(()=>wmPlace(w))}
 function wmPlace(svg){const c=document.querySelector('.composer');svg.style.bottom=c?Math.max(12,innerHeight-c.getBoundingClientRect().top+10)+'px':''}
 function wmPing(color){const svg=$('#wm');if(!svg||!svg.classList.contains('on')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;wmPlace(svg);
  const i=Math.floor(Math.random()*WM.n.length),[x,y]=WM.n[i],c=color||NCOL[i%4],NS='http://www.w3.org/2000/svg',dot=document.createElementNS(NS,'circle');dot.setAttribute('r',4);dot.setAttribute('fill',c);svg.appendChild(dot);
