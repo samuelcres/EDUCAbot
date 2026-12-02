@@ -63,6 +63,7 @@ const app = express();
  * por los docentes sea capturada de manera estructurada y consistente,
  * facilitando posteriores análisis cualitativos y cuantitativos.
  */
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 

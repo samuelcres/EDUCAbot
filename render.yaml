@@ -1,0 +1,19 @@
+# Despliegue de EDUCAbot en Render (https://render.com) mediante "Blueprint".
+# La base de datos es externa (Neon): pega su cadena de conexión en DATABASE_URL.
+services:
+  - type: web
+    name: educabot
+    runtime: node
+    plan: free            # cambia a "starter" para que no se apague tras 15 min sin uso
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/ai/status
+    autoDeploy: true      # cada cambio en la rama principal se publica solo
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        sync: false       # se pide al crear el servicio
+      - key: ANTHROPIC_API_KEY
+        sync: false       # se pide al crear el servicio

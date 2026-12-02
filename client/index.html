@@ -1,18 +1,296 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>EDUCAbot - Chatbot para Formación Docente</title>
-    <meta name="description" content="Plataforma de chatbot conversacional para la retroalimentación y formación docente entre maestros de primaria en áreas de Atención a la Diversidad, Metodología, Convivencia y Evaluación.">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&family=Source+Sans+Pro:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-    <!-- This is a replit script which adds a banner on the top of the page when opened in development mode outside the replit environment -->
-    <script type="text/javascript" src="https://replit.com/public/js/replit-dev-banner.js"></script>
-  </body>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDUCAbot - Chatbot para Formación Docente</title>
+<meta name="description" content="Plataforma de retroalimentación horizontal entre docentes de Educación Primaria: Atención a la Diversidad, Metodología, Convivencia y Evaluación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálida y profesional, de claustro; un compañero que escucha y devuelve preguntas útiles.
+   IDEA: el ciclo de retroalimentación entre iguales: cuatro áreas que giran alrededor de dos voces.
+   PICTURE: anillo de cuatro arcos (las áreas) con dos bocadillos en el centro; reaparece como logotipo.
+   COLOUR and TYPE: tiza sobre pizarra verde-azulada (#1f4e5f) con los cuatro colores de área; Lexend, tipografía pensada para leer.
+   LAYOUT: portada con anillo grande; después, pantallas de una columna tranquila y un chat a pantalla completa. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1b20);--soft:light-dark(#f2f6f7,#16262d);--card:light-dark(#ffffff,#18292f);
+--ink:light-dark(#12242b,#e7eef0);--mut:light-dark(#4f6670,#9db1b8);--line:light-dark(#d9e3e6,#2a3e45);
+--pz:light-dark(#1f4e5f,#5fb3c9);--pzi:light-dark(#ffffff,#0f1b20);--pzs:light-dark(#e3eff2,#1d3640);
+--div:#7c3aed;--met:#059669;--con:#e11d48;--eva:#d97706;--ok:light-dark(#15803d,#4ade80);--mid:light-dark(#b45309,#fbbf24);--no:light-dark(#64748b,#94a3b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,6vw,52px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3.4vw,32px);font-weight:600}
+h3{font-size:18px;font-weight:600}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--pz)}
+.btn.pri{background:var(--pz);color:var(--pzi);border-color:var(--pz)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--pz);outline-offset:2px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{resize:vertical}
+label.f{display:block;font-size:14px;font-weight:500;margin:14px 0 6px}
+.mut{color:var(--mut)}.small{font-size:14px}.xs{font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,56px) max(5vw,16px)}
+.col{max-width:720px;margin:0 auto;padding:clamp(20px,4vw,48px) 16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:500;background:var(--soft);color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+/* portada */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.ring{width:100%;max-width:520px;aspect-ratio:1;margin:0 auto;display:block}
+.ring .arc{transition:transform .6s}
+.lead{font-size:19px;color:var(--mut);max-width:34em;margin:16px 0 24px}
+.stat{display:flex;align-items:baseline;gap:10px;margin:0 0 24px}
+.stat b{font-size:40px;color:var(--pz);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:clamp(28px,4vw,48px)}
+.area{border-radius:16px;padding:16px;background:var(--soft);border-top:6px solid var(--c)}
+.area h3{font-size:16px}.area p{font-size:14px;color:var(--mut);margin-top:4px}
+.bpd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.bpd div{padding:14px 16px;border:1px solid var(--line);border-radius:14px}
+.bpd b{display:block;margin-bottom:4px}
+footer.site{border-top:1px solid var(--line);padding:18px;text-align:center;font-size:14px;color:var(--mut)}
+/* tarjetas y listas */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.choice{display:grid;gap:12px;margin-top:20px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;padding:18px;border-radius:16px;border:2px solid var(--line);background:var(--card);width:100%}
+.opt:hover,.opt[aria-pressed=true]{border-color:var(--pz);background:var(--pzs)}
+.opt .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--pzs);color:var(--pz);flex:none}
+.opt.ar .ic{background:var(--c);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.exp{display:block;width:100%;text-align:left;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:var(--card);margin-bottom:10px}
+.exp:hover{border-color:var(--pz)}
+.exp h3{margin-bottom:6px}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stars{color:var(--eva);letter-spacing:2px;white-space:nowrap}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:16px 0}
+.warn{background:light-dark(#fff7e6,#3a2a0c);border:1px solid light-dark(#f5cf87,#7a5a1a);border-radius:14px;padding:14px 16px;font-size:15px}
+.info{background:var(--soft);border-radius:14px;padding:16px;font-size:14px}
+.info dt{font-weight:600;display:inline}.info dd{display:inline;margin:0}.info div{margin:4px 0}
+/* chat */
+.chat{height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card);flex-wrap:wrap}
+.bar .t{display:flex;gap:10px;align-items:center}
+.prog{padding:8px 16px;background:var(--pzs);display:flex;gap:12px;align-items:center;font-size:13px}
+.prog .tr{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog .tr i{display:block;height:100%;background:var(--pz);transition:width .5s}
+.crit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.cr{border-radius:10px;padding:8px 10px;border:1px solid var(--line);font-size:13px;line-height:1.35}
+.cr b{display:flex;justify-content:space-between;gap:6px;font-size:13px}
+.cr.si{border-color:var(--ok)}.cr.si b{color:var(--ok)}
+.cr.parcial{border-color:var(--mid)}.cr.parcial b{color:var(--mid)}
+.cr.no b{color:var(--no)}
+.msgs{overflow-y:auto;padding:20px 16px}
+.msgs>div{max-width:820px;margin:0 auto}
+.m{display:flex;gap:10px;margin-bottom:14px}
+.m.u{flex-direction:row-reverse}
+.m .av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--pz);color:var(--pzi);font-size:13px;font-weight:600}
+.m.u .av{background:var(--soft);color:var(--mut)}
+.m .bx{max-width:min(80%,640px);padding:12px 14px;border-radius:16px;background:var(--soft);font-size:15px}
+.m.u .bx{background:var(--pz);color:var(--pzi)}
+.m .bx p+p,.m .bx ul{margin-top:8px}.m .bx ul{padding-left:20px;margin-bottom:0}
+.m time{display:block;font-size:12px;opacity:.7;margin-top:4px}
+.typing i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mut);margin-right:4px;animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-4px);opacity:.5}}
+.sugg{padding:8px 16px 0;display:flex;flex-wrap:wrap;gap:8px}
+.sugg button{font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--pz);background:var(--pzs);color:var(--pz);min-height:34px}
+.composer{border-top:1px solid var(--line);background:var(--card);padding:10px 16px}
+.composer form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:820px;margin:0 auto}
+.composer textarea{min-height:48px;max-height:180px}
+/* diálogo */
+dialog{border:0;border-radius:20px;padding:0;max-width:min(680px,94vw);width:100%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(10 20 25/.55)}
+.dh{display:flex;justify-content:space-between;align-items:start;gap:12px;padding:20px 22px 8px}
+.db{padding:8px 22px 22px;max-height:70vh;overflow-y:auto}
+.df{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:14px 22px;border-top:1px solid var(--line)}
+.fld{margin-top:14px}.fld h4{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;z-index:99;max-width:92vw;box-shadow:0 8px 30px rgb(0 0 0/.25)}
+.hidden{display:none!important}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.ring{max-width:360px}.areas,.bpd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.crit{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.bar .hide-s{display:none}.lead{font-size:17px}.tools{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<input type="file" id="imp" accept="application/json,.json" class="hidden">
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>{const L=esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n{2,}/);return L.map(b=>{const ls=b.split('\n');if(ls.every(l=>/^\s*[-•]\s/.test(l)))return '<ul>'+ls.map(l=>'<li>'+l.replace(/^\s*[-•]\s/,'')+'</li>').join('')+'</ul>';return '<p>'+ls.join('<br>')+'</p>'}).join('')};
+const now=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const AREAS={diversidad:{n:'Atención a la Diversidad',s:'Diversidad',c:'var(--div)',d:'Estrategias inclusivas, adaptaciones curriculares'},metodologia:{n:'Metodología',s:'Metodología',c:'var(--met)',d:'Técnicas de enseñanza, metodologías activas'},convivencia:{n:'Convivencia',s:'Convivencia',c:'var(--con)',d:'Clima escolar, resolución de conflictos'},evaluacion:{n:'Evaluación',s:'Evaluación',c:'var(--eva)',d:'Instrumentos evaluativos, retroalimentación'}};
+const CICLOS=['1º ciclo','2º ciclo','3º ciclo','Todos los ciclos'];
+const MATERIAS=['Lengua Castellana y Literatura','Matemáticas','Ciencias de la Naturaleza','Ciencias Sociales','Lengua Extranjera (Inglés)','Educación Artística','Educación Física','Educación en Valores Cívicos y Éticos'];
+const BPD={innovadora:{l:'Innovadora',d:'Desarrolla soluciones nuevas o creativas a partir de principios de intervención, objetivos y procedimientos apropiados con la investigación educativa y coherentes con la norma.'},efectiva:{l:'Efectiva',d:'Demuestra un impacto positivo y tangible sobre la mejora; los resultados avalan su efectividad con indicadores válidos y fiables.'},sostenible:{l:'Sostenible',d:'Puede mantenerse en el tiempo y producir efectos duraderos; se incorpora al funcionamiento normal del centro.'},replicable:{l:'Replicable',d:'Sirve como modelo para otros lugares; es útil, transferible y está bien documentada.'}};
+const PH=['titulo','necesidad','objetivos','desarrollo','recursos','lineaBase','resultados','sostenibilidad'];
+const PHL={titulo:'Título',necesidad:'Necesidad detectada',objetivos:'Objetivos',desarrollo:'Desarrollo',recursos:'Recursos',lineaBase:'Situación inicial',resultados:'Resultados',sostenibilidad:'Sostenibilidad',revision:'Revisando requisitos',done:'Completada'};
+const Q={titulo:'¿Cómo llamarías a esta práctica? ¿Cuál sería su título?',necesidad:'Para entender el origen de tu práctica: ¿qué necesidad detectaste en tu alumnado o en tu centro? ¿Cuál era el problema concreto que querías resolver?',objetivos:'¿Qué objetivos concretos y realistas te planteaste? ¿Qué querías lograr exactamente?',desarrollo:'Describe qué se hace en el aula: ¿cuál es la secuencia de actuaciones? Cuéntamela paso a paso.',recursos:'¿Qué recursos materiales y humanos necesitas? ¿Son los habituales del centro o requieres algo extraordinario?',lineaBase:'Antes de hablar de resultados, conviene conocer el punto de partida. ¿Cuál era la situación de tu alumnado antes de aplicar la práctica? ¿Cómo la observaste o mediste?',resultados:'¿Qué resultados has obtenido? Pueden ser calificaciones, pero también motivación, participación, convivencia o cualquier cambio observable. ¿Puedes compararlos con la situación inicial?',sostenibilidad:'Por último: ¿cómo garantizas que la práctica continúe el próximo curso? ¿Depende solo de ti o está compartida con el equipo docente? ¿Está recogida en algún documento del centro (programaciones, plan de centro, ETCP)?'};
+const FIRST={innovadora:'¿Qué se hacía antes ante esta misma necesidad y qué cambia exactamente con tu propuesta? ¿En qué principios pedagógicos, evidencias o investigación te apoyas para justificar que funciona mejor?',efectiva:'¿Con qué indicadores concretos puedes demostrar la mejora respecto a la situación de partida? Por ejemplo: «antes había X conflictos semanales y ahora Y», o «la participación pasó de baja a que el 80 % interviene».',sostenible:'Si el próximo curso no pudieras seguir tú, ¿la práctica continuaría? ¿Está recogida en algún documento del centro o depende solo de tu voluntad?',replicable:'¿Podría otro/a docente de otro centro implementarla sin hablar contigo? ¿Qué es el núcleo esencial que no puede cambiar y qué habría que adaptar a cada contexto?'};
+const CFIELD={innovadora:'desarrollo',efectiva:'resultados',sostenible:'sostenibilidad',replicable:'desarrollo'};
+const KW={innovadora:['nuevo','nueva','creativ','innovad','original','diferente','novedos','distint','cambi','alternativa','primera vez','diseñ','desarroll','implement','introduj','propuse','elabor','principio','evidencia','investigación','fundament','teórica','a diferencia','mejor que','antes se hacía','antes hacíamos'],efectiva:['resultado','datos','porcentaje','%','indicador','medición','cifra','antes era','ha pasado de','comparando','respecto al','antes de aplicar','situación de partida','línea base','diagnóstico','ha mejorado','medimos','medí','comprob','evaluamos','motivación','participación','clima','mejor','impacto','logr','aumentó','redujo','disminu'],sostenible:['sigue','continú','mantiene','mantenemos','trimestre','año','largo plazo','continuidad','rutina','habitual','cada curso','todos los años','plan de centro','proyecto educativo','programación','etcp','claustro','equipo docente','incorporad','integrad','recogida','documento del centro','no depende','equipo','compartid','siguiente curso','relevo'],replicable:['documentad','ficha','guía','instrucciones','protocolo','paso a paso','descrit','manual','plantilla','registrad','transferible','otros centros','otros docentes','compañeros','replicable','adaptable','exportable','cualquier centro','otra aula','núcleo','esencial','adaptar','contexto','ajustar']};
+const SUGG={evaluacion:{share:['Quiero compartir sobre evaluación formativa','Tengo experiencia con rúbricas','He probado la autoevaluación'],learn:['¿Qué es la evaluación por competencias?','Ideas para crear rúbricas','Cómo hacer coevaluación en primaria']},diversidad:{share:['Quiero compartir adaptaciones curriculares','Tengo experiencia con TDAH','He trabajado con altas capacidades'],learn:['Estrategias para la inclusión','Cómo apoyar alumnado con TDAH','Atención a altas capacidades']},metodologia:{share:['Quiero compartir sobre ABP','He aplicado flipped classroom','Tengo experiencia con gamificación'],learn:['¿Cómo aplicar el ABP?','Gamificación en primaria','Metodologías activas en el primer ciclo']},convivencia:{share:['Quiero compartir sobre mediación','He trabajado el clima de aula','Experiencia con normas consensuadas'],learn:['Cómo resolver conflictos en el aula','Técnicas de mediación escolar','Mejorar el clima del aula']}};
+const PD=[/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,/\b\d{8}\s?[A-Za-z]\b/g,/\b[XYZxyz]\s?\d{7}\s?[A-Za-z]\b/g,/(?:\+34|0034)?[\s.-]?[6789]\d{2}[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}\b/g,/\b(?:CEIP|CEPR|IES|CPR|C\.E\.I\.P\.|[Cc]olegio)\s+(?:[A-ZÁÉÍÓÚ][\wáéíóúñ]+\s?){1,4}/g];
+const hasPD=t=>PD.some(r=>(r.lastIndex=0,r.test(t)));
+const maskPD=t=>PD.reduce((a,r)=>a.replace(r,'[dato personal omitido]'),t);
+
+let S={view:'home'}, EXPS=[], AVG={}, MINE={}, AI=false, DRAFT=null;
+const LS={get(k){try{return JSON.parse(localStorage.getItem('educabot.'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('educabot.'+k):localStorage.setItem('educabot.'+k,JSON.stringify(v))}catch{}}};
+async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:undefined);if(!r.ok){const e=await r.json().catch(()=>({}));throw {code:e.error||'error',status:r.status}}return r.json()}
+const ai=(task,data)=>AI?api('/api/ai',{task,...data}):Promise.reject({code:'ai_disabled'});
+/* Convierte una experiencia de la API (title, content, …) al formato de la interfaz */
+const LBL={'necesidad detectada':'necesidad','necesidad':'necesidad','objetivos':'objetivos','desarrollo':'desarrollo','metodología':'desarrollo','recursos':'recursos','situación de partida':'lineaBase','situación inicial':'lineaBase','resultados':'resultados','efectividad':'resultados','innovación':'innovacion','sostenibilidad':'sostenibilidad','replicabilidad':'replicabilidad','ciclo':'ciclo','etapa':'etapa','curso':'ciclo','materia':'materia','área lomloe':'materia'};
+function fromApi(x){const e={id:x.id,titulo:x.title,area:x.area,createdAt:new Date(x.createdAt).getTime(),origen:x.authorId==='educabot-v2'?'docente':'repositorio'};
+String(x.content||'').split(/\n{2,}/).forEach((p,i)=>{const m=p.match(/^([A-Za-zÁÉÍÓÚáéíóúñÑ ]{3,30}):\s*([\s\S]*)$/);const k=m&&LBL[m[1].trim().toLowerCase()];if(k){if(!e[k])e[k]=m[2].trim()}else if(!e.desarrollo)e.desarrollo=p.trim()});
+if(!e.necesidad&&x.description)e.necesidad=x.description;if(!e.objetivos&&x.objectives)e.objetivos=x.objectives;
+if(!e.ciclo&&x.grade)e.ciclo=/^\d$/.test(x.grade)?x.grade+'º ciclo':x.grade;if(x.subject)e.materia=x.subject;delete e.etapa;return e}
+function toApi(o){const parts=[['Necesidad detectada',o.necesidad],['Objetivos',o.objetivos],['Desarrollo',o.desarrollo],['Recursos',o.recursos],['Situación de partida',o.lineaBase],['Efectividad',o.resultados],['Innovación',o.innovacion],['Sostenibilidad',o.sostenibilidad],['Replicabilidad',o.replicabilidad],['Etapa','Educación Primaria'],['Ciclo',o.ciclo]].filter(([,v])=>v);
+return{title:o.titulo.slice(0,200),content:parts.map(([l,v])=>l+': '+v).join('\n\n'),area:S.area,grade:(o.ciclo||'').match(/^(\d)º ciclo$/)?.[1]||o.ciclo||null,subject:o.materia||null,authorId:'educabot-v2',description:o.necesidad||null,objectives:o.objetivos||null,methodology:[o.desarrollo,o.recursos?'Recursos: '+o.recursos:''].filter(Boolean).join('\n')||null,results:[o.lineaBase?'Situación de partida: '+o.lineaBase:'',o.resultados,o.sostenibilidad?'Sostenibilidad: '+o.sostenibilidad:''].filter(Boolean).join('\n\n')||null}}
+const app=$('#app'), dlg=$('#dlg');
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3800)}
+function areaChip(a){const A=AREAS[a];return A?`<span class="chip"><span class="dot" style="background:${A.c}"></span>${esc(A.s)}</span>`:''}
+function stars(v){const r=Math.round(v||0);return '★★★★★'.slice(0,r)+'☆☆☆☆☆'.slice(0,5-r)}
+function ring(sz){const segs=['diversidad','metodologia','convivencia','evaluacion'];const r=150,c=200;let out='';segs.forEach((k,i)=>{const a0=(i*90+6)*Math.PI/180-Math.PI/2,a1=((i+1)*90-6)*Math.PI/180-Math.PI/2;const p=(a)=>[c+r*Math.cos(a),c+r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);out+=`<path class="arc" d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" stroke="${AREAS[k].c}" stroke-width="46" fill="none" stroke-linecap="round"/>`;});
+return `<svg class="ring" viewBox="0 0 400 400" role="img" aria-label="Ciclo de retroalimentación entre docentes en cuatro áreas">${out}<circle cx="200" cy="200" r="98" fill="var(--soft)"/><g><rect x="132" y="150" width="96" height="62" rx="18" fill="var(--pz)"/><path d="M152 210 l-6 20 22-18z" fill="var(--pz)"/><circle cx="160" cy="181" r="6" fill="var(--pzi)"/><circle cx="180" cy="181" r="6" fill="var(--pzi)"/><circle cx="200" cy="181" r="6" fill="var(--pzi)"/></g><g><rect x="178" y="198" width="92" height="56" rx="18" fill="var(--card)" stroke="var(--pz)" stroke-width="4"/><path d="M250 252 l8 18-22-16z" fill="var(--card)" stroke="var(--pz)" stroke-width="4" stroke-linejoin="round"/><path d="M196 220h56M196 234h36" stroke="var(--pz)" stroke-width="6" stroke-linecap="round"/></g></svg>`}
+const shell=(inner)=>`${inner}<footer class="site">EDUCAbot · Formación docente basada en retroalimentación horizontal · Entidad colaboradora: Cátedra Eduemer</footer>`;
+
+/* ---------- pantallas ---------- */
+function vHome(){const n=EXPS.length;app.innerHTML=shell(`<section class="wrap"><div class="hero"><div><h1>EDUCAbot</h1><p class="lead">Tu compañero de formación docente: comparte lo que funciona en tu aula, aprende de otros maestros y maestras de primaria y recibe retroalimentación con IA para convertir tu experiencia en una Buena Práctica Docente.</p><div class="stat"><b id="nExp">${n||'…'}</b><span class="mut">experiencias pedagógicas en el repositorio</span></div><div class="row"><button class="btn pri" data-go="gdpr">Comenzar conversación →</button><button class="btn" data-act="guide">¿Cómo funciona?</button>${DRAFT?'<button class="btn" data-act="resume">Continuar mi práctica</button>':''}<button class="btn" data-act="import">Cargar práctica (.json)</button></div>${AI?'':'<p class="xs mut" style="margin-top:12px" id="noai">La retroalimentación con IA no está activada en este servidor; EDUCAbot funciona con el guion básico.</p>'}</div>${ring(true)}</div>
+<div class="areas">${Object.entries(AREAS).map(([k,a])=>`<div class="area" style="--c:${a.c}"><h3>${a.n}</h3><p>${a.d}</p><p class="xs" style="margin-top:8px">${EXPS.filter(e=>e.area===k).length} experiencias</p></div>`).join('')}</div>
+<h2 style="margin-top:clamp(32px,5vw,56px)">Los cuatro requisitos de una Buena Práctica Docente</h2><p class="mut small" style="margin-top:6px">Inspección General de Educación, Junta de Andalucía (2015-2016). EDUCAbot te orienta para que tu práctica los cumpla.</p><div class="bpd">${Object.values(BPD).map(b=>`<div><b>${b.l}</b><span class="small mut">${b.d}</span></div>`).join('')}</div></section>`)}
+function vGdpr(){app.innerHTML=shell(`<section class="col"><div class="card"><h2>Protección de datos personales</h2><dl class="info" style="margin-top:16px"><div><dt>Responsable:</dt> <dd>INNOVAGOGÍA.</dd></div><div><dt>Finalidad:</dt> <dd>Gestionar las experiencias pedagógicas y conversaciones de formación docente.</dd></div><div><dt>Legitimación:</dt> <dd>Consentimiento de la persona interesada.</dd></div><div><dt>Destinatarios:</dt> <dd>No se cederán datos salvo obligación legal.</dd></div><div><dt>Derechos:</dt> <dd>Acceso, rectificación, supresión y demás derechos reconocidos en el RGPD.</dd></div></dl><div class="warn" style="margin-top:14px"><b>No compartas datos personales.</b> Al describir tu experiencia no incluyas nombres y apellidos, DNI, teléfonos, correos, direcciones ni el nombre del colegio. Si EDUCAbot detecta alguno, lo ocultará y no se guardará.</div><label class="row" style="margin-top:16px;gap:10px;align-items:flex-start"><input type="checkbox" id="ok" style="width:22px;height:22px;flex:none;margin-top:2px"><span>He leído y acepto la política de privacidad. Mi participación es voluntaria y puedo retirar el consentimiento en cualquier momento.</span></label><div class="row" style="margin-top:20px;justify-content:space-between"><button class="btn" data-go="home">Volver</button><button class="btn pri" id="acc" disabled>Acepto y continúo</button></div></div></section>`);$('#ok').onchange=e=>$('#acc').disabled=!e.target.checked;$('#acc').onclick=()=>go('choice')}
+function vChoice(){app.innerHTML=shell(`<section class="col"><h2>¿Qué te gustaría hacer hoy?</h2><p class="mut" style="margin-top:6px">Comparte tu experiencia o aprende de tus compañeros y compañeras.</p><div class="choice"><button class="opt" data-mode="share"><span class="ic">✎</span><span><h3>Compartir mi experiencia</h3><span class="small mut">Ocho preguntas guiadas y revisión de los cuatro requisitos de Buena Práctica</span></span></button><button class="opt" data-mode="learn"><span class="ic">⌕</span><span><h3>Aprender de otros</h3><span class="small mut">Explora el repositorio, valora experiencias y conversa sobre ellas</span></span></button></div><div style="margin-top:20px"><button class="btn" data-go="home">Volver</button></div></section>`)}
+function vArea(){const m=S.mode;app.innerHTML=shell(`<section class="col"><h2>${m==='share'?'Compartir experiencia en…':'Aprender sobre…'}</h2><p class="mut" style="margin-top:6px">Selecciona el área ${m==='share'?'sobre la que quieres compartir':'que te interesa'}.</p><div class="grid2" style="margin-top:18px">${Object.entries(AREAS).map(([k,a])=>`<button class="opt ar" style="--c:${a.c}" data-area="${k}" aria-pressed="${S.area===k}"><span class="ic">${a.s[0]}</span><span><h3>${a.n}</h3><span class="xs mut">${EXPS.filter(e=>e.area===k).length} experiencias</span></span></button>`).join('')}</div><div class="grid2"><div><label class="f" for="ciclo">Ciclo de primaria (opcional)</label><select id="ciclo"><option value="">Cualquiera</option>${CICLOS.map(c=>`<option ${S.ciclo===c?'selected':''}>${c}</option>`).join('')}</select></div><div><label class="f" for="mat">Área LOMLOE (opcional)</label><select id="mat"><option value="">Cualquiera</option>${MATERIAS.map(c=>`<option ${S.materia===c?'selected':''}>${c}</option>`).join('')}</select></div></div><div class="row" style="margin-top:22px;justify-content:space-between"><button class="btn" data-go="choice">Volver</button><button class="btn pri" id="cont" ${S.area?'':'disabled'}>Continuar</button></div></section>`);
+$('#cont').onclick=()=>{S.ciclo=$('#ciclo').value;S.materia=$('#mat').value;S.mode==='learn'?go('repo'):startChat()}}
+function vRepo(){app.innerHTML=shell(`<section class="col"><div class="row" style="justify-content:space-between"><h2>Experiencias en ${esc(AREAS[S.area].n)}</h2>${areaChip(S.area)}</div><div class="tools"><input id="q" placeholder="Buscar por título o contenido…" value="${esc(S.q||'')}"><select id="ord" style="width:auto"><option value="date">Más recientes</option><option value="rating" ${S.ord==='rating'?'selected':''}>Mejor valoradas</option><option value="title" ${S.ord==='title'?'selected':''}>Título A-Z</option></select></div><p class="small mut" id="cnt"></p><div id="list" style="margin-top:10px"></div><div class="row" style="margin-top:18px;justify-content:space-between"><button class="btn" data-go="area">Volver</button><button class="btn pri" data-act="general">Conversación general con IA</button></div></section>`);
+const draw=()=>{S.q=$('#q').value;S.ord=$('#ord').value;const q=S.q.toLowerCase();let L=EXPS.filter(e=>e.area===S.area&&(!S.ciclo||!e.ciclo||e.ciclo===S.ciclo||e.ciclo==='Todos los ciclos'||e.ciclo.includes(S.ciclo[0]))&&(!S.materia||!e.materia||e.materia===S.materia)&&(!q||JSON.stringify(e).toLowerCase().includes(q)));
+L.sort((a,b)=>S.ord==='rating'?(AVG[b.id]?.a||0)-(AVG[a.id]?.a||0):S.ord==='title'?a.titulo.localeCompare(b.titulo):(b.createdAt||0)-(a.createdAt||0));
+$('#cnt').textContent=L.length?`${L.length} experiencia${L.length>1?'s':''} encontrada${L.length>1?'s':''}`:'';
+$('#list').innerHTML=L.length?L.map(e=>{const r=AVG[e.id];return `<button class="exp" data-exp="${esc(e.id)}"><h3>${esc(e.titulo)}</h3><p class="small mut clamp">${esc(e.necesidad||e.desarrollo||'')}</p><div class="row xs mut" style="margin-top:8px;gap:14px">${e.ciclo?`<span>${esc(e.ciclo)}</span>`:''}${e.materia?`<span>${esc(e.materia)}</span>`:''}<span class="stars">${stars(r?.a)}</span><span>${r?r.a.toFixed(1)+' · '+r.n+' valoraci'+(r.n>1?'ones':'ón'):'Sin valoraciones'}</span>${e.origen==='docente'?'<span class="chip">Aportada por un docente</span>':''}</div></button>`}).join(''):`<div class="card" style="text-align:center"><h3>¡Sé la primera persona en compartir!</h3><p class="mut small" style="margin:8px 0 14px">No hay experiencias con estos filtros todavía. Puedes conversar con EDUCAbot, que te dará retroalimentación con IA.</p><button class="btn pri" data-act="general">Empezar conversación</button></div>`};
+$('#q').oninput=draw;$('#ord').onchange=draw;S.redrawRepo=draw;draw()}
+
+/* ---------- detalle y valoración ---------- */
+const FL=[['necesidad','Necesidad detectada'],['objetivos','Objetivos'],['desarrollo','Desarrollo / metodología'],['recursos','Recursos'],['lineaBase','Situación de partida'],['resultados','Resultados (efectividad)'],['innovacion','Innovación'],['sostenibilidad','Sostenibilidad'],['replicabilidad','Replicabilidad']];
+function openExp(id){const e=EXPS.find(x=>x.id===id);if(!e)return;const r=AVG[e.id],my=MINE[e.id];S.sel=e;
+dlg.innerHTML=`<div class="dh"><div><h2 style="font-size:24px">${esc(e.titulo)}</h2><div class="row" style="margin-top:8px">${areaChip(e.area)}${e.ciclo?`<span class="chip">${esc(e.ciclo)}</span>`:''}${e.materia?`<span class="chip">${esc(e.materia)}</span>`:''}</div></div><button class="btn sm" data-close aria-label="Cerrar">✕</button></div><div class="db">${FL.filter(([k])=>e[k]).map(([k,l])=>`<div class="fld"><h4>${l}</h4><p class="small">${esc(e[k])}</p></div>`).join('')}
+<div class="fld" style="border-top:1px solid var(--line);padding-top:14px"><h4>Valoración media</h4><p><span class="stars">${stars(r?.a)}</span> <span class="small mut">${r?r.a.toFixed(1)+'/5 ('+r.n+')':'Sin valoraciones'}</span></p>${r&&r.c.length?`<ul class="small mut" style="padding-left:18px;margin:8px 0 0">${r.c.slice(0,4).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}</div>
+${`<div class="fld"><h4>${my?'Ya la valoraste (puedes volver a valorarla)':'Valora esta experiencia (opcional)'}</h4><div class="row" id="rate" role="radiogroup" aria-label="Valoración">${[1,2,3,4,5].map(n=>`<button class="btn sm" data-v="${n}" aria-pressed="${(my?.v||0)>=n}" style="font-size:20px;color:var(--eva);${(my?.v||0)>=n?'background:var(--pzs)':''}">${(my?.v||0)>=n?'★':'☆'}</button>`).join('')}</div><textarea id="rc" rows="2" style="margin-top:8px" placeholder="¿Qué te ha parecido útil? ¿En qué contexto la aplicarías?">${esc(my?.c||'')}</textarea><button class="btn sm" id="rsend" style="margin-top:8px" ${my?.v?'':'disabled'}>Guardar valoración</button></div>`}</div>
+<div class="df"><button class="btn" data-close>Cerrar</button><button class="btn pri" id="talk">Conversar sobre esta experiencia</button></div>`;
+dlg.showModal();let v=my?.v||0;
+dlg.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{v=+b.dataset.v;dlg.querySelectorAll('[data-v]').forEach(x=>{const on=+x.dataset.v<=v;x.textContent=on?'★':'☆';x.style.background=on?'var(--pzs)':'';x.setAttribute('aria-pressed',on)});$('#rsend').disabled=false});
+const rs=$('#rsend');if(rs)rs.onclick=async()=>{rs.disabled=true;const c=maskPD($('#rc').value.trim()).slice(0,500);try{await api('/api/ratings',{experienceId:e.id,rating:v,comment:c||undefined});MINE={...MINE,[e.id]:{v,c,t:Date.now()}};LS.set('mine',MINE);toast('¡Gracias! Tu valoración ayuda a otros docentes.');dlg.close();loadRates()}catch(err){toast('No se pudo guardar la valoración. Inténtalo de nuevo.');rs.disabled=false}};
+$('#talk').onclick=()=>{dlg.close();startChat(e)};
+}
+function guide(){dlg.innerHTML=`<div class="dh"><h2 style="font-size:24px">Cómo funciona EDUCAbot</h2><button class="btn sm" data-close aria-label="Cerrar">✕</button></div><div class="db small"><p>EDUCAbot es un espacio de intercambio pedagógico entre docentes de Educación Primaria en cuatro áreas: Atención a la Diversidad, Metodología, Convivencia y Evaluación.</p><div class="fld"><h4>Compartir</h4><p>Respondes a ocho preguntas, una a una. Tras cada respuesta, EDUCAbot te devuelve una retroalimentación breve, como lo haría un compañero, y te pide más detalle si hace falta. Al final revisa con IA si tu práctica es innovadora, efectiva, sostenible y replicable, te ayuda a reforzar lo que falte y redacta una ficha que puedes corregir antes de guardarla en el repositorio.</p></div><div class="fld"><h4>Aprender</h4><p>Exploras las experiencias de tu área, las valoras y conversas sobre ellas. La IA responde apoyándose en las experiencias del repositorio; si no hay ninguna sobre tu duda, te ofrece retroalimentación general y lo indica.</p></div><div class="fld"><h4>Plan de mejora</h4><p>En cualquier momento de la conversación puedes pedir un plan de mejora personalizado con fortalezas, aspectos a mejorar y próximos pasos.</p></div><div class="fld"><h4>Guardar y retomar</h4><p>Tu práctica en curso se guarda automáticamente en este navegador para que la retomes desde «Continuar mi práctica». También puedes descargarla en .json y cargarla más tarde (admite las prácticas descargadas de la versión anterior de EDUCAbot).</p></div><div class="fld"><h4>Privacidad</h4><p>Las experiencias son anónimas. EDUCAbot oculta correos, DNI/NIE, teléfonos y nombres de centros que detecte, y no los guarda.</p></div></div><div class="df"><button class="btn pri" data-close>Entendido</button></div>`;dlg.showModal()}
+
+/* ---------- chat ---------- */
+function startChat(sel){const share=S.mode==='share';Object.assign(S,{view:'chat',sel:sel||null,msgs:[],phase:share?'titulo':null,f:{},att:{},catt:{},pend:[],crit:null,typing:false});
+let t=`Has elegido ${share?'compartir':'aprender sobre'} experiencias de **${AREAS[S.area].n}**${S.ciclo?`, ${S.ciclo}`:''}${S.materia?`, ${S.materia}`:''}.`;
+if(share)t+=`\n\nTe acompañaré para que tu experiencia reúna las condiciones de una Buena Práctica Docente: **innovadora, efectiva, sostenible y replicable**. Te haré ocho preguntas breves, una a una, y te daré mi impresión tras cada respuesta.\n\nEmpecemos: ${Q.titulo}`;
+else if(sel)t+=`\n\nVamos a conversar sobre **${sel.titulo}**.\n\n${sel.necesidad?'Necesidad: '+sel.necesidad+'\n':''}${sel.desarrollo?'Desarrollo: '+sel.desarrollo:''}\n\n¿Qué te gustaría profundizar? Puedo ayudarte a adaptarla a tu aula, anticipar dificultades o pensar cómo evaluarla.`;
+else t+=`\n\n¿Qué te gustaría conocer? Cuéntame tu situación de aula y buscaré experiencias de compañeros que te sirvan; si no hay ninguna, te daré mi retroalimentación.`;
+render();bot(t,300)}
+function vChat(){const share=S.mode==='share';app.innerHTML=`<div class="chat"><div class="bar"><div class="t"><button class="btn sm" data-act="back">← Volver</button><div><h3>EDUCAbot</h3><div class="xs mut">${share?'Compartir':'Aprender'} · ${esc(AREAS[S.area].s)}</div></div></div><div class="row" style="gap:6px"><button class="btn sm" data-act="plan" id="bPlan">Plan de mejora</button><button class="btn sm" data-act="export" id="bExp"><span class="hide-s">Descargar</span><span aria-hidden="true">⤓</span></button>${share?'<button class="btn sm pri" data-act="ficha" id="bFicha">Revisar ficha y guardar</button>':''}<button class="btn sm" data-act="restart" title="Reiniciar">↺<span class="hide-s"> Reiniciar</span></button></div></div><div class="prog ${share?'':'hidden'}" id="prog"></div><div class="crit ${share?'':'hidden'}" id="crit"></div><div class="msgs" id="msgs"><div id="mlist"></div></div><div><div class="sugg" id="sugg"></div><div class="composer"><form id="fm"><textarea id="in" rows="1" placeholder="Escribe tu mensaje… (Mayús+Intro para nueva línea)" aria-label="Mensaje"></textarea><button class="btn pri" id="snd" aria-label="Enviar">Enviar</button></form></div></div></div>`;
+const inp=$('#in');$('#fm').onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v||S.typing)return;inp.value='';send(v)};inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('#fm').requestSubmit()}};drawChat()}
+function drawChat(){if(S.view!=='chat'||!$('#mlist'))return;const share=S.mode==='share';
+$('#mlist').innerHTML=S.msgs.map(m=>`<div class="m ${m.bot?'':'u'}"><div class="av">${m.bot?'EB':'Tú'}</div><div class="bx">${m.bot?md(m.text||'…'):'<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>'}<time>${m.ts}</time></div></div>`).join('')+(S.typing&&!S.streaming?`<div class="m"><div class="av">EB</div><div class="bx typing" aria-label="EDUCAbot está escribiendo"><i></i><i></i><i></i></div></div>`:'');
+const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;
+const nUser=S.msgs.filter(m=>!m.bot).length;const sg=(SUGG[S.area]||{})[S.mode]||[];$('#sugg').innerHTML=nUser===0&&!S.sel&&!(share)?sg.map(s=>`<button data-sugg="${esc(s)}">${esc(s)}</button>`).join(''):'';
+$('#in').disabled=$('#snd').disabled=!!S.typing;$('#bPlan').disabled=nUser<2;$('#bExp').disabled=S.msgs.length<2;
+if(share){const i=S.phase==='done'?8:S.phase==='revision'?8:Math.max(0,PH.indexOf(S.phase));$('#prog').innerHTML=`<div class="tr"><i style="width:${i/8*100}%"></i></div><span><b>${Math.min(i,8)}/8</b> · ${PHL[S.phase]||''}</span>`;$('#bFicha').disabled=!S.f.titulo||PH.indexOf(S.phase)>-1&&PH.indexOf(S.phase)<6;
+const txt=Object.values(S.f).join(' ').toLowerCase();const ai=S.crit;
+$('#crit').innerHTML=Object.entries(BPD).map(([k,b])=>{let st,h;if(ai&&ai[k]){st=ai[k].estado;h=ai[k].motivo}else{const n=KW[k].filter(w=>txt.includes(w)).length;st=n===0?'no':n<=2?'parcial':'si';h=st==='si'?'Hay indicios en tus respuestas':st==='parcial'?'Faltan algunos detalles':'Aún sin información'}return `<div class="cr ${st}"><b>${b.l}<span>${st==='si'?'✓':st==='parcial'?'◐':'○'}</span></b><span class="mut">${esc(h)}</span></div>`}).join('')+`<p class="xs mut" style="grid-column:1/-1;margin:0">${ai?'Valoración de la IA tras revisar tu práctica.':'Indicador orientativo por palabras clave; la IA lo revisará al final.'}</p>`}}
+function addMsg(text,isBot){const m={text,bot:isBot,ts:now()};S.msgs.push(m);drawChat();return m}
+function bot(text,delay=900){S.typing=true;drawChat();return new Promise(r=>setTimeout(()=>{S.typing=false;addMsg(text,true);saveDraft();r()},delay))}
+async function send(text){if(hasPD(text)){addMsg(maskPD(text),false);return bot('He detectado lo que parecen datos de carácter personal (un correo, un DNI, un teléfono o el nombre de un centro). Por protección de datos los he ocultado y no se guardarán. ¿Puedes volver a escribir tu respuesta de forma anónima?')}
+addMsg(text,false);
+try{if(S.mode==='share')await shareTurn(text);else await learnTurn()}catch(err){console.error(err);S.typing=false;S.streaming=false;await bot(err?.code==='rate_limited'?'Ahora mismo hay muchas peticiones a la IA. Espera un momento y vuelve a intentarlo.':'No he podido procesar la respuesta con la IA. Sigamos: '+(Q[S.phase]||'¿quieres contarme algo más?'),200)}
+saveDraft()}
+const BASE='Eres EDUCAbot, un compañero docente experto en Educación Primaria en Andalucía que ofrece retroalimentación horizontal: de igual a igual, cálida, concreta y breve. Escribes en español de España, tuteas, sin emojis ni encabezados. Nunca inventas datos, resultados, cifras, autores ni normativa concreta. No pides ni repites datos personales.';
+const fieldsTxt=f=>PH.filter(k=>f[k]).map(k=>`${PHL[k]}: ${f[k]}`).join('\n');
+async function shareTurn(text){const ph=S.phase;
+if(PH.includes(ph)){S.f[ph]=S.f[ph]?S.f[ph]+' '+text:text;const idx=PH.indexOf(ph),next=PH[idx+1];let r=null;
+if(AI&&ph!=='titulo'){S.typing=true;drawChat();r=await ai('turn',{area:S.area,fields:S.f,phase:ph,question:Q[ph],answer:text}).catch(()=>null);S.typing=false}
+if(r&&r.suficiente===false&&!S.att[ph]&&r.repregunta){S.att[ph]=1;return bot((r.retro?r.retro+'\n\n':'')+r.repregunta,200)}
+if(next){S.phase=next;return bot((r?.retro?r.retro+'\n\n':idx===0?'Buen título. ':'Gracias. ')+Q[next],r?200:900)}
+return revision()}
+if(ph==='revision'){const c=S.pend[0];if(!c)return finish();const fk=CFIELD[c];S.f[fk]=(S.f[fk]||'')+' '+text;S.catt[c]=(S.catt[c]||0)+1;const ev=await evalCrit();const ok=ev[c]?.estado==='si';S.crit={...S.crit,...ev};
+if(ok||S.catt[c]>=2){S.pend.shift();const pre=ok?`Con eso queda cubierto el requisito **${BPD[c].l}**.`:`Anotado. ${ev[c]?.motivo||''} Te recomiendo completarlo en la ficha antes de guardar.`;const n=S.pend.find(k=>S.crit[k]?.estado!=='si');S.pend=S.pend.filter(k=>S.crit[k]?.estado!=='si'||k===n);if(n){S.pend=[n,...S.pend.filter(k=>k!==n)];return bot(`${pre}\n\nPasemos a **${BPD[n].l}**. ${S.crit[n]?.pregunta||FIRST[n]}`,200)}return finish(pre)}
+return bot(`${ev[c]?.motivo?ev[c].motivo+'\n\n':''}${ev[c]?.pregunta||FIRST[c]}`,200)}
+if(AI){return chatReply({mode:'share',fields:S.f})}
+return bot('Puedes revisar la ficha y guardarla en el repositorio con el botón de arriba, o seguir añadiendo detalles.')}
+async function evalCrit(){if(AI){S.typing=true;drawChat();const r=await ai('criterios',{area:S.area,fields:S.f}).catch(()=>null);S.typing=false;if(r&&r.innovadora)return r}
+const txt=Object.values(S.f).join(' ').toLowerCase(),o={};for(const k in BPD){const n=KW[k].filter(w=>txt.includes(w)).length;o[k]={estado:n>=3?'si':n?'parcial':'no',motivo:n>=3?'Hay indicios suficientes en tus respuestas.':'Faltan detalles sobre este requisito.',pregunta:FIRST[k]}}return o}
+async function revision(){S.phase='revision';drawChat();const ev=await evalCrit();S.crit=ev;S.pend=Object.keys(BPD).filter(k=>ev[k].estado!=='si');drawChat();if(!S.pend.length)return finish();const c=S.pend[0];
+return bot(`¡Gracias! Ya tengo las ocho respuestas. He revisado tu práctica frente a los cuatro requisitos: ${Object.keys(BPD).map(k=>`${BPD[k].l} ${ev[k].estado==='si'?'✓':ev[k].estado==='parcial'?'(parcial)':'(pendiente)'}`).join(', ')}.\n\nReforcemos primero **${BPD[c].l}**. ${ev[c].motivo}\n\n${ev[c].pregunta||FIRST[c]}`,200)}
+function finish(pre){S.phase='done';const all=Object.values(S.crit||{}).every(x=>x.estado==='si');return bot(`${pre?pre+'\n\n':''}${all?'¡Excelente trabajo! Tu práctica reúne los cuatro requisitos de Buena Práctica Docente.':'Tu práctica está casi lista. Algún requisito queda parcial: puedes completarlo al revisar la ficha.'}\n\nPulsa **Revisar ficha y guardar**: prepararé una ficha anónima y ordenada que podrás corregir antes de añadirla al repositorio.`,300)}
+function ctxExps(){const L=EXPS.filter(e=>e.area===S.area).slice(0,30);return L.map((e,i)=>`[${i+1}] ${e.titulo}${e.ciclo?' ('+e.ciclo+')':''}: necesidad: ${e.necesidad||'-'}; desarrollo: ${e.desarrollo||'-'}; resultados: ${e.resultados||'-'}; sostenibilidad: ${e.sostenibilidad||'-'}`).join('\n')}
+async function learnTurn(){if(!AI){const R=['Esa es una perspectiva muy interesante. ¿Podrías profundizar un poco más?','¿Cómo crees que podrías aplicarlo en tu aula?','¿Qué recursos o apoyos necesitarías para implementar algo similar?','¿Cómo podría adaptarse a tu contexto concreto?'];return bot(R[Math.floor(Math.random()*R.length)])}
+const sel=S.sel?{titulo:S.sel.titulo,resumen:FL.filter(([k])=>S.sel[k]).map(([k,l])=>l+': '+S.sel[k]).join('. ')}:null;
+return chatReply({mode:'learn',ciclo:S.ciclo,materia:S.materia,selected:sel})}
+async function chatReply(extra){S.typing=true;drawChat();try{const r=await ai('chat',{area:S.area,messages:S.msgs.map(m=>({text:m.text,bot:m.bot})),...extra});S.typing=false;addMsg(r.text,true)}finally{S.typing=false;drawChat()}}
+
+/* ---------- ficha, plan, exportar ---------- */
+const FICHA=[['titulo','Título'],['necesidad','Necesidad detectada'],['objetivos','Objetivos'],['desarrollo','Desarrollo / metodología'],['recursos','Recursos'],['lineaBase','Situación de partida'],['resultados','Resultados (efectividad)'],['innovacion','Innovación'],['sostenibilidad','Sostenibilidad'],['replicabilidad','Replicabilidad']];
+async function openFicha(){dlg.innerHTML=`<div class="dh"><h2 style="font-size:24px">Ficha de la práctica</h2><button class="btn sm" data-close aria-label="Cerrar">✕</button></div><div class="db"><p class="mut">${AI?'Redactando la ficha a partir de tus respuestas…':'Preparando la ficha…'}</p></div>`;dlg.showModal();
+let f={titulo:S.f.titulo,...S.f};if(AI){const r=await ai('ficha',{area:S.area,fields:S.f,extra:S.msgs.filter(m=>!m.bot).slice(8).map(m=>m.text)}).catch(()=>null);if(r&&r.titulo)f=r}
+dlg.innerHTML=`<div class="dh"><div><h2 style="font-size:24px">Ficha de la práctica</h2><p class="small mut" style="margin-top:4px">Revisa y corrige lo que necesites. Comprueba que no quedan datos personales.</p></div><button class="btn sm" data-close aria-label="Cerrar">✕</button></div><div class="db">${FICHA.map(([k,l])=>`<label class="f" for="fi-${k}">${l}</label>${k==='titulo'?`<input id="fi-${k}" value="${esc(f[k]||'')}">`:`<textarea id="fi-${k}" rows="3">${esc(f[k]||'')}</textarea>`}`).join('')}<div class="grid2"><div><label class="f" for="fi-ciclo">Ciclo</label><select id="fi-ciclo"><option value="">—</option>${CICLOS.map(c=>`<option ${S.ciclo===c?'selected':''}>${c}</option>`).join('')}</select></div><div><label class="f" for="fi-mat">Área LOMLOE</label><select id="fi-mat"><option value="">—</option>${MATERIAS.map(c=>`<option ${S.materia===c?'selected':''}>${c}</option>`).join('')}</select></div></div></div><div class="df"><button class="btn" id="fDown">Descargar ficha</button><button class="btn pri" id="fSave">Guardar en el repositorio</button></div>`;
+const read=()=>{const o={};FICHA.forEach(([k])=>o[k]=maskPD($('#fi-'+k).value.trim()));o.ciclo=$('#fi-ciclo').value;o.materia=$('#fi-mat').value;return o};
+$('#fDown').onclick=()=>{const o=read();save(`educabot-ficha-${slug(o.titulo)}.md`,`# ${o.titulo}\n\nÁrea: ${AREAS[S.area].n}${o.ciclo?' · '+o.ciclo:''}${o.materia?' · '+o.materia:''}\n\n`+FICHA.slice(1).filter(([k])=>o[k]).map(([k,l])=>`## ${l}\n\n${o[k]}`).join('\n\n'))};
+$('#fSave').onclick=async()=>{const o=read();if(!o.titulo){toast('Añade un título');return}const b=$('#fSave');b.disabled=true;b.textContent='Guardando…';
+try{await api('/api/experiences',toApi(o));dlg.close();toast('Experiencia guardada: ya está disponible para tus compañeros/as.');clearDraft();S.view='home';await loadExps();render()}catch(err){console.error(err);b.disabled=false;b.textContent='Guardar en el repositorio';toast(err?.status===400?'Revisa la ficha: falta algún dato obligatorio.':'No se pudo guardar. Inténtalo de nuevo.')}}}
+async function openPlan(){dlg.innerHTML=`<div class="dh"><h2 style="font-size:24px">Plan de mejora docente</h2><button class="btn sm" data-close aria-label="Cerrar">✕</button></div><div class="db" id="pl"><p class="mut">Preparando tu plan…</p></div><div class="df"><button class="btn" id="pCopy">Copiar</button><button class="btn pri" data-close>Cerrar</button></div>`;dlg.showModal();let txt;
+if(AI){const r=await ai('plan',{area:S.area,mode:S.mode,messages:S.msgs.map(m=>({text:m.text,bot:m.bot}))}).catch(()=>null);txt=r?.text}
+if(!txt)txt='**Puntos clave de la conversación**\n\n'+S.msgs.filter(m=>m.bot).slice(1).map(m=>'- '+m.text.split('\n')[0]).join('\n');$('#pl').innerHTML=md(txt);
+$('#pCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Plan copiado')}catch{toast('No se pudo copiar')}}}
+const slug=s=>(s||'practica').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+function save(name,data){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:name.endsWith('.json')?'application/json':'text/markdown;charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function snapshot(){return{app:'EDUCAbot',type:'practica',version:2,savedAt:new Date().toISOString(),choice:S.mode,areaData:{area:S.area,grade:S.ciclo||undefined,subject:S.materia||undefined},selectedExperience:S.sel||null,messages:S.msgs.map(m=>({content:m.text,isBot:m.bot,timestamp:m.ts})),conversationPhase:S.phase,collectedFields:{...S.f,title:S.f.titulo},crit:S.crit,pendingCriteria:S.pend,catt:S.catt,att:S.att}}
+function restore(d){if(!d||d.app!=='EDUCAbot'||!Array.isArray(d.messages)||!['share','learn'].includes(d.choice)||!d.areaData?.area||!AREAS[d.areaData.area])throw new Error('formato');
+const cf=d.collectedFields||{};const f={};PH.forEach(k=>{const v=k==='titulo'?(cf.titulo||cf.title):cf[k];if(typeof v==='string')f[k]=maskPD(v)});
+let ph=d.conversationPhase;if(ph==='linea_base')ph='lineaBase';if(ph==='criteria_followup')ph='revision';if(ph&&!PH.includes(ph)&&!['revision','done'].includes(ph))ph=undefined;
+Object.assign(S,{view:'chat',mode:d.choice,area:d.areaData.area,ciclo:d.areaData.grade&&!/ciclo/.test(d.areaData.grade)?d.areaData.grade+'º ciclo':d.areaData.grade||'',materia:d.areaData.subject||'',sel:d.selectedExperience||null,msgs:d.messages.filter(m=>typeof m?.content==='string').map(m=>({text:m.isBot?m.content:maskPD(m.content),bot:!!m.isBot,ts:m.timestamp||now()})),phase:d.choice==='share'?(ph||'titulo'):null,f,att:d.att||{},catt:d.catt||{},crit:d.crit||null,pend:Array.isArray(d.pendingCriteria)?d.pendingCriteria.filter(k=>BPD[k]):[],typing:false});render();toast('Práctica cargada: puedes continuar donde la dejaste.')}
+function saveDraft(){if(S.view!=='chat'||S.msgs.length<2)return;DRAFT=JSON.parse(JSON.stringify(snapshot()));LS.set('borrador',DRAFT)}
+function clearDraft(){DRAFT=null;LS.set('borrador',null)}
+
+/* ---------- navegación ---------- */
+function go(v){S.view=v;render();scrollTo(0,0)}
+function render(){({home:vHome,gdpr:vGdpr,choice:vChoice,area:vArea,repo:vRepo,chat:vChat})[S.view]()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-act],[data-mode],[data-area],[data-exp],[data-sugg],[data-close]');if(!t)return;
+if(t.dataset.close!==undefined)return dlg.close();
+if(t.dataset.go)return go(t.dataset.go);
+if(t.dataset.mode){S.mode=t.dataset.mode;S.area=null;return go('area')}
+if(t.dataset.area){S.area=t.dataset.area;document.querySelectorAll('[data-area]').forEach(b=>b.setAttribute('aria-pressed',b===t));$('#cont').disabled=false;return}
+if(t.dataset.exp)return openExp(t.dataset.exp);
+if(t.dataset.sugg)return send(t.dataset.sugg);
+const a=t.dataset.act;
+if(a==='guide')guide();else if(a==='import')$('#imp').click();else if(a==='resume'){try{restore(DRAFT)}catch{toast('No se pudo recuperar la práctica guardada')}}
+else if(a==='general')startChat();else if(a==='back'){S.view=S.mode==='learn'?'repo':'area';render()}else if(a==='plan')openPlan();else if(a==='ficha')openFicha();
+else if(a==='export')save(`educabot-practica-${slug(S.f?.titulo)}-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify(snapshot(),null,2));
+else if(a==='restart'){if(t.dataset.c!=='1'){t.dataset.c='1';t.innerHTML='¿Seguro? ↺';setTimeout(()=>{t.dataset.c='';t.innerHTML='↺<span class="hide-s"> Reiniciar</span>'},3000);return}clearDraft();startChat(S.sel)}});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+$('#imp').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{restore(JSON.parse(await file.text()))}catch{toast('Archivo no válido: sube una práctica de EDUCAbot en .json')}};
+
+/* ---------- datos y capacidades ---------- */
+async function loadExps(){try{const L=await api('/api/experiences');EXPS=L.map(fromApi).filter(e=>e.titulo&&AREAS[e.area])}catch{toast('No se pudo cargar el repositorio de experiencias.')}
+if(S.view==='home')vHome();else if(S.view==='repo')S.redrawRepo?.();else if(S.view==='area')vArea()}
+async function loadRates(){try{const R=await api('/api/ratings/summary');AVG=Object.fromEntries(Object.entries(R).map(([k,v])=>[k,{a:v.average,n:v.count,c:v.comments||[]}]))}catch{}if(S.view==='repo')S.redrawRepo?.()}
+MINE=LS.get('mine')||{};DRAFT=LS.get('borrador');
+render();
+api('/api/ai/status').then(r=>{AI=!!r.enabled;if(S.view==='home')vHome()}).catch(()=>{});
+loadExps();loadRates();
+}
+</script>
+</body>
 </html>

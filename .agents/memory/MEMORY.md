@@ -1,1 +1,0 @@
-- [EDUCAbot PII sinks](pii-sinks.md) — user text reaches DB save, JSON export, and import; redact PII at state entry (live input + import), not one sink.
