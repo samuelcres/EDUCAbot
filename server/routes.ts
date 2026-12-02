@@ -22,13 +22,15 @@
  * @since 2025
  */
 
-import type { Express, Request, Response, NextFunction } from "express";
+import type { Express } from "express";
 import { redactPersonalData } from "@shared/pii";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertRatingSchema, insertExperienceSchema, EXPERIENCE_STATUSES, type Experience } from "@shared/schema";
 import { mapRawToInsertExperience, extractRawExperiences } from "./experienceImport";
 import { registerAiRoutes } from "./ai";
+import { rateLimit, requireAdmin, toCSV } from "./guards";
+import { registerResearchRoutes } from "./research";
 
 /**
  * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
@@ -37,31 +39,6 @@ import { registerAiRoutes } from "./ai";
  * @returns {Promise<Server>} Servidor HTTP configurado con todas las rutas
  */
 /* ---------- protección básica de las rutas de escritura ---------- */
-
-/** Limitador sencillo en memoria: máximo `max` peticiones por IP en `windowMs` */
-function rateLimit(max: number, windowMs: number) {
-  const hits = new Map<string, number[]>();
-  return (req: Request, res: Response, next: NextFunction) => {
-    const ip = req.ip || "anon";
-    const now = Date.now();
-    const recent = (hits.get(ip) || []).filter((t) => now - t < windowMs);
-    if (recent.length >= max) {
-      return res.status(429).json({ error: "rate_limited", message: "Demasiadas peticiones. Inténtalo más tarde." });
-    }
-    recent.push(now);
-    hits.set(ip, recent);
-    if (hits.size > 5000) hits.clear();
-    next();
-  };
-}
-
-/** Rutas de administración: requieren la cabecera x-admin-token = ADMIN_TOKEN */
-function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  const token = process.env.ADMIN_TOKEN;
-  if (!token) return res.status(403).json({ error: "admin_disabled", message: "Define ADMIN_TOKEN en el servidor para usar esta función." });
-  if (req.get("x-admin-token") !== token) return res.status(401).json({ error: "unauthorized" });
-  next();
-}
 
 /** Estado con el que entra una aportación nueva desde la web */
 const initialStatus = () => (process.env.MODERACION_PREVIA === "1" ? "pendiente" : "publicada");
@@ -495,6 +472,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!e) return res.status(404).json({ error: "No encontrada" });
     res.json(e);
   });
+
+  /** Exportaciones del repositorio para análisis */
+  app.get("/api/admin/export/:what", requireAdmin, async (req, res, next) => {
+    const what = req.params.what;
+    if (what === "aportaciones") {
+      const rows = (await storage.getExperiences(true)).map((e) => ({ id: e.id, tipo: e.kind, estado: e.status, ambito: e.area, titulo: e.title, curso_ciclo: e.grade, materia: e.subject, etiquetas: e.tags, criterios: e.criteria, campos: e.fields, origen: e.parentId, creada: e.createdAt }));
+      return res.type("text/csv").attachment("educabot-aportaciones.csv").send(toCSV(rows));
+    }
+    if (what === "valoraciones") {
+      const all = await storage.getExperiences(true);
+      const rows: Record<string, unknown>[] = [];
+      for (const e of all) for (const r of await storage.getRatingsForExperience(e.id)) rows.push({ aportacion: e.id, ambito: e.area, tipo: e.kind, valoracion: r.rating, probado: r.tried, comentario: r.comment, dispositivo: r.userId, fecha: r.createdAt });
+      return res.type("text/csv").attachment("educabot-valoraciones.csv").send(toCSV(rows));
+    }
+    next();
+  });
+
+  // Investigación (consentimiento, registro de uso, cuestionarios)
+  registerResearchRoutes(app);
 
   // Retroalimentación con IA (prompts en el servidor; clave en ANTHROPIC_API_KEY)
   registerAiRoutes(app);

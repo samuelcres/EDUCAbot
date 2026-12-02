@@ -277,7 +277,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
  * - authorId: opcional, preserva posibilidad de anonimato completo
  */
 export const EXPERIENCE_KINDS = ["consejo", "experiencia", "buena_practica"] as const;
-export const EXPERIENCE_STATUSES = ["publicada", "pendiente", "oculta"] as const;
+export const EXPERIENCE_STATUSES = ["publicada", "pendiente", "oculta", "retirada"] as const;
 
 export const insertExperienceSchema = createInsertSchema(experiences)
   .omit({

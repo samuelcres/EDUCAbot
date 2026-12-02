@@ -1,84 +1,39 @@
-# EDUCAbot - Educational Chatbot Platform
+# EDUCAbot®
 
-## Overview
+Plataforma de retroalimentación formativa entre docentes, base de la tesis doctoral de Samuel Crespo Ramos (Universidad de Almería). Los docentes comparten experiencias, recomendaciones y Buenas Prácticas Docentes en cuatro ámbitos (Atención a la Diversidad, Metodología, Convivencia y Evaluación) y aprenden de las de otros, con retroalimentación generada por IA.
 
-EDUCAbot is a conversational AI platform designed for teacher professional development and peer learning in Spanish primary education. The application facilitates knowledge sharing among teachers in four key pedagogical areas: Attention to Diversity, Methodology, Coexistence, and Assessment. Teachers can either share their educational experiences or learn from their peers through an intelligent chatbot interface that provides personalized feedback and recommendations.
+Web: https://educabot-m8nx.onrender.com/
 
-The platform features a multi-step user journey including GDPR compliance, area selection with grade and subject specification, and an interactive chat interface powered by AI for educational content processing and feedback generation.
+## Estructura
 
-## User Preferences
+| Ruta | Contenido |
+|---|---|
+| `client/index.html` | Aplicación actual (HTML, CSS y JavaScript en un solo archivo) |
+| `client/clasica.html` + `client/src/` | Versión validada por el panel de expertos (React), servida en `/clasica.html` |
+| `server/` | API en Express: repositorio, valoraciones, IA (`ai.ts`), investigación (`research.ts`) |
+| `shared/` | Esquema de datos y detección de datos personales |
 
-Preferred communication style: Simple, everyday language.
+Páginas especiales: `/admin` (moderación, resumen y exportación), `/privacidad`, `/participacion`.
 
-## System Architecture
+## Despliegue
 
-### Frontend Architecture
-- **Framework**: React 18 with TypeScript for type safety
-- **Build Tool**: Vite for fast development and optimized builds
-- **Routing**: Wouter for lightweight client-side routing
-- **State Management**: TanStack Query for server state and local React state for UI state
-- **UI Framework**: Radix UI primitives with shadcn/ui components for accessibility-first design
-- **Styling**: Tailwind CSS with custom design tokens and CSS variables for theming
-- **Theme System**: Custom light/dark mode implementation with localStorage persistence
+Render (servicio `educabot`, despliegue automático desde `main`) y base de datos PostgreSQL en Neon. Las tablas se crean y actualizan solas al arrancar.
 
-### Backend Architecture
-- **Runtime**: Node.js with Express.js framework
-- **Language**: TypeScript with ES modules
-- **Database ORM**: Drizzle ORM for type-safe database operations
-- **Session Management**: Express sessions with PostgreSQL session store
-- **Development**: Hot module replacement via Vite integration in development mode
+Variables de entorno:
 
-### Database Schema
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Provider**: Neon Database (serverless PostgreSQL)
-- **Schema**: Minimal user table structure with UUID primary keys
-- **Migrations**: Managed through Drizzle Kit with schema-first approach
+| Variable | Uso |
+|---|---|
+| `DATABASE_URL` | Conexión a Neon (obligatoria para guardar datos) |
+| `ANTHROPIC_API_KEY` | Activa la retroalimentación con IA |
+| `ADMIN_TOKEN` | Clave del panel `/admin` y de la importación masiva |
+| `CONTACTO_PRIVACIDAD` | Correo que se muestra en la política de privacidad |
+| `MODERACION_PREVIA` | `1` para que nada se publique sin aprobación |
+| `AI_DAILY_LIMIT` | Máximo de llamadas a la IA al día (300 por defecto) |
 
-### Component Architecture
-- **Design System**: Custom design system based on Material Design principles
-- **Component Library**: Comprehensive set of reusable React components
-- **Layout Strategy**: Card-based layouts with consistent spacing using Tailwind units
-- **Responsive Design**: Mobile-first approach with adaptive layouts
-- **Accessibility**: ARIA compliant components with keyboard navigation support
+## Desarrollo
 
-### State Flow Management
-- **Multi-step Wizard**: Progressive disclosure pattern for user onboarding
-- **Chat State**: Immutable state updates with message history persistence
-- **Form Handling**: React Hook Form with Zod validation schemas
-- **Loading States**: Optimistic UI updates with typing indicators
-
-## External Dependencies
-
-### Database Infrastructure
-- **Neon Database**: Serverless PostgreSQL for production data storage
-- **Connection Pooling**: Built-in connection pooling through Neon's serverless driver
-- **Session Store**: PostgreSQL-backed session storage using connect-pg-simple
-
-### UI Component Libraries
-- **Radix UI**: Headless UI primitives for accessibility and behavior
-- **Lucide React**: Icon library for consistent iconography
-- **Date-fns**: Date manipulation utilities
-- **Class Variance Authority**: Type-safe variant API for component styling
-
-### Development Tools
-- **ESBuild**: Fast JavaScript bundler for production builds
-- **PostCSS**: CSS processing with Tailwind CSS integration
-- **TypeScript**: Static type checking across the entire application
-- **Despliegue**: Render (servidor web, ver render.yaml) y Neon (PostgreSQL)
-
-### Fonts and Assets
-- **Google Fonts**: Inter for UI elements and Source Sans Pro for content
-- **Image Assets**: Educational institution logos stored in attached_assets directory
-- **Font Loading**: Preconnected font resources for optimal loading performance
-
-### Build and Deployment
-- **Production Build**: Vite for client-side bundling, ESBuild for server bundling
-- **Static Assets**: Served from dist/public directory in production
-- **Environment Variables**: Database connection and configuration through environment variables
-- **Development Server**: Integrated Vite dev server with Express proxy
-## EDUCAbot v2 (diciembre 2026)
-
-- **Interfaz principal** (`client/index.html`): conversación guiada con retroalimentación de IA tras cada respuesta, revisión de los cuatro requisitos de Buena Práctica Docente, ficha editable antes de guardar, modo Aprender apoyado en el repositorio, plan de mejora, borrador automático en el navegador y descarga/carga en .json. La interfaz anterior sigue disponible en `/clasica.html`.
-- **IA en el servidor** (`server/ai.ts`): `POST /api/ai` con las instrucciones en el servidor. Se activa con el secreto `ANTHROPIC_API_KEY`. Opcionales: `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_QUICK`, `AI_DAILY_LIMIT` (por defecto 3000 llamadas/día) y límite de 60 llamadas cada 15 minutos por IP.
-- **Persistencia** (`server/storage.ts`): con `DATABASE_URL` se usa PostgreSQL (`DbStorage`); las tablas se crean solas y, si el repositorio está vacío, se cargan las 32 prácticas curadas. Sin `DATABASE_URL` se usa memoria (se pierde al reiniciar).
-- **Valoraciones**: solo se guardan las reales de los docentes; se eliminaron las valoraciones base generadas automáticamente. `GET /api/ratings/summary` devuelve media, número y últimos comentarios.
+```bash
+npm install
+npm run dev      # http://localhost:5000
+npm run build && npm start
+```

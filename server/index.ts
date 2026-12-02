@@ -64,7 +64,7 @@ const app = express();
  * facilitando posteriores análisis cualitativos y cuantitativos.
  */
 app.set("trust proxy", 1);
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: false }));
 
 /**
