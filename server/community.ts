@@ -12,13 +12,14 @@ const TABLES = {
   comments: `CREATE TABLE IF NOT EXISTS comments (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, text text NOT NULL, status text NOT NULL DEFAULT 'publicada', created_at timestamp NOT NULL DEFAULT now());
     ALTER TABLE comments ADD COLUMN IF NOT EXISTS util integer NOT NULL DEFAULT 0;`,
   followups: `CREATE TABLE IF NOT EXISTS followups (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, participant varchar, result text NOT NULL, text text, created_at timestamp NOT NULL DEFAULT now());`,
+  ia_feedback: `CREATE TABLE IF NOT EXISTS ia_feedback (id serial PRIMARY KEY, criterio text NOT NULL, estado text, motivo text, comentario text, area text, stage text, mode text, device varchar, participant varchar, created_at timestamp NOT NULL DEFAULT now());`,
   settings: `CREATE TABLE IF NOT EXISTS settings (key varchar PRIMARY KEY, value jsonb, updated_at timestamp NOT NULL DEFAULT now());`,
 };
 
 interface Store { insert(t: string, r: Row): Promise<Row>; list(t: string, where?: Row): Promise<Row[]>; update(t: string, id: number, r: Row): Promise<void>; getSetting(k: string): Promise<any>; setSetting(k: string, v: any): Promise<void>; }
 
 class Mem implements Store {
-  t: Record<string, Row[]> = { comments: [], followups: [] }; s: Record<string, any> = {}; n = 1;
+  t: Record<string, Row[]> = { comments: [], followups: [], ia_feedback: [] }; s: Record<string, any> = {}; n = 1;
   async insert(t: string, r: Row) { const row = { id: this.n++, status: t === "comments" ? "publicada" : undefined, created_at: new Date(), ...r }; this.t[t].push(row); return row; }
   async list(t: string, where: Row = {}) { return this.t[t].filter((r) => Object.entries(where).every(([k, v]) => r[k] === v)); }
   async update(t: string, id: number, r: Row) { const x = this.t[t].find((y) => y.id === id); if (x) Object.assign(x, r); }
@@ -83,6 +84,15 @@ export function registerCommunityRoutes(app: Express) {
     res.json(out);
   });
 
+  /* desacuerdo con la valoración de la IA (transparencia y fiabilidad) */
+  app.post("/api/ia-feedback", rateLimit(40, 60 * 60_000), async (req, res) => {
+    const b = req.body || {};
+    const criterio = str(b.criterio, 30);
+    if (!["innovadora", "efectiva", "sostenible", "replicable"].includes(criterio)) return res.status(400).json({ error: "criterio" });
+    await db.insert("ia_feedback", { criterio, estado: str(b.estado, 10) || null, motivo: str(b.motivo, 600) || null, comentario: str(b.comentario, 1000) || null, area: str(b.area, 30) || null, stage: str(b.stage, 20) || null, mode: str(b.mode, 20) || null, device: str(b.device, 60) || null, participant: str(b.participant, 12) || null });
+    res.status(201).json({ ok: true });
+  });
+
   /* retos del mes */
   app.get("/api/retos", async (_req, res) => res.json((await db.getSetting("retos")) || {}));
   app.put("/api/admin/retos", requireAdmin, async (req, res) => {
@@ -100,7 +110,7 @@ export function registerCommunityRoutes(app: Express) {
     res.json({ ok: true });
   });
   app.get("/api/admin/export/:what", requireAdmin, async (req, res, next) => {
-    const t = { comentarios: "comments", seguimientos: "followups" }[req.params.what];
+    const t = { comentarios: "comments", seguimientos: "followups", desacuerdos_ia: "ia_feedback" }[req.params.what];
     if (!t) return next();
     res.type("text/csv").attachment(`educabot-${req.params.what}.csv`).send(toCSV(await db.list(t)));
   });

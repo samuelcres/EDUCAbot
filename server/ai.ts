@@ -151,7 +151,7 @@ ${BPD}
 Práctica (${A}):
 ${fields(b.fields)}
 
-Devuelve solo JSON con las claves innovadora, efectiva, sostenible, replicable; cada una {"estado":"si"|"parcial"|"no","motivo":"una frase que explique qué hay o qué falta, citando lo que dijo la persona docente","pregunta":"si no es si, una pregunta concreta para completarlo"}. «efectiva» solo es "si" si hay una comparación concreta entre la situación inicial y los resultados.`,
+Devuelve solo JSON con las claves innovadora, efectiva, sostenible, replicable; cada una {"estado":"si"|"parcial"|"no","motivo":"una frase que explique qué hay o qué falta","evidencia":"cita literal y breve (máximo 20 palabras) de lo que escribió la persona docente en la que te basas; cadena vacía si no hay ninguna","pregunta":"si no es si, una pregunta concreta para completarlo"}. «efectiva» solo es "si" si hay una comparación concreta entre la situación inicial y los resultados.`,
         { maxTokens: 900 },
       );
       return parseJson(out);
@@ -163,7 +163,7 @@ Devuelve solo JSON con las claves innovadora, efectiva, sostenible, replicable; 
 Respuestas:
 ${fields(b.fields)}
 
-Aclaraciones posteriores del docente:
+Aclaraciones posteriores de la persona docente:
 ${(Array.isArray(b.extra) ? b.extra : []).slice(0, 10).map((t: unknown) => "- " + str(t, 1500)).join("\n") || "(ninguna)"}
 
 Devuelve solo JSON con las claves: titulo, necesidad, objetivos, desarrollo, recursos, lineaBase, resultados, innovacion, sostenibilidad, replicabilidad.`,
