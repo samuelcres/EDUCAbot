@@ -289,12 +289,12 @@ const FEM=/(elvira|helena|laura|luc[ií]a|m[oó]nica|paulina|marisol|sabina|dali
 const MASC=/(alvaro|álvaro|pablo|jorge|diego|juan|ra[uú]l|carlos|enrique|gerardo|dar[ií]o|tom[aá]s|arnau|miguel|sergio|alonso|andr[eé]s|jaime|eddy|reed|rocko|\bmale|hombre)/i;
 /* Preferencias por orden: la primera que exista en el dispositivo. La masculina por defecto
    es la que eligió el responsable del proyecto en Chrome («Google español»). */
+/* Voz única: Mónica (Apple). En dispositivos sin ella, la femenina en español más parecida. */
 const PREF={m:[/^google español$/i,/^eddy.*espa[nñ]a/i,/jorge/i,/[aá]lvaro.*(online|natural)/i,/pablo/i,/^eddy/i,/^reed/i,/juan|diego/i],
 f:[/m[oó]nica/i,/elvira.*(online|natural)/i,/helena|laura/i,/paulina/i,/^flo.*espa[nñ]a/i,/sandy|shelley/i,/google español de estados unidos/i]};
 const esVoices=()=>TTS?speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)&&!/grandma|grandpa|rocko|whisper/i.test(v.name)):[];
 function pickVoice(g){const V=esVoices();if(!V.length)return{v:null,pitch:1};
-const own=VOZ['v'+g]&&V.find(v=>v.name===VOZ['v'+g]);if(own)return{v:own,pitch:1};
-for(const re of PREF[g]){const v=V.find(x=>re.test(x.name));if(v)return{v,pitch:1}}
+g='f';for(const re of PREF[g]){const v=V.find(x=>re.test(x.name));if(v)return{v,pitch:1}}
 const want=V.filter(v=>(g==='m'?MASC:FEM).test(v.name)&&!(g==='m'?FEM:MASC).test(v.name));if(want.length)return{v:want[0],pitch:1};
 return{v:V[0],pitch:g==='m'?.85:1.05}}
 const plainTxt=t=>String(t||'').replace(/\*\*/g,'').replace(/^\s*[-•]\s+/gm,'').replace(/\[dato personal omitido\]/g,'dato omitido').replace(/[«»"]/g,'').replace(/\n+/g,'. ');
@@ -302,7 +302,7 @@ function stopSay(){if(TTS)speechSynthesis.cancel();SAYING=null;document.querySel
 function say(text,id){if(!TTS||VOZ.g==='off')return;const again=SAYING===id;stopSay();if(again)return;const u=new SpeechSynthesisUtterance(plainTxt(text));const p=pickVoice(VOZ.g);if(p.v){u.voice=p.v;u.lang=p.v.lang}else u.lang='es-ES';u.pitch=p.pitch;u.rate=.97;SAYING=id;const b=document.querySelector(`.say[data-say="${id}"]`);if(b)b.setAttribute('aria-pressed','true');u.onend=u.onerror=()=>{if(SAYING===id)stopSay()};speechSynthesis.speak(u)}
 if(TTS){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{if(S.view==='home'&&!document.activeElement?.closest?.('.voz'))vHome()}}
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-const vozCtl=()=>TTS?`<div class="voz" role="group" aria-label="Voz de EDUCAbot"><span class="mut">Voz de EDUCAbot:</span><span class="seg">${[['f','Femenina'],['m','Masculina'],['off','Sin voz']].map(([k,l])=>`<button data-voz="${k}" aria-pressed="${VOZ.g===k}">${l}</button>`).join('')}</span>${VOZ.g!=='off'&&esVoices().length?`<select id="vname" aria-label="Voz concreta" style="width:auto;font-size:13px;padding:4px 8px;min-height:30px">${esVoices().map(v=>`<option ${pickVoice(VOZ.g).v?.name===v.name?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`:''}${VOZ.g!=='off'?`<label><input type="checkbox" id="vauto" ${VOZ.auto?'checked':''}>Leer<span class="hide-s"> las respuestas</span> automáticamente</label>`:''}</div>`:'';
+const vozCtl=()=>TTS?`<div class="voz"><label><input type="checkbox" id="vauto" ${VOZ.auto?'checked':''}>Leer en voz alta las respuestas de EDUCAbot</label></div>`:'';
 
 /* ---------- pictogramas de cartulina (SVG propios) ---------- */
 const ILL={
@@ -475,7 +475,7 @@ $('#imp').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!
 async function loadExps(){try{const L=await api('/api/experiences');EXPS=L.map(fromApi).filter(e=>e.titulo&&AREAS[e.area])}catch{toast('No se pudo cargar el repositorio de experiencias.')}
 if(S.view==='home')vHome();else if(S.view==='repo')S.redrawRepo?.();else if(S.view==='area')vArea()}
 async function loadRates(){try{const R=await api('/api/ratings/summary');AVG=Object.fromEntries(Object.entries(R).map(([k,v])=>[k,{a:v.average,n:v.count,c:v.comments||[],t:v.tried||0}]))}catch{}if(S.view==='repo')S.redrawRepo?.()}
-MINE=LS.get('mine')||{};VOZ={...VOZ,...(LS.get('voz')||{})};DRAFT=LS.get('borrador');DID=LS.get('did')||'';if(!DID){DID=(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));LS.set('did',DID)}
+MINE=LS.get('mine')||{};VOZ={g:'f',auto:!!(LS.get('voz')||{}).auto};DRAFT=LS.get('borrador');DID=LS.get('did')||'';if(!DID){DID=(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));LS.set('did',DID)}
 render();
 api('/api/ai/status').then(r=>{AI=!!r.enabled&&!r.paused;if(S.view==='home')vHome()}).catch(()=>{});
 loadExps();loadRates();
