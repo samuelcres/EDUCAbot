@@ -19,6 +19,7 @@ export interface IStorage {
   getExperience(id: string, includeAll?: boolean): Promise<Experience | undefined>;
   createExperience(experience: InsertExperience, editHash?: string): Promise<Experience>;
   setExperienceStatus(id: string, status: string): Promise<Experience | undefined>;
+  setCriteria(id: string, criteria: Record<string, unknown>): Promise<void>;
   /** Aportaciones cuya clave de edición (hash) coincide: «Mis aportaciones» */
   findByEditHashes(hashes: string[]): Promise<(Experience & { editHash: string })[]>;
   /** Actualiza campos si el hash de la clave coincide; devuelve undefined si no */
@@ -144,6 +145,11 @@ export class MemStorage implements IStorage {
   async getExperience(id: string, includeAll = false): Promise<Experience | undefined> {
     const e = this.experiences.get(id);
     return e && (includeAll || e.status === "publicada") ? e : undefined;
+  }
+
+  async setCriteria(id: string, criteria: Record<string, unknown>) {
+    const e = this.experiences.get(id);
+    if (e) e.criteria = criteria;
   }
 
   async setExperienceStatus(id: string, status: string): Promise<Experience | undefined> {
@@ -367,6 +373,10 @@ export class DbStorage implements IStorage {
       [id],
     );
     return rows[0] ? this.toExperience(rows[0]) : undefined;
+  }
+  async setCriteria(id: string, criteria: Record<string, unknown>) {
+    await this.ready;
+    await this.pool.query("UPDATE experiences SET criteria=$2 WHERE id=$1", [id, JSON.stringify(criteria)]);
   }
   async setExperienceStatus(id: string, status: string) {
     await this.ready;
