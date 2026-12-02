@@ -6,10 +6,10 @@
  * servidor y el endpoint no puede usarse como un chat genérico.
  *
  * Variables de entorno:
- * - ANTHROPIC_API_KEY  (obligatoria para activar la IA; se configura en Secrets de Replit)
+ * - ANTHROPIC_API_KEY  (obligatoria para activar la IA; variable de entorno del servicio en Render)
  * - ANTHROPIC_MODEL    (opcional, modelo principal; por defecto claude-sonnet-5-5)
  * - ANTHROPIC_MODEL_QUICK (opcional, modelo rápido; por defecto claude-haiku-5-5)
- * - AI_DAILY_LIMIT     (opcional, máximo de llamadas al día en todo el servidor; por defecto 3000)
+ * - AI_DAILY_LIMIT     (opcional, máximo de llamadas al día en todo el servidor; por defecto 300)
  */
 
 import type { Express, Request } from "express";
@@ -18,7 +18,16 @@ import { redactPersonalData } from "@shared/pii";
 
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const MODEL_QUICK = process.env.ANTHROPIC_MODEL_QUICK || "claude-haiku-5-5";
-const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 3000);
+const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 300);
+
+/**
+ * Si Anthropic responde que no queda saldo o que la clave no es válida, la IA se
+ * pausa durante un rato para no seguir haciendo llamadas que van a fallar; la web
+ * sigue funcionando con el guion básico.
+ */
+let pausedUntil = 0;
+const PAUSE_MS = 30 * 60_000;
+const aiPaused = () => Date.now() < pausedUntil;
 
 const AREAS: Record<string, string> = {
   diversidad: "Atención a la Diversidad",
@@ -91,6 +100,11 @@ async function claude(prompt: string, opts: { quick?: boolean; maxTokens?: numbe
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
+    if (/credit balance|billing|insufficient/i.test(body) || res.status === 401 || res.status === 403) {
+      pausedUntil = Date.now() + PAUSE_MS;
+      console.error(`[ai] IA en pausa ${PAUSE_MS / 60_000} min: ${res.status} ${body.slice(0, 200)}`);
+      throw Object.assign(new Error("ai_unavailable"), { status: 503 });
+    }
     throw Object.assign(new Error(`Anthropic ${res.status}: ${body.slice(0, 300)}`), { status: res.status });
   }
   const data: any = await res.json();
@@ -151,6 +165,18 @@ Devuelve solo JSON con las claves: titulo, necesidad, objetivos, desarrollo, rec
       );
       return parseJson(out);
     }
+    case "consejo": {
+      const out = await claude(
+        `Un/a docente de primaria comparte un consejo breve del día a día, como lo contaría en la sala de profesores. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como un consejo a un compañero) y anonimizando cualquier nombre de persona o centro.
+
+Área elegida por el docente: ${A}
+Consejo: """${str(b.text, 2000)}"""
+
+Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué hacer, en 1-2 frases", "paraque": "para qué sirve o qué se consigue, según lo que dijo; vacío si no lo dice", "cuando": "en qué momento o situación aplicarlo; vacío si no lo dice", "etiquetas": ["2 a 4 etiquetas cortas en minúscula"], "area": "la más adecuada de diversidad|metodologia|convivencia|evaluacion", "crecer": "una frase que le diga qué requisito de Buena Práctica (innovadora, efectiva, sostenible o replicable) podría trabajar primero si quisiera convertirlo en práctica, y una pregunta concreta para empezar"}`,
+        { quick: true, maxTokens: 600 },
+      );
+      return parseJson(out);
+    }
     case "plan": {
       const text = await claude(
         `A partir de esta conversación con un/a docente de primaria (${A}, modo ${b.mode === "share" ? "compartir su práctica" : "aprender de otros"}), elabora un plan de mejora personal breve. Usa exactamente estas secciones en negrita (**así**), cada una con 2-4 viñetas «- » concretas y realistas: **Fortalezas**, **Aspectos a mejorar**, **Próximos pasos (este trimestre)**, **Cómo saber si funciona** (indicadores observables). Basa todo en lo que dijo el docente; no inventes datos.
@@ -165,9 +191,10 @@ ${transcript(b.messages, 40)}`,
       let ctx = "";
       if (b.mode === "learn") {
         const exps = await storage.getExperiencesByArea(area(b.area));
+        const KIND: Record<string, string> = { consejo: "Consejo de aula", experiencia: "Experiencia", buena_practica: "Buena Práctica Docente" };
         ctx = exps
           .slice(0, 30)
-          .map((e) => `- ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`)
+          .map((e) => `- [${KIND[e.kind] || "Experiencia"}] ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`)
           .join("\n");
       }
       const sel = b.selected && typeof b.selected === "object"
@@ -178,7 +205,7 @@ ${transcript(b.messages, 40)}`,
 Repositorio de experiencias de compañeros/as de esta área:
 ${ctx || "(vacío)"}${sel}
 
-Instrucciones: responde al último mensaje del docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
+Instrucciones: responde al último mensaje del docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Un «Consejo de aula» es saber práctico de un compañero sin evidencias recogidas («un compañero aconseja…»); una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes un consejo como algo comprobado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
 
 Conversación:
 ${transcript(b.messages)}`
@@ -198,19 +225,20 @@ Responde brevemente (máximo 120 palabras) a su último mensaje y recuérdale, s
 
 export function registerAiRoutes(app: Express) {
   app.get("/api/ai/status", (_req, res) => {
-    res.json({ enabled: Boolean(process.env.ANTHROPIC_API_KEY) });
+    res.json({ enabled: Boolean(process.env.ANTHROPIC_API_KEY), paused: aiPaused() });
   });
 
   app.post("/api/ai", async (req, res) => {
     if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "ai_disabled" });
+    if (aiPaused()) return res.status(503).json({ error: "ai_unavailable" });
     if (!allowed(req)) return res.status(429).json({ error: "rate_limited" });
     const task = typeof req.body?.task === "string" ? req.body.task : "";
     try {
       res.json(await runTask(task, req.body || {}));
     } catch (err: any) {
       console.error("[ai]", task, err?.message);
-      const status = err?.status === 400 ? 400 : err?.status === 429 || err?.status === 529 ? 429 : 502;
-      res.status(status).json({ error: status === 429 ? "rate_limited" : "ai_error" });
+      const status = err?.status === 400 ? 400 : err?.status === 503 ? 503 : err?.status === 429 || err?.status === 529 ? 429 : 502;
+      res.status(status).json({ error: status === 429 ? "rate_limited" : status === 503 ? "ai_unavailable" : "ai_error" });
     }
   });
 }

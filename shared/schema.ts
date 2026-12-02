@@ -19,7 +19,7 @@
  */
 
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, jsonb, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -145,6 +145,30 @@ export const experiences = pgTable("experiences", {
    */
   results: text("results"),
 
+  /**
+   * Nivel de madurez del conocimiento compartido (escalera de madurez):
+   * - "consejo": saber práctico breve del oficio (qué hacer, para qué, cuándo)
+   * - "experiencia": práctica descrita que aún no reúne los cuatro requisitos BPD
+   * - "buena_practica": práctica que la revisión con IA considera innovadora,
+   *   efectiva, sostenible y replicable
+   */
+  kind: text("kind").notNull().default("experiencia"),
+
+  /** Campos de la ficha por separado (necesidad, objetivos… o que/paraque/cuando en los consejos) */
+  fields: jsonb("fields"),
+
+  /** Resultado de la revisión de requisitos BPD: {innovadora:{estado,motivo}, …} */
+  criteria: jsonb("criteria"),
+
+  /** Etiquetas libres (p. ej. "recreo", "observación informal") */
+  tags: text("tags").array(),
+
+  /** Consejo o experiencia del que nace esta aportación (trazabilidad tácito → explícito) */
+  parentId: varchar("parent_id"),
+
+  /** Moderación: "publicada" | "pendiente" | "oculta". Solo las publicadas se muestran. */
+  status: text("status").notNull().default("publicada"),
+
   /** 
    * Timestamp de creación de la experiencia
    * Fundamental para análisis temporal de la colaboración docente:
@@ -207,6 +231,9 @@ export const ratings = pgTable("ratings", {
    * aportando datos cualitativos para el análisis de la investigación.
    */
   comment: text("comment"),
+
+  /** El docente indica que ha probado la experiencia o el consejo en su aula */
+  tried: boolean("tried").notNull().default(false),
   
   /** 
    * Timestamp de la valoración
@@ -249,10 +276,22 @@ export const insertUserSchema = createInsertSchema(users).pick({
  * - subject: opcional, permite experiencias interdisciplinares
  * - authorId: opcional, preserva posibilidad de anonimato completo
  */
-export const insertExperienceSchema = createInsertSchema(experiences).omit({
-  id: true,
-  createdAt: true,
-});
+export const EXPERIENCE_KINDS = ["consejo", "experiencia", "buena_practica"] as const;
+export const EXPERIENCE_STATUSES = ["publicada", "pendiente", "oculta"] as const;
+
+export const insertExperienceSchema = createInsertSchema(experiences)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    kind: z.enum(EXPERIENCE_KINDS).default("experiencia"),
+    status: z.enum(EXPERIENCE_STATUSES).default("publicada"),
+    fields: z.record(z.string(), z.unknown()).nullish(),
+    criteria: z.record(z.string(), z.unknown()).nullish(),
+    tags: z.array(z.string().max(40)).max(12).nullish(),
+    parentId: z.string().max(64).nullish(),
+  });
 
 /**
  * Esquema de validación para inserción de nuevas valoraciones
@@ -274,6 +313,7 @@ export const insertRatingSchema = createInsertSchema(ratings)
   .extend({
     /** Validación estricta de escala Likert 1-5 para consistencia en análisis estadístico */
     rating: z.number().int().min(1).max(5),
+    tried: z.boolean().default(false),
   });
 
 // ============================================================================
@@ -299,7 +339,7 @@ export type User = typeof users.$inferSelect;
  * Garantiza consistencia en la captura de experiencias educativas
  * Incluye validación de campos opcionales para máxima flexibilidad
  */
-export type InsertExperience = z.infer<typeof insertExperienceSchema>;
+export type InsertExperience = z.input<typeof insertExperienceSchema>;
 
 /**
  * Tipo completo de experiencia incluyendo timestamps y IDs autogenerados
@@ -313,7 +353,7 @@ export type Experience = typeof experiences.$inferSelect;
  * Incluye validación estricta de escala Likert para integridad de datos
  * Soporta tanto valoraciones identificadas como anónimas
  */
-export type InsertRating = z.infer<typeof insertRatingSchema>;
+export type InsertRating = z.input<typeof insertRatingSchema>;
 
 /**
  * Tipo completo de valoración incluyendo metadatos temporales
