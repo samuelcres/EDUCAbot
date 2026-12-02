@@ -429,15 +429,21 @@ const MASC=/(alvaro|álvaro|pablo|jorge|diego|juan|ra[uú]l|carlos|enrique|gerar
    es la que eligió el responsable del proyecto en Chrome («Google español»). */
 /* Voz única: Mónica (Apple). En dispositivos sin ella, la femenina en español más parecida. */
 const PREF={m:[/^google español$/i,/^eddy.*espa[nñ]a/i,/jorge/i,/[aá]lvaro.*(online|natural)/i,/pablo/i,/^eddy/i,/^reed/i,/juan|diego/i],
-f:[/m[oó]nica/i,/elvira.*(online|natural)/i,/helena|laura/i,/paulina/i,/^flo.*espa[nñ]a/i,/sandy|shelley/i,/google español de estados unidos/i]};
+f:[/m[oó]nica.*(premium|mejorada|enhanced)/i,/(elvira|abril|esperanza|irene|triana|vera|laura|helena|ximena|dalia).*(natural|neural|online)/i,/(premium|mejorada|enhanced)/i,/m[oó]nica/i,/elvira.*(online|natural)/i,/helena|laura/i,/paulina/i,/^flo.*espa[nñ]a/i,/sandy|shelley/i,/google español de estados unidos/i]};
 const esVoices=()=>TTS?speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)&&!/grandma|grandpa|rocko|whisper/i.test(v.name)):[];
 function pickVoice(g){const V=esVoices();if(!V.length)return{v:null,pitch:1};
 g='f';for(const re of PREF[g]){const v=V.find(x=>re.test(x.name));if(v)return{v,pitch:1}}
 const want=V.filter(v=>(g==='m'?MASC:FEM).test(v.name)&&!(g==='m'?FEM:MASC).test(v.name));if(want.length)return{v:want[0],pitch:1};
 return{v:V[0],pitch:g==='m'?.85:1.05}}
-const plainTxt=t=>String(t||'').replace(/\*\*/g,'').replace(/^\s*[-•]\s+/gm,'').replace(/\[dato personal omitido\]/g,'dato omitido').replace(/[«»"]/g,'').replace(/\n+/g,'. ');
-function stopSay(){if(TTS)speechSynthesis.cancel();SAYING=null;document.querySelectorAll('.say[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'))}
-function say(text,id){if(!TTS||VOZ.g==='off')return;const again=SAYING===id;stopSay();if(again)return;const u=new SpeechSynthesisUtterance(plainTxt(text));const p=pickVoice(VOZ.g);if(p.v){u.voice=p.v;u.lang=p.v.lang}else u.lang='es-ES';u.pitch=p.pitch;u.rate=.97;SAYING=id;const b=document.querySelector(`.say[data-say="${id}"]`);if(b)b.setAttribute('aria-pressed','true');u.onend=u.onerror=()=>{if(SAYING===id)stopSay()};speechSynthesis.speak(u)}
+const plainTxt=t=>String(t||'').replace(/(\p{L}+)a\/o\b/gu,'$1a o $1o').replace(/\bun\/a\b/g,'un').replace(/\/as?\b/g,'').replace(/\*\*/g,'').replace(/^\s*[-•]\s+/gm,'').replace(/\[dato personal omitido\]/g,'dato omitido').replace(/[«»"]/g,'').replace(/\n+/g,'. ');
+function stopSay(){if(TTS)speechSynthesis.cancel();if(AUD){AUD.onerror=null;AUD.pause()}SAYING=null;document.querySelectorAll('.say[aria-pressed=true]').forEach(b=>b.setAttribute('aria-pressed','false'))}
+let AUD=null;
+function say(text,id,rec){if(!TTS&&!rec)return;const again=SAYING===id;stopSay();if(again)return;SAYING=id;const b=document.querySelector(`.say[data-say="${id}"]`);if(b)b.setAttribute('aria-pressed','true');
+if(rec){AUD=AUD||new Audio();AUD.onended=()=>{if(SAYING===id)stopSay()};AUD.onerror=()=>{if(SAYING===id){SAYING=null;synth(text,id)}};AUD.src=rec;AUD.play().catch(()=>{if(SAYING===id){SAYING=null;synth(text,id)}});return}
+synth(text,id)}
+function synth(text,id){if(!TTS)return;SAYING=id;const p=pickVoice('f'),nat=p.v&&/(premium|mejorada|enhanced|natural|neural|online)/i.test(p.v.name);
+const parts=plainTxt(text).replace(/\.\s+/g,'.|').replace(/([:;])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean);
+parts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);if(p.v){u.voice=p.v;u.lang=p.v.lang}else u.lang='es-ES';u.pitch=nat?1:1.04;u.rate=nat?1:.93;if(i===parts.length-1)u.onend=u.onerror=()=>{if(SAYING===id)stopSay()};speechSynthesis.speak(u)})}
 if(TTS){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{if(S.view==='home'&&!document.activeElement?.closest?.('.voz'))vHome()}}
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 const vozCtl=()=>TTS?`<div class="voz"><label><input type="checkbox" id="vauto" ${VOZ.auto?'checked':''}>Leer en voz alta las respuestas de EDUCAbot</label></div>`:'';
@@ -726,6 +732,8 @@ const TOUR=[
 ['.home .links','Tu espacio','En «Mis aportaciones» editas o retiras lo que publiques. En «Mi participación» decides si colaboras, de forma voluntaria y anónima, con la investigación. Y en «EDUCAbot en datos» ves lo que la comunidad ha compartido.'],
 ['.top [data-act=guide]','Cuando quieras','Puedes volver a ver esta presentación desde «Cómo funciona». Para comenzar, pulsa «Empezar». Gracias por compartir tu experiencia.']];
 let TS=null;
+/* Grabaciones opcionales con voz humana: client/public/audio/tour/01.mp3 … 10.mp3. Si faltan, se usa la voz del dispositivo. */
+let TREC=[];fetch('/audio/tour/manifest.json').then(r=>r.ok?r.json():[]).then(L=>{TREC=Array.isArray(L)?L.map(f=>f?'/audio/tour/'+f:null):[]}).catch(()=>{});
 function openTour(){if(S.view!=='home'){go('home');setTimeout(openTour,500);return}stopSay();TS={i:0,n:0,t:null};const d=document.createElement('div');d.className='tour';d.id='tour';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Presentación de EDUCAbot');document.body.append(d);drawTour();addEventListener('resize',placeTour);addEventListener('keydown',tourKey)}
 function tourKey(e){if(!TS)return;if(e.key==='Escape')closeTour();else if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();tourNext()}else if(e.key==='ArrowLeft'&&TS.i>0){TS.i--;drawTour()}}
 function closeTour(){const d=$('#tour');if(d)d.remove();clearInterval(TS?.t);TS=null;stopSay();LS.set('tourSeen',1);removeEventListener('resize',placeTour);removeEventListener('keydown',tourKey)}
@@ -739,9 +747,9 @@ const el=sel&&document.querySelector(sel);if(el){const r=el.getBoundingClientRec
 placeTour();setTimeout(placeTour,350);
 const T=$('#tour .t'),who=$('#tour .who');clearInterval(TS.t);TS.n=red?txt.length:0;T.textContent=red?txt:'';who.classList.add('talk');
 if(!red)TS.t=setInterval(()=>{TS.n=Math.min(txt.length,TS.n+2);T.textContent=txt.slice(0,TS.n);if(TS.n>=txt.length){clearInterval(TS.t);if(!SAYING)who.classList.remove('talk')}},28);else who.classList.remove('talk');
-if(vo)say(h+'. '+txt,'tour');
+if(vo)say(h+'. '+txt,'tour'+TS.i,TREC[TS.i]);
 $('#tour .catch').onclick=tourNext;$('#tr-n').onclick=tourNext;const sk=$('#tr-skip');if(sk)sk.onclick=closeTour;const b=$('#tr-b');if(b)b.onclick=()=>{TS.i--;drawTour()};
-const v=$('#tr-v');if(v)v.onclick=()=>{const on=!LS.get('tourVoz');LS.set('tourVoz',on?1:null);v.setAttribute('aria-pressed',on);v.innerHTML=SPK+(on?'Silenciar':'Escuchar');if(on)say(h+'. '+txt,'tour');else stopSay()};
+const v=$('#tr-v');if(v)v.onclick=()=>{const on=!LS.get('tourVoz');LS.set('tourVoz',on?1:null);v.setAttribute('aria-pressed',on);v.innerHTML=SPK+(on?'Silenciar':'Escuchar');if(on)say(h+'. '+txt,'tour'+TS.i,TREC[TS.i]);else stopSay()};
 $('#tr-n').focus()}
 
 /* ---------- centro de casos: resolver o plantear ---------- */
