@@ -193,6 +193,37 @@ Devuelve solo JSON: {"titulo": "título breve", "situacion": "la situación en 3
       );
       return parseJson(out);
     }
+    case "clasificar": {
+      const act = b.actual && typeof b.actual === "object" ? b.actual : {};
+      const op = b.opciones && typeof b.opciones === "object" ? b.opciones : {};
+      const list = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 30) : []) as string[];
+      const cP = list(op.cursosPrimaria), cS = list(op.cursosSecundaria), mP = list(op.materiasPrimaria), mS = list(op.materiasSecundaria);
+      const out = await claude(
+        `Clasifica lo que escribe un/a docente para guardarlo en el sitio adecuado de un repositorio. Ahora mismo está en: ámbito «${str(act.ambito, 20)}», etapa «${str(act.etapa, 20)}», curso «${str(act.curso, 40) || "sin indicar"}», materia «${str(act.materia, 80) || "sin indicar"}».
+
+Texto: """${str(b.text, 3000)}"""
+
+Ámbitos: diversidad (Atención a la Diversidad: inclusión, NEAE, adaptaciones, PDC, refuerzo), metodologia (Metodología: cómo se enseña, técnicas, proyectos, recursos), convivencia (Convivencia: clima, conflictos, normas, emociones, acoso, relaciones), evaluacion (Evaluación: instrumentos, criterios, calificación, retroalimentación).
+Cursos de Primaria: ${cP.join(" | ")}
+Cursos de Secundaria: ${cS.join(" | ")}
+Materias de Primaria: ${mP.join(" | ")}
+Materias o ámbitos de Secundaria: ${mS.join(" | ")}
+
+Propón un cambio SOLO si el texto lo indica con claridad (por ejemplo, habla sobre todo de conflictos y está en Metodología, o menciona «mis alumnos de 2.º de ESO» y está en Primaria). Si dudas, mantén lo actual. Para curso y materia, elige exactamente una opción de las listas de la etapa propuesta, o deja cadena vacía si el texto no lo dice.
+
+Devuelve solo JSON: {"ambito": "clave", "etapa": "primaria|secundaria", "curso": "opción o vacío", "materia": "opción o vacío", "motivo": "una frase breve que explique la sugerencia, o vacío si no hay cambio"}`,
+        { quick: true, maxTokens: 300 },
+      );
+      const r = parseJson(out);
+      const etapa = r.etapa === "secundaria" ? "secundaria" : r.etapa === "primaria" ? "primaria" : "";
+      return {
+        ambito: AREAS[r.ambito] ? r.ambito : "",
+        etapa,
+        curso: (etapa === "secundaria" ? cS : cP).includes(r.curso) ? r.curso : "",
+        materia: (etapa === "secundaria" ? mS : mP).includes(r.materia) ? r.materia : "",
+        motivo: typeof r.motivo === "string" ? r.motivo.slice(0, 240) : "",
+      };
+    }
     case "caso_propio": {
       const out = await claude(
         `Un/a docente de ${ETAPA} quiere plantear a otros compañeros/as una situación real de su aula o centro para recibir propuestas de gestión. Ordena y redacta mejor su exposición, en tercera persona, clara y breve, SIN añadir hechos que no haya contado. Anonimiza por completo: sustituye nombres de alumnado, familias o docentes por iniciales, y elimina el nombre del centro, la localidad o cualquier dato que permita identificar a alguien.
