@@ -239,6 +239,21 @@ Devuelve solo JSON: {"titulo": "título breve y neutro", "situacion": "contexto 
       r.ambitos = (Array.isArray(r.ambitos) ? r.ambitos : []).filter((x: unknown) => typeof x === "string" && AREAS[x]).slice(0, 4);
       return r;
     }
+    case "observacion": {
+      const o = (b.obs && typeof b.obs === "object" ? b.obs : {}) as Record<string, unknown>;
+      const out = await claude(
+        `Ayuda a redactar el informe posterior de una observación entre iguales entre dos docentes (${A}). Es retroalimentación horizontal, de colega a colega, no una evaluación: cálida, concreta, basada SOLO en las evidencias registradas y sin juicios sobre la persona. Usa lenguaje inclusivo. No inventes nada que no aparezca en las notas.
+
+Foco acordado antes de la observación: ${str(o.foco, 600) || "(no indicado)"}
+Evidencias que se iban a recoger: ${str(o.evidencias, 600) || "(no indicado)"}
+Notas tomadas durante la observación:
+${str(o.notas, 4000) || "(sin notas)"}
+
+Devuelve solo JSON: {"fortalezas":"2-3 fortalezas observadas, cada una ligada a una evidencia concreta, en viñetas con «- »","preguntas":"2 preguntas abiertas para la conversación posterior, en viñetas","propuestas":"1-2 propuestas de mejora concretas y realizables relacionadas con el foco, en viñetas","objetivo":"un objetivo de mejora breve y observable para el siguiente ciclo"}`,
+        { maxTokens: 900 },
+      );
+      return parseJson(out);
+    }
     case "caso_ayuda": {
       const text = await claude(
         `Un/a docente de ${ETAPA} plantea esta situación a sus colegas (${A}):
@@ -274,11 +289,14 @@ ${transcript(b.messages, 40)}`,
     case "chat": {
       let ctx = "";
       if (b.mode === "learn") {
-        const exps = await storage.getExperiencesByArea(area(b.area));
+        const all = (await storage.getExperiencesByArea(area(b.area))).filter((e: any) => !e.fields?.circulo);
+        const st = b.etapa === "secundaria" ? "secundaria" : "primaria";
+        const same = all.filter((e: any) => (e.stage || "primaria") === st);
+        const exps = same.length ? same : all;
         const KIND: Record<string, string> = { consejo: "Recomendación", experiencia: "Experiencia", buena_practica: "Buena Práctica Docente" };
         ctx = exps
           .slice(0, 30)
-          .map((e) => `- [${KIND[e.kind] || "Experiencia"}] ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`)
+          .map((e: any) => `- [${KIND[e.kind] || "Experiencia"}${e.authorId === "ejemplo" ? ", ejemplo ilustrativo redactado por EDUCAbot, no es una aportación real" : ""}${(e.stage || "primaria") !== st ? ", de " + (e.stage === "secundaria" ? "Secundaria" : "Primaria") : ""}] ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`)
           .join("\n");
       }
       const sel = b.selected && typeof b.selected === "object"
@@ -289,11 +307,11 @@ ${transcript(b.messages, 40)}`,
 Repositorio de experiencias de colegas de esta área:
 ${ctx || "(vacío)"}${sel}
 
-Instrucciones: responde al último mensaje del docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Una «Recomendación» es saber práctico de un compañero sin evidencias recogidas («un compañero recomienda…»); una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes una recomendación como algo comprobado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
+Instrucciones: responde al último mensaje de la persona docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Una «Recomendación» es saber práctico de una o un colega sin evidencias recogidas («una persona del profesorado recomienda…»); si una experiencia es un ejemplo ilustrativo, preséntala como ejemplo y no como algo que hizo un o una docente; una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes una recomendación como algo comprobado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
 
 Conversación:
 ${transcript(b.messages)}`
-        : `El/la docente ya ha terminado de describir su práctica (${A}):
+        : `La persona docente ya ha terminado de describir su práctica (${A}):
 ${fields(b.fields)}
 
 Conversación reciente:
