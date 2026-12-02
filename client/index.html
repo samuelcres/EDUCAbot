@@ -82,6 +82,12 @@ section.home>.panel{align-self:center}
 .panel .ping{animation:ping 1.2s ease-out 1;border-color:var(--pc)!important}
 .hb-g{fill:var(--card)}.hb-t{fill:var(--ink);font:13.5px Lexend,system-ui,sans-serif}.hb-k{font:600 11px Lexend,system-ui,sans-serif}.hn-c{fill:var(--card)}.hn-l{stroke:var(--line)}
 
+/* marca de agua: la red de la portada, discreta, en el resto de pantallas */
+#wm{position:fixed;left:14px;bottom:12px;width:170px;height:118px;pointer-events:none;z-index:0;opacity:.13;transition:opacity .5s;display:none}
+#wm.on{display:block}#wm.lit{opacity:.55}
+#wm .wl{stroke:var(--mut)}#wm .wn{fill:var(--card)}
+body[data-view=chat] #wm{bottom:78px}
+@media(max-width:960px),(prefers-reduced-motion:reduce){#wm,#wm.on{display:none}}
 .k-caso{background:light-dark(#fef3c7,#3a2a0c);color:light-dark(#92400e,#fcd34d)}
 .k-bp{background:light-dark(#dcfce7,#0f2e1c);color:var(--ok)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -434,7 +440,7 @@ const TIPF=[['que','Qué hacer'],['paraque','Para qué sirve'],['cuando','Cuánd
 const CASEF=[['situacion','La situación'],['intentado','Lo que ya se ha intentado'],['pregunta','Lo que pregunta a sus compañeros']];
 let S={view:'home'}, EXPS=[], AVG={}, MINE={}, AI=false, DRAFT=null, DID='';
 const LS={get(k){try{return JSON.parse(localStorage.getItem('educabot.'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('educabot.'+k):localStorage.setItem('educabot.'+k,JSON.stringify(v))}catch{}}};
-async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:undefined);if(!r.ok){const e=await r.json().catch(()=>({}));throw {code:e.error||'error',status:r.status}}return r.json()}
+async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:undefined);if(!r.ok){const e=await r.json().catch(()=>({}));throw {code:e.error||'error',status:r.status}}if(body&&/^\/api\/(experiences|ratings|retos|followups|comments|casos)/.test(url))setTimeout(()=>wmPing('#e8b923'),400);return r.json()}
 const ai=(task,data)=>AI?api('/api/ai',{task,etapa:S.etapa,curso:S.ciclo||'',materia:S.materia||'',...data}).catch(e=>{if(e.code==='ai_unavailable'&&AI){AI=false;toast('La IA está en pausa ahora mismo; EDUCAbot sigue con el guion básico.')}throw e}):Promise.reject({code:'ai_disabled'});
 /* Convierte una experiencia de la API (title, content, …) al formato de la interfaz */
 const LBL={'necesidad detectada':'necesidad','necesidad':'necesidad','objetivos':'objetivos','desarrollo':'desarrollo','metodología':'desarrollo','recursos':'recursos','situación de partida':'lineaBase','situación inicial':'lineaBase','resultados':'resultados','efectividad':'resultados','innovación':'innovacion','sostenibilidad':'sostenibilidad','replicabilidad':'replicabilidad','ciclo':'ciclo','etapa':'etapa','curso':'ciclo','materia':'materia','área lomloe':'materia','qué hacer':'que','para qué':'paraque','cuándo':'cuando'};
@@ -585,7 +591,7 @@ $('#crit').innerHTML=Object.entries(BPD).map(([k,b])=>{let st,h;if(ai&&ai[k]){st
 function addMsg(text,isBot){const m={text,bot:isBot,ts:now()};S.msgs.push(m);drawChat();if(isBot&&VOZ.auto&&VOZ.g!=='off')say(text,S.msgs.length-1);return m}
 function bot(text,delay=900){S.lastBot=Date.now()+delay;S.typing=true;drawChat();return new Promise(r=>setTimeout(()=>{S.typing=false;addMsg(text,true);saveDraft();r()},delay))}
 async function send(text){if(hasPD(text)){addMsg(maskPD(text),false);return bot('He detectado lo que parecen datos de carácter personal (un correo, un DNI, un teléfono o el nombre de un centro). Por protección de datos los he ocultado y no se guardarán. ¿Puedes volver a escribir tu respuesta de forma anónima?')}
-addMsg(text,false);log('user_msg',{mode:S.mode,phase:S.phase||null,chars:text.length,segundos:S.lastBot?Math.round((Date.now()-S.lastBot)/1000):null});
+addMsg(text,false);wmPing(AREAS[S.area]?.c&&NCOL[Object.keys(AREAS).indexOf(S.area)]);log('user_msg',{mode:S.mode,phase:S.phase||null,chars:text.length,segundos:S.lastBot?Math.round((Date.now()-S.lastBot)/1000):null});
 try{if(S.mode==='share')await shareTurn(text);else await learnTurn()}catch(err){console.error(err);S.typing=false;S.streaming=false;await bot(err?.code==='rate_limited'?'Ahora mismo hay muchas peticiones a la IA. Espera un momento y vuelve a intentarlo.':err?.code==='ai_unavailable'?'La IA está en pausa ahora mismo. Seguimos con el guion básico: '+(Q[S.phase]||'¿quieres contarme algo más?'):'No he podido procesar la respuesta con la IA. Sigamos: '+(Q[S.phase]||'¿quieres contarme algo más?'),200)}
 saveDraft();pushConv()}
 const BASE='Eres EDUCAbot, un compañero docente experto en Educación Primaria en Andalucía que ofrece retroalimentación horizontal: de igual a igual, cálida, concreta y breve. Escribes en español de España, tuteas, sin emojis ni encabezados. Nunca inventas datos, resultados, cifras, autores ni normativa concreta. No pides ni repites datos personales.';
@@ -823,6 +829,19 @@ function chatPlace(text){classify(text,{ambito:S.area,etapa:S.etapa,curso:S.cicl
 S.sugApply=()=>{applyPlace(d);S.switchSug=null;vChat();bot(S.mode==='learn'?`De acuerdo: ahora me apoyo en las experiencias de **${sugText(d)}**.`:`De acuerdo: tu experiencia se guardará en **${sugText(d)}**.`,200)};S.sugDrop=()=>{S.switchSug=null;drawChat()}})}
 
 
+
+/* ---------- marca de agua: lo que aportas se suma a la red ---------- */
+const WM={n:[[20,70],[52,22],[96,14],[140,34],[154,80],[118,104],[70,104],[88,60]]};
+function wmInit(){if($('#wm'))return;const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.id='wm';svg.setAttribute('viewBox','0 0 170 118');svg.setAttribute('aria-hidden','true');
+ const L=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,0],[7,1],[7,3],[7,5],[7,6],[0,7],[2,7],[4,7]];
+ svg.innerHTML=L.map(([a,b])=>`<line class="wl" x1="${WM.n[a][0]}" y1="${WM.n[a][1]}" x2="${WM.n[b][0]}" y2="${WM.n[b][1]}" stroke-width="1.4"/>`).join('')+WM.n.map(([x,y],i)=>`<circle class="wn" data-i="${i}" cx="${x}" cy="${y}" r="7" stroke="${NCOL[i%4]}" stroke-width="2.4"/>`).join('');
+ document.body.appendChild(svg)}
+function wmShow(){wmInit();$('#wm').classList.toggle('on',S.view!=='home'&&S.view!=='admin')}
+function wmPing(color){const svg=$('#wm');if(!svg||!svg.classList.contains('on')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const i=Math.floor(Math.random()*WM.n.length),[x,y]=WM.n[i],c=color||NCOL[i%4],NS='http://www.w3.org/2000/svg',dot=document.createElementNS(NS,'circle');dot.setAttribute('r',4);dot.setAttribute('fill',c);svg.appendChild(dot);
+ svg.classList.add('lit');dot.animate([{transform:'translate(172px,-6px)'},{transform:`translate(${x}px,${y}px)`}],{duration:1100,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'}).onfinish=()=>{dot.remove();const n=svg.querySelector(`[data-i="${i}"]`);n.setAttribute('stroke',c);n.setAttribute('stroke-width',+n.getAttribute('stroke-width')+.6>6?6:+n.getAttribute('stroke-width')+.6);
+  const r=document.createElementNS(NS,'circle');r.setAttribute('cx',x);r.setAttribute('cy',y);r.setAttribute('fill','none');r.setAttribute('stroke',c);r.setAttribute('stroke-width',2);svg.appendChild(r);r.animate([{r:7,opacity:1},{r:24,opacity:0}],{duration:900}).onfinish=()=>r.remove();setTimeout(()=>svg.classList.remove('lit'),900)}}
+
 /* ---------- portada: frase ajustada al ancho y red de docentes que se comparten ---------- */
 function fitHead(){const h=document.querySelector('.hfit');if(!h)return;const l1=h.querySelector('.hl1'),l2=h.querySelector('.hl2');
  if(innerWidth<=960){l1.style.fontSize=l2.style.fontSize='';return}l1.style.fontSize='100px';const f=Math.min(84,100*h.clientWidth/l1.scrollWidth*.995);l1.style.fontSize=f+'px';l2.style.fontSize=(f*1.1)+'px';
@@ -1000,7 +1019,7 @@ P.querySelectorAll('[data-exp-csv]').forEach(b=>b.onclick=async()=>{try{const t=
 function go(v){if(S.view==='chat'&&v!=='chat')pushConv();stopSay();S.view=v;render();scrollTo(0,0)}
 document.addEventListener('change',e=>{if(e.target.id==='vauto'){VOZ.auto=e.target.checked;LS.set('voz',VOZ)}if(e.target.id==='vname'){VOZ['v'+VOZ.g]=e.target.value;LS.set('voz',VOZ);say('Hola, soy EDUCAbot. Así sonará mi voz.','prueba')}});
 const PATHS={casos:'/casos',micaso:'/casos/nuevo',admin:'/admin',priv:'/privacidad',me:'/participacion',buscar:'/buscar',mias:'/mis-aportaciones',datos:'/datos',experto:'/experto'};
-function render(){document.body.dataset.view=S.view;const p=PATHS[S.view]||'/';if(location.pathname!==p&&!location.pathname.startsWith('/a/'))history.replaceState(null,'',p);({home:vHome,gdpr:vGdpr,choice:vChoice,area:vArea,repo:vRepo,chat:vChat,tip:vTip,research:vResearch,me:vMe,priv:vPriv,admin:vAdmin,buscar:vBuscar,mias:vMias,caso:vCaso,datos:vDatos,experto:vExperto,casos:vCasos,micaso:vMiCaso})[S.view]()}
+function render(){document.body.dataset.view=S.view;wmShow();const p=PATHS[S.view]||'/';if(location.pathname!==p&&!location.pathname.startsWith('/a/'))history.replaceState(null,'',p);({home:vHome,gdpr:vGdpr,choice:vChoice,area:vArea,repo:vRepo,chat:vChat,tip:vTip,research:vResearch,me:vMe,priv:vPriv,admin:vAdmin,buscar:vBuscar,mias:vMias,caso:vCaso,datos:vDatos,experto:vExperto,casos:vCasos,micaso:vMiCaso})[S.view]()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-sug-ok],[data-sug-no],[data-cres],[data-mic],[data-reto],[data-saytext],[data-etapa],[data-tag],[data-atab],[data-go],[data-act],[data-mode],[data-area],[data-exp],[data-sugg],[data-close],[data-start],[data-explore],[data-say],[data-voz]');if(!t)return;
 if(t.dataset.close!==undefined)return dlg.close();
 if(t.dataset.atab){ADM.tab=t.dataset.atab;return vAdmin()}
