@@ -115,6 +115,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         experiences = await storage.getExperiences();
       }
       
+      // Las aportaciones de un círculo solo se devuelven a quien aporta su código
+      const circulos = String(req.query.circulos || "").toUpperCase().split(",").filter(Boolean);
+      experiences = experiences.filter((e: any) => !e.fields?.circulo || circulos.includes(String(e.fields.circulo).toUpperCase()));
       // Retornamos las experiencias para su análisis y aplicación pedagógica
       res.json(experiences);
     } catch (error) {
