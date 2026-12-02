@@ -13,12 +13,15 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   
   // Experience CRUD methods
-  getExperiences(): Promise<Experience[]>;
+  /** Por defecto solo devuelve las publicadas; includeAll=true para moderación */
+  getExperiences(includeAll?: boolean): Promise<Experience[]>;
   getExperiencesByArea(area: string, grade?: string, subject?: string): Promise<Experience[]>;
-  getExperience(id: string): Promise<Experience | undefined>;
+  getExperience(id: string, includeAll?: boolean): Promise<Experience | undefined>;
   createExperience(experience: InsertExperience): Promise<Experience>;
+  setExperienceStatus(id: string, status: string): Promise<Experience | undefined>;
   
   // Rating CRUD methods
+  /** Si llega userId (identificador anónimo de dispositivo), sustituye su valoración anterior */
   createRating(rating: InsertRating): Promise<Rating>;
   getRatingsForExperience(experienceId: string): Promise<Rating[]>;
   getAverageRating(experienceId: string): Promise<number>;
@@ -27,15 +30,38 @@ export interface IStorage {
   getRatingsSummary(): Promise<Record<string, RatingSummary>>;
 }
 
-export type RatingSummary = { average: number; count: number; comments: string[] };
+export type RatingSummary = { average: number; count: number; comments: string[]; tried: number };
+
+/** Completa los campos opcionales de una experiencia nueva */
+function buildExperience(e: InsertExperience, id: string, createdAt: Date): Experience {
+  return {
+    ...e,
+    id,
+    grade: e.grade ?? null,
+    subject: e.subject ?? null,
+    authorId: e.authorId ?? null,
+    description: e.description ?? null,
+    objectives: e.objectives ?? null,
+    methodology: e.methodology ?? null,
+    results: e.results ?? null,
+    kind: e.kind ?? "experiencia",
+    fields: e.fields ?? null,
+    criteria: e.criteria ?? null,
+    tags: e.tags ?? null,
+    parentId: e.parentId ?? null,
+    status: e.status ?? "publicada",
+    createdAt,
+  };
+}
 
 function summarize(ratings: Rating[]): Record<string, RatingSummary> {
   const out: Record<string, RatingSummary> = {};
   const sorted = [...ratings].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   for (const r of sorted) {
-    const o = (out[r.experienceId] ??= { average: 0, count: 0, comments: [] });
+    const o = (out[r.experienceId] ??= { average: 0, count: 0, comments: [], tried: 0 });
     o.average += r.rating;
     o.count++;
+    if (r.tried) o.tried++;
     if (r.comment && o.comments.length < 5) o.comments.push(r.comment);
   }
   for (const k in out) out[k].average = Math.round((out[k].average / out[k].count) * 10) / 10;
@@ -72,19 +98,7 @@ export class MemStorage implements IStorage {
       // Fecha declarada en la práctica (campo "fecha"); si no es válida, se usa la actual
       const parsedDate = typeof raw.fecha === "string" ? new Date(raw.fecha) : null;
       const createdAt = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : new Date();
-      const experience: Experience = {
-        ...data,
-        id,
-        grade: data.grade ?? null,
-        subject: data.subject ?? null,
-        authorId: data.authorId ?? null,
-        description: data.description ?? null,
-        objectives: data.objectives ?? null,
-        methodology: data.methodology ?? null,
-        results: data.results ?? null,
-        createdAt,
-      };
-      this.experiences.set(id, experience);
+      this.experiences.set(id, buildExperience(data, id, createdAt));
     }
   }
 
@@ -105,8 +119,8 @@ export class MemStorage implements IStorage {
     return user;
   }
 
-  async getExperiences(): Promise<Experience[]> {
-    return Array.from(this.experiences.values()).sort(
+  async getExperiences(includeAll = false): Promise<Experience[]> {
+    return Array.from(this.experiences.values()).filter((e) => includeAll || e.status === "publicada").sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
@@ -121,35 +135,38 @@ export class MemStorage implements IStorage {
     });
   }
 
-  async getExperience(id: string): Promise<Experience | undefined> {
-    return this.experiences.get(id);
+  async getExperience(id: string, includeAll = false): Promise<Experience | undefined> {
+    const e = this.experiences.get(id);
+    return e && (includeAll || e.status === "publicada") ? e : undefined;
+  }
+
+  async setExperienceStatus(id: string, status: string): Promise<Experience | undefined> {
+    const e = this.experiences.get(id);
+    if (!e) return undefined;
+    e.status = status;
+    return e;
   }
 
   async createExperience(insertExperience: InsertExperience): Promise<Experience> {
     const id = randomUUID();
-    const experience: Experience = {
-      ...insertExperience,
-      id,
-      grade: insertExperience.grade ?? null,
-      subject: insertExperience.subject ?? null,
-      authorId: insertExperience.authorId ?? null,
-      description: insertExperience.description ?? null,
-      objectives: insertExperience.objectives ?? null,
-      methodology: insertExperience.methodology ?? null,
-      results: insertExperience.results ?? null,
-      createdAt: new Date(),
-    };
+    const experience = buildExperience(insertExperience, id, new Date());
     this.experiences.set(id, experience);
     return experience;
   }
 
   async createRating(insertRating: InsertRating): Promise<Rating> {
+    if (insertRating.userId) {
+      for (const [k, r] of Array.from(this.ratings)) {
+        if (r.userId === insertRating.userId && r.experienceId === insertRating.experienceId) this.ratings.delete(k);
+      }
+    }
     const id = randomUUID();
     const rating: Rating = {
       ...insertRating,
       id,
       userId: insertRating.userId ?? null,
       comment: insertRating.comment ?? null,
+      tried: insertRating.tried ?? false,
       createdAt: new Date(),
     };
     this.ratings.set(id, rating);
@@ -237,6 +254,19 @@ export class DbStorage implements IStorage {
         created_at timestamp NOT NULL DEFAULT now()
       );
     `);
+    // Migración incremental (idempotente): columnas de la escalera de madurez,
+    // moderación y valoraciones únicas por dispositivo anónimo
+    await this.pool.query(`
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'experiencia';
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS fields jsonb;
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS criteria jsonb;
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS tags text[];
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS parent_id varchar;
+      ALTER TABLE experiences ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'publicada';
+      ALTER TABLE ratings ADD COLUMN IF NOT EXISTS tried boolean NOT NULL DEFAULT false;
+      CREATE UNIQUE INDEX IF NOT EXISTS ratings_user_experience_uq
+        ON ratings (experience_id, user_id) WHERE user_id IS NOT NULL;
+    `);
     const { rows } = await this.pool.query("SELECT count(*)::int AS n FROM experiences");
     if (rows[0].n === 0) {
       for (const raw of seedPractices) {
@@ -254,20 +284,26 @@ export class DbStorage implements IStorage {
     return {
       id: r.id, title: r.title, content: r.content, area: r.area, grade: r.grade, subject: r.subject,
       authorId: r.author_id, description: r.description, objectives: r.objectives,
-      methodology: r.methodology, results: r.results, createdAt: r.created_at,
+      methodology: r.methodology, results: r.results,
+      kind: r.kind ?? "experiencia", fields: r.fields ?? null, criteria: r.criteria ?? null,
+      tags: r.tags ?? null, parentId: r.parent_id ?? null, status: r.status ?? "publicada",
+      createdAt: r.created_at,
     };
   }
 
   private toRating(r: any): Rating {
-    return { id: r.id, experienceId: r.experience_id, userId: r.user_id, rating: r.rating, comment: r.comment, createdAt: r.created_at };
+    return { id: r.id, experienceId: r.experience_id, userId: r.user_id, rating: r.rating, comment: r.comment, tried: !!r.tried, createdAt: r.created_at };
   }
 
   private async insertExperience(e: InsertExperience, createdAt = new Date()): Promise<Experience> {
     const { rows } = await this.pool.query(
-      `INSERT INTO experiences (title, content, area, grade, subject, author_id, description, objectives, methodology, results, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+      `INSERT INTO experiences (title, content, area, grade, subject, author_id, description, objectives, methodology, results, created_at,
+         kind, fields, criteria, tags, parent_id, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
       [e.title, e.content, e.area, e.grade ?? null, e.subject ?? null, e.authorId ?? null, e.description ?? null,
-       e.objectives ?? null, e.methodology ?? null, e.results ?? null, createdAt],
+       e.objectives ?? null, e.methodology ?? null, e.results ?? null, createdAt,
+       e.kind ?? "experiencia", e.fields ? JSON.stringify(e.fields) : null, e.criteria ? JSON.stringify(e.criteria) : null,
+       e.tags ?? null, e.parentId ?? null, e.status ?? "publicada"],
     );
     return this.toExperience(rows[0]);
   }
@@ -287,22 +323,32 @@ export class DbStorage implements IStorage {
     const { rows } = await this.pool.query("INSERT INTO users (username, password) VALUES ($1,$2) RETURNING *", [u.username, u.password]);
     return rows[0];
   }
-  async getExperiences() {
+  async getExperiences(includeAll = false) {
     await this.ready;
-    const { rows } = await this.pool.query("SELECT * FROM experiences ORDER BY created_at DESC");
+    const { rows } = await this.pool.query(
+      `SELECT * FROM experiences ${includeAll ? "" : "WHERE status='publicada'"} ORDER BY created_at DESC`,
+    );
     return rows.map((r) => this.toExperience(r));
   }
   async getExperiencesByArea(area: string, grade?: string, subject?: string) {
     await this.ready;
     const { rows } = await this.pool.query(
-      "SELECT * FROM experiences WHERE area=$1 AND ($2::text IS NULL OR grade=$2) AND ($3::text IS NULL OR subject=$3) ORDER BY created_at DESC",
+      "SELECT * FROM experiences WHERE status='publicada' AND area=$1 AND ($2::text IS NULL OR grade=$2) AND ($3::text IS NULL OR subject=$3) ORDER BY created_at DESC",
       [area, grade ?? null, subject ?? null],
     );
     return rows.map((r) => this.toExperience(r));
   }
-  async getExperience(id: string) {
+  async getExperience(id: string, includeAll = false) {
     await this.ready;
-    const { rows } = await this.pool.query("SELECT * FROM experiences WHERE id=$1", [id]);
+    const { rows } = await this.pool.query(
+      `SELECT * FROM experiences WHERE id=$1 ${includeAll ? "" : "AND status='publicada'"}`,
+      [id],
+    );
+    return rows[0] ? this.toExperience(rows[0]) : undefined;
+  }
+  async setExperienceStatus(id: string, status: string) {
+    await this.ready;
+    const { rows } = await this.pool.query("UPDATE experiences SET status=$2 WHERE id=$1 RETURNING *", [id, status]);
     return rows[0] ? this.toExperience(rows[0]) : undefined;
   }
   async createExperience(e: InsertExperience) {
@@ -312,8 +358,11 @@ export class DbStorage implements IStorage {
   async createRating(r: InsertRating): Promise<Rating> {
     await this.ready;
     const { rows } = await this.pool.query(
-      "INSERT INTO ratings (experience_id, user_id, rating, comment) VALUES ($1,$2,$3,$4) RETURNING *",
-      [r.experienceId, r.userId ?? null, r.rating, r.comment ?? null],
+      `INSERT INTO ratings (experience_id, user_id, rating, comment, tried) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (experience_id, user_id) WHERE user_id IS NOT NULL
+       DO UPDATE SET rating=EXCLUDED.rating, comment=EXCLUDED.comment, tried=EXCLUDED.tried, created_at=now()
+       RETURNING *`,
+      [r.experienceId, r.userId ?? null, r.rating, r.comment ?? null, r.tried ?? false],
     );
     return this.toRating(rows[0]);
   }

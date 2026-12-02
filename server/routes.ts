@@ -22,10 +22,11 @@
  * @since 2025
  */
 
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
+import { redactPersonalData } from "@shared/pii";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRatingSchema, insertExperienceSchema, type Experience } from "@shared/schema";
+import { insertRatingSchema, insertExperienceSchema, EXPERIENCE_STATUSES, type Experience } from "@shared/schema";
 import { mapRawToInsertExperience, extractRawExperiences } from "./experienceImport";
 import { registerAiRoutes } from "./ai";
 
@@ -35,6 +36,48 @@ import { registerAiRoutes } from "./ai";
  * @param {Express} app - Instancia de la aplicación Express
  * @returns {Promise<Server>} Servidor HTTP configurado con todas las rutas
  */
+/* ---------- protección básica de las rutas de escritura ---------- */
+
+/** Limitador sencillo en memoria: máximo `max` peticiones por IP en `windowMs` */
+function rateLimit(max: number, windowMs: number) {
+  const hits = new Map<string, number[]>();
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip || "anon";
+    const now = Date.now();
+    const recent = (hits.get(ip) || []).filter((t) => now - t < windowMs);
+    if (recent.length >= max) {
+      return res.status(429).json({ error: "rate_limited", message: "Demasiadas peticiones. Inténtalo más tarde." });
+    }
+    recent.push(now);
+    hits.set(ip, recent);
+    if (hits.size > 5000) hits.clear();
+    next();
+  };
+}
+
+/** Rutas de administración: requieren la cabecera x-admin-token = ADMIN_TOKEN */
+function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  const token = process.env.ADMIN_TOKEN;
+  if (!token) return res.status(403).json({ error: "admin_disabled", message: "Define ADMIN_TOKEN en el servidor para usar esta función." });
+  if (req.get("x-admin-token") !== token) return res.status(401).json({ error: "unauthorized" });
+  next();
+}
+
+/** Estado con el que entra una aportación nueva desde la web */
+const initialStatus = () => (process.env.MODERACION_PREVIA === "1" ? "pendiente" : "publicada");
+
+/** Anonimiza (GDPR) todos los textos de una aportación antes de guardarla */
+function sanitize(body: any) {
+  const clean = (v: unknown) => (typeof v === "string" ? redactPersonalData(v) : v);
+  const out: any = { ...body };
+  for (const k of ["title", "content", "description", "objectives", "methodology", "results"]) out[k] = clean(out[k]);
+  if (out.fields && typeof out.fields === "object") {
+    out.fields = Object.fromEntries(Object.entries(out.fields).map(([k, v]) => [k, clean(v)]));
+  }
+  if (Array.isArray(out.tags)) out.tags = out.tags.filter((t: unknown) => typeof t === "string").map((t: string) => redactPersonalData(t).trim().slice(0, 40)).filter(Boolean);
+  return out;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // ========================================
@@ -167,8 +210,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
    * @param {Experience} req.body - Datos de la experiencia pedagógica a documentar
    * @returns {Experience} Experiencia creada y validada en el sistema
    */
-  app.post("/api/experiences", async (req, res) => {
+  app.post("/api/experiences", rateLimit(10, 60 * 60_000), async (req, res) => {
     try {
+      // Campo trampa (honeypot): los formularios humanos lo dejan vacío
+      if (req.body?.website) return res.status(201).json({ ok: true });
+      // El estado de moderación lo decide el servidor, nunca el navegador
+      req.body = { ...sanitize(req.body), status: initialStatus() };
       // FASE 1: Validación rigurosa para investigación académica
       // La validación con Zod asegura que todos los datos necesarios para la investigación
       // estén presentes y sean consistentes
@@ -218,7 +265,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
    * Zod y se almacena. Devuelve un resumen con las importadas y los errores por
    * elemento, sin abortar todo el lote si una experiencia falla.
    */
-  app.post("/api/experiences/import", async (req, res) => {
+  app.post("/api/experiences/import", requireAdmin, async (req, res) => {
     try {
       const rawList = extractRawExperiences(req.body);
 
@@ -310,12 +357,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
    * @param {Rating} req.body - Valoración del maestro (1-5 estrellas + experienceId)
    * @returns {Rating} Valoración registrada en el sistema
    */
-  app.post("/api/ratings", async (req, res) => {
+  app.post("/api/ratings", rateLimit(40, 60 * 60_000), async (req, res) => {
     try {
+      if (typeof req.body?.comment === "string") req.body.comment = redactPersonalData(req.body.comment).slice(0, 500);
       // FASE 1: Validación de integridad de datos para investigación
       // La validación asegura que las valoraciones sean consistentes y confiables
       // para el análisis estadístico posterior
       const validatedData = insertRatingSchema.parse(req.body);
+      if (!(await storage.getExperience(validatedData.experienceId))) {
+        return res.status(404).json({ error: "Experiencia no encontrada" });
+      }
       
       // FASE 2: Registro de retroalimentación horizontal
       // Cada valoración representa un acto de retroalimentación entre pares,
@@ -423,6 +474,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error al obtener el resumen de valoraciones:", error);
       res.status(500).json({ error: "No se pudo obtener el resumen de valoraciones" });
     }
+  });
+
+  // ========================================
+  // MODERACIÓN (requiere ADMIN_TOKEN)
+  // ========================================
+
+  /** GET /api/admin/experiences?status=pendiente — todas las aportaciones, con su estado */
+  app.get("/api/admin/experiences", requireAdmin, async (req, res) => {
+    const all = await storage.getExperiences(true);
+    const st = typeof req.query.status === "string" ? req.query.status : "";
+    res.json(st ? all.filter((e) => e.status === st) : all);
+  });
+
+  /** PATCH /api/admin/experiences/:id { status: "publicada" | "pendiente" | "oculta" } */
+  app.patch("/api/admin/experiences/:id", requireAdmin, async (req, res) => {
+    const status = req.body?.status;
+    if (!EXPERIENCE_STATUSES.includes(status)) return res.status(400).json({ error: "Estado no válido" });
+    const e = await storage.setExperienceStatus(req.params.id, status);
+    if (!e) return res.status(404).json({ error: "No encontrada" });
+    res.json(e);
   });
 
   // Retroalimentación con IA (prompts en el servidor; clave en ANTHROPIC_API_KEY)
