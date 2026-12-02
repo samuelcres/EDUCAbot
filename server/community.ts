@@ -1,0 +1,97 @@
+/**
+ * @fileoverview Comunidad: comentarios entre docentes, seguimiento a 30 días y retos del mes.
+ */
+import type { Express } from "express";
+import pg from "pg";
+import { redactPersonalData } from "@shared/pii";
+import { rateLimit, requireAdmin, toCSV } from "./guards";
+import { storage } from "./storage";
+
+type Row = Record<string, any>;
+const TABLES = {
+  comments: `CREATE TABLE IF NOT EXISTS comments (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, text text NOT NULL, status text NOT NULL DEFAULT 'publicada', created_at timestamp NOT NULL DEFAULT now());`,
+  followups: `CREATE TABLE IF NOT EXISTS followups (id serial PRIMARY KEY, experience_id varchar NOT NULL, device varchar, participant varchar, result text NOT NULL, text text, created_at timestamp NOT NULL DEFAULT now());`,
+  settings: `CREATE TABLE IF NOT EXISTS settings (key varchar PRIMARY KEY, value jsonb, updated_at timestamp NOT NULL DEFAULT now());`,
+};
+
+interface Store { insert(t: string, r: Row): Promise<Row>; list(t: string, where?: Row): Promise<Row[]>; update(t: string, id: number, r: Row): Promise<void>; getSetting(k: string): Promise<any>; setSetting(k: string, v: any): Promise<void>; }
+
+class Mem implements Store {
+  t: Record<string, Row[]> = { comments: [], followups: [] }; s: Record<string, any> = {}; n = 1;
+  async insert(t: string, r: Row) { const row = { id: this.n++, status: t === "comments" ? "publicada" : undefined, created_at: new Date(), ...r }; this.t[t].push(row); return row; }
+  async list(t: string, where: Row = {}) { return this.t[t].filter((r) => Object.entries(where).every(([k, v]) => r[k] === v)); }
+  async update(t: string, id: number, r: Row) { const x = this.t[t].find((y) => y.id === id); if (x) Object.assign(x, r); }
+  async getSetting(k: string) { return this.s[k] ?? null; }
+  async setSetting(k: string, v: any) { this.s[k] = v; }
+}
+
+class Pg implements Store {
+  pool: pg.Pool; ready: Promise<unknown>;
+  constructor(url: string) {
+    this.pool = new pg.Pool({ connectionString: url, ssl: /localhost|127\.0\.0\.1|sslmode=disable/.test(url) ? undefined : { rejectUnauthorized: false }, max: 2 });
+    this.ready = this.pool.query(Object.values(TABLES).join("\n"));
+  }
+  async q(sql: string, p: unknown[] = []) { await this.ready; return (await this.pool.query(sql, p)).rows; }
+  async insert(t: string, r: Row) { const k = Object.keys(r); return (await this.q(`INSERT INTO ${t} (${k.join(",")}) VALUES (${k.map((_, i) => "$" + (i + 1)).join(",")}) RETURNING *`, Object.values(r)))[0]; }
+  async list(t: string, where: Row = {}) { const k = Object.keys(where); return this.q(`SELECT * FROM ${t}${k.length ? " WHERE " + k.map((x, i) => `${x}=$${i + 1}`).join(" AND ") : ""} ORDER BY created_at`, Object.values(where)); }
+  async update(t: string, id: number, r: Row) { const k = Object.keys(r); await this.q(`UPDATE ${t} SET ${k.map((x, i) => `${x}=$${i + 2}`).join(",")} WHERE id=$1`, [id, ...Object.values(r)]); }
+  async getSetting(k: string) { return (await this.q("SELECT value FROM settings WHERE key=$1", [k]))[0]?.value ?? null; }
+  async setSetting(k: string, v: any) { await this.q("INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()", [k, JSON.stringify(v)]); }
+}
+
+const db: Store = process.env.DATABASE_URL ? new Pg(process.env.DATABASE_URL) : new Mem();
+const str = (v: unknown, max: number) => (typeof v === "string" ? redactPersonalData(v).trim().slice(0, max) : "");
+const RESULTS = ["funciono", "parcial", "no"];
+
+export function registerCommunityRoutes(app: Express) {
+  /* comentarios */
+  app.get("/api/experiences/:id/comments", async (req, res) => {
+    const L = await db.list("comments", { experience_id: req.params.id, status: "publicada" });
+    res.json(L.map((c) => ({ id: c.id, text: c.text, createdAt: c.created_at })));
+  });
+  app.post("/api/experiences/:id/comments", rateLimit(20, 60 * 60_000), async (req, res) => {
+    if (req.body?.website) return res.status(201).json({ ok: true });
+    const text = str(req.body?.text, 800);
+    if (text.length < 3) return res.status(400).json({ error: "text" });
+    if (!(await storage.getExperience(req.params.id))) return res.status(404).json({ error: "not_found" });
+    const status = process.env.MODERACION_PREVIA === "1" ? "pendiente" : "publicada";
+    const c = await db.insert("comments", { experience_id: req.params.id, device: str(req.body?.device, 60) || null, text, status });
+    res.status(201).json({ id: c.id, text: c.text, createdAt: c.created_at, status });
+  });
+
+  /* seguimiento a 30 días */
+  app.post("/api/followups", rateLimit(30, 60 * 60_000), async (req, res) => {
+    const b = req.body || {};
+    if (!RESULTS.includes(b.result)) return res.status(400).json({ error: "result" });
+    if (!(await storage.getExperience(String(b.experienceId || "")))) return res.status(404).json({ error: "not_found" });
+    await db.insert("followups", { experience_id: b.experienceId, device: str(b.device, 60) || null, participant: str(b.participant, 12) || null, result: b.result, text: str(b.text, 1000) || null });
+    res.status(201).json({ ok: true });
+  });
+  app.get("/api/followups/summary", async (_req, res) => {
+    const out: Record<string, Row> = {};
+    for (const f of await db.list("followups")) { const o = (out[f.experience_id] ??= { funciono: 0, parcial: 0, no: 0 }); o[f.result]++; }
+    res.json(out);
+  });
+
+  /* retos del mes */
+  app.get("/api/retos", async (_req, res) => res.json((await db.getSetting("retos")) || {}));
+  app.put("/api/admin/retos", requireAdmin, async (req, res) => {
+    const b = req.body || {};
+    const v = { mes: str(b.mes, 40), diversidad: str(b.diversidad, 400), metodologia: str(b.metodologia, 400), convivencia: str(b.convivencia, 400), evaluacion: str(b.evaluacion, 400) };
+    await db.setSetting("retos", v);
+    res.json(v);
+  });
+
+  /* moderación y exportación */
+  app.get("/api/admin/comments", requireAdmin, async (_req, res) => res.json((await db.list("comments")).reverse()));
+  app.patch("/api/admin/comments/:id", requireAdmin, async (req, res) => {
+    if (!["publicada", "pendiente", "oculta"].includes(req.body?.status)) return res.status(400).json({ error: "status" });
+    await db.update("comments", Number(req.params.id), { status: req.body.status });
+    res.json({ ok: true });
+  });
+  app.get("/api/admin/export/:what", requireAdmin, async (req, res, next) => {
+    const t = { comentarios: "comments", seguimientos: "followups" }[req.params.what];
+    if (!t) return next();
+    res.type("text/csv").attachment(`educabot-${req.params.what}.csv`).send(toCSV(await db.list(t)));
+  });
+}
