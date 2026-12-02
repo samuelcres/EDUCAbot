@@ -546,6 +546,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rows = (await storage.getExperiences(true)).map((e) => ({ id: e.id, tipo: e.kind, estado: e.status, ambito: e.area, titulo: e.title, curso_ciclo: e.grade, materia: e.subject, etiquetas: e.tags, criterios: e.criteria, campos: e.fields, origen: e.parentId, creada: e.createdAt }));
       return res.type("text/csv").attachment("educabot-aportaciones.csv").send(toCSV(rows));
     }
+    if (what === "procomun") {
+      // Buenas Prácticas publicadas y reales (sin ejemplos ni círculos), con metadatos para repositorios abiertos como Procomún (INTEF)
+      const base = `${req.protocol}://${req.get("host")}`;
+      const AMB: Record<string, string> = { diversidad: "Atención a la Diversidad", metodologia: "Metodología", convivencia: "Convivencia", evaluacion: "Evaluación" };
+      const rows = (await storage.getExperiences())
+        .filter((e: any) => e.kind === "buena_practica" && e.status === "publicada" && e.authorId !== "ejemplo" && !e.fields?.circulo)
+        .map((e: any) => ({
+          titulo: e.title, descripcion: (e.description || "").slice(0, 600), ambito: AMB[e.area] || e.area,
+          etapa: e.stage === "secundaria" ? "Educación Secundaria Obligatoria" : "Educación Primaria", curso_ciclo: e.grade, materia: e.subject,
+          palabras_clave: [AMB[e.area], ...(e.tags || [])].filter(Boolean).join(", "), tipo_recurso: "Buena práctica docente",
+          idioma: "es", url: `${base}/a/${e.id}`, fecha: e.createdAt,
+          licencia: "Pendiente de autorización de la persona autora",
+        }));
+      return res.type("text/csv").attachment("educabot-buenas-practicas-procomun.csv").send(toCSV(rows));
+    }
     if (what === "valoraciones") {
       const all = await storage.getExperiences(true);
       const rows: Record<string, unknown>[] = [];
