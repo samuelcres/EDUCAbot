@@ -3,6 +3,18 @@ import { randomUUID } from "crypto";
 import pg from "pg";
 import { mapRawToInsertExperience } from "./experienceImport";
 import { seedPractices } from "./seed-data/practicas";
+import { seedPracticesSecundaria, EJEMPLO_AUTHOR } from "./seed-data/practicas-secundaria";
+
+/** Ejemplos ilustrativos de Secundaria: etapa, autoría «ejemplo», etiqueta y materia */
+function mapEjemplo(raw: Record<string, unknown>): { data: InsertExperience; createdAt: Date } | null {
+  const { data } = mapRawToInsertExperience(raw);
+  if (!data) return null;
+  const d = typeof raw.fecha === "string" ? new Date(raw.fecha) : new Date();
+  return {
+    data: { ...data, stage: "secundaria", authorId: EJEMPLO_AUTHOR, tags: ["ejemplo"], grade: typeof raw.ciclo === "string" ? raw.ciclo : null, subject: typeof raw.materia === "string" ? raw.materia : null },
+    createdAt: isNaN(d.getTime()) ? new Date() : d,
+  };
+}
 
 // modify the interface with any CRUD methods
 // you might need
@@ -106,6 +118,10 @@ export class MemStorage implements IStorage {
       const parsedDate = typeof raw.fecha === "string" ? new Date(raw.fecha) : null;
       const createdAt = parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : new Date();
       this.experiences.set(id, buildExperience(data, id, createdAt));
+    }
+    for (const raw of seedPracticesSecundaria) {
+      const m = mapEjemplo(raw);
+      if (m) { const id = randomUUID(); this.experiences.set(id, buildExperience(m.data, id, m.createdAt)); }
     }
   }
 
@@ -305,6 +321,11 @@ export class DbStorage implements IStorage {
         await this.insertExperience(data, createdAt);
       }
       console.log(`[db] Repositorio inicializado con ${seedPractices.length} prácticas curadas`);
+    }
+    const ej = await this.pool.query("SELECT count(*)::int AS n FROM experiences WHERE author_id=$1", [EJEMPLO_AUTHOR]);
+    if (ej.rows[0].n === 0) {
+      for (const raw of seedPracticesSecundaria) { const m = mapEjemplo(raw); if (m) await this.insertExperience(m.data, m.createdAt); }
+      console.log(`[db] Añadidos ${seedPracticesSecundaria.length} ejemplos ilustrativos de Secundaria`);
     }
   }
 
