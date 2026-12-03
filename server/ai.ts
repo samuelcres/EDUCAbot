@@ -15,6 +15,7 @@
 import type { Express, Request } from "express";
 import { storage } from "./storage";
 import { redactPersonalData } from "@shared/pii";
+import { followupCounts } from "./community";
 
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const MODEL_QUICK = process.env.ANTHROPIC_MODEL_QUICK || "claude-haiku-5-5";
@@ -34,6 +35,19 @@ const AREAS: Record<string, string> = {
   metodologia: "Metodología",
   convivencia: "Convivencia",
   evaluacion: "Evaluación",
+};
+
+/** Funciones y cargos del centro: nombre y cómo citar a quien lo ejerce (lenguaje inclusivo) */
+const FUNCIONES: Record<string, { n: string; p: string }> = {
+  tutoria: { n: "Tutoría", p: "una persona que ejerce la tutoría" },
+  coord_ciclo: { n: "Coordinación de ciclo", p: "una persona que coordina un ciclo" },
+  jefatura_dpto: { n: "Jefatura de departamento", p: "una persona que ejerce la jefatura de un departamento" },
+  orientacion: { n: "Orientación", p: "una persona del ámbito de la orientación" },
+  coord_convivencia: { n: "Coordinación de convivencia", p: "una persona que coordina la convivencia" },
+  igualdad: { n: "Coordinación de igualdad", p: "una persona que coordina el Plan de Igualdad" },
+  bilingue: { n: "Coordinación bilingüe", p: "una persona que coordina el programa bilingüe" },
+  tde: { n: "Coordinación TDE", p: "una persona que coordina la transformación digital" },
+  direccion: { n: "Equipo directivo", p: "una persona del equipo directivo" },
 };
 
 const PHASES: Record<string, string> = {
@@ -288,26 +302,44 @@ ${transcript(b.messages, 40)}`,
     }
     case "chat": {
       let ctx = "";
+      const fun = typeof b.funcion === "string" && FUNCIONES[b.funcion] ? b.funcion : "";
       if (b.mode === "learn") {
-        const all = (await storage.getExperiencesByArea(area(b.area))).filter((e: any) => !e.fields?.circulo);
         const st = b.etapa === "secundaria" ? "secundaria" : "primaria";
+        const fu = await followupCounts().catch(() => ({} as Record<string, any>));
+        const KIND: Record<string, string> = { consejo: "Recomendación", experiencia: "Experiencia", buena_practica: "Buena Práctica Docente", maleta: "Maleta del cargo (traspaso)", caso: "Consulta a colegas, sin resolver" };
+        let all: any[];
+        if (fun) {
+          // Conversación sobre una función: aportaciones de ese cargo en todos los ámbitos, primero las que más colegas dicen que les funcionaron
+          all = (await storage.getExperiences()).filter((e: any) => e.fields?.funcion === fun && !e.fields?.circulo);
+          all.sort((x: any, y: any) => (fu[y.id]?.funciono || 0) - (fu[x.id]?.funciono || 0));
+        } else {
+          all = (await storage.getExperiencesByArea(area(b.area))).filter((e: any) => !e.fields?.circulo);
+        }
         const same = all.filter((e: any) => (e.stage || "primaria") === st);
-        const exps = same.length ? same : all;
-        const KIND: Record<string, string> = { consejo: "Recomendación", experiencia: "Experiencia", buena_practica: "Buena Práctica Docente" };
+        const exps = fun ? all : same.length ? same : all;
         ctx = exps
           .slice(0, 30)
-          .map((e: any) => `- [${KIND[e.kind] || "Experiencia"}${e.authorId === "ejemplo" ? ", ejemplo ilustrativo redactado por EDUCAbot, no es una aportación real" : ""}${(e.stage || "primaria") !== st ? ", de " + (e.stage === "secundaria" ? "Secundaria" : "Primaria") : ""}] ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`)
+          .map((e: any) => {
+            const f = FUNCIONES[e.fields?.funcion];
+            const n = fu[e.id];
+            const tags = [KIND[e.kind] || "Experiencia",
+              f ? `aportada por ${f.p} de otro centro` : "",
+              n && n.funciono + n.parcial + n.no ? `${n.funciono} colegas dicen que les funcionó, ${n.parcial} a medias, ${n.no} que no` : "",
+              e.authorId === "ejemplo" ? "ejemplo ilustrativo redactado por EDUCAbot, no es una aportación real" : "",
+              (e.stage || "primaria") !== st ? "de " + (e.stage === "secundaria" ? "Secundaria" : "Primaria") : ""].filter(Boolean).join(", ");
+            return `- [${tags}] ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`;
+          })
           .join("\n");
       }
       const sel = b.selected && typeof b.selected === "object"
         ? `\nExperiencia elegida para conversar: ${str(b.selected.titulo, 300)}. ${str(b.selected.resumen, 2500)}`
         : "";
       const prompt = b.mode === "learn"
-        ? `Modo «Aprender». Área: ${A}${b.ciclo ? ", " + str(b.ciclo, 40) : ""}${b.materia ? ", " + str(b.materia, 80) : ""}.
-Repositorio de experiencias de colegas de esta área:
+        ? `Modo «Aprender». ${fun ? `Función o cargo del centro: ${FUNCIONES[fun].n}` : `Área: ${A}`}${b.ciclo ? ", " + str(b.ciclo, 40) : ""}${b.materia ? ", " + str(b.materia, 80) : ""}.
+${fun ? `Aportaciones de colegas que ejercen o han ejercido ${FUNCIONES[fun].n}` : "Repositorio de experiencias de colegas de esta área"}:
 ${ctx || "(vacío)"}${sel}
 
-Instrucciones: responde al último mensaje de la persona docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Una «Recomendación» es saber práctico de una o un colega sin evidencias recogidas («una persona del profesorado recomienda…»); si una experiencia es un ejemplo ilustrativo, preséntala como ejemplo y no como algo que hizo un o una docente; una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes una recomendación como algo comprobado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
+Instrucciones: responde al último mensaje de la persona docente en un máximo de 180 palabras. Apóyate primero en las experiencias del repositorio y cítalas por su título en negrita cuando las uses. Cada una lleva entre corchetes su nivel: respétalo al citarla. Una «Recomendación» es saber práctico de una o un colega sin evidencias recogidas («una persona del profesorado recomienda…»); si una experiencia es un ejemplo ilustrativo, preséntala como ejemplo y no como algo que hizo un o una docente; una «Buena Práctica Docente» ha sido revisada frente a los cuatro requisitos. No presentes una recomendación como algo comprobado. Cuando una aportación indique el cargo de quien la hizo, preséntala así, con lenguaje inclusivo: «${fun ? FUNCIONES[fun].p : "una persona que coordina un ciclo"} de otro centro resolvió algo parecido así…» (adapta el cargo al de cada aportación), y si hay colegas que dicen que les funcionó, menciónalo con su número; si son pocas, no lo presentes como algo probado. Si ninguna encaja, dilo con claridad («No hay experiencias del repositorio sobre esto; te doy mi retroalimentación») y ofrece orientaciones generales fundamentadas. Termina con una pregunta que le ayude a trasladarlo a su aula. Puedes usar viñetas con «- ».
 
 Conversación:
 ${transcript(b.messages)}`
