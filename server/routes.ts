@@ -286,7 +286,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const f = (e.fields || {}) as Record<string, string>;
       const desc = esc(String(f.que || f.necesidad || e.description || e.content || "").replace(/\s+/g, " ").slice(0, 190));
-      const kind = e.kind === "consejo" ? "Recomendación" : e.kind === "buena_practica" ? "Buena Práctica Docente" : "Experiencia";
+      const kind = e.kind === "consejo" ? "Recomendación" : e.kind === "buena_practica" ? "Buena Práctica Docente" : e.kind === "maleta" ? "Maleta del cargo" : e.kind === "caso" ? "Consulta a colegas" : "Experiencia";
       const title = esc(`${e.title} · ${kind} en EDUCAbot`);
       const base = `https://${req.get("host")}`;
       html = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)

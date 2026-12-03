@@ -4,6 +4,7 @@ import pg from "pg";
 import { mapRawToInsertExperience } from "./experienceImport";
 import { seedPractices } from "./seed-data/practicas";
 import { seedPracticesSecundaria, EJEMPLO_AUTHOR } from "./seed-data/practicas-secundaria";
+import { seedFunciones } from "./seed-data/funciones";
 
 /** Ejemplos ilustrativos de Secundaria: etapa, autoría «ejemplo», etiqueta y materia */
 function mapEjemplo(raw: Record<string, unknown>): { data: InsertExperience; createdAt: Date } | null {
@@ -123,6 +124,7 @@ export class MemStorage implements IStorage {
       const m = mapEjemplo(raw);
       if (m) { const id = randomUUID(); this.experiences.set(id, buildExperience(m.data, id, m.createdAt)); }
     }
+    for (const m of seedFunciones) { const id = randomUUID(); this.experiences.set(id, buildExperience(m.data, id, m.createdAt)); }
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -326,6 +328,11 @@ export class DbStorage implements IStorage {
     if (ej.rows[0].n === 0) {
       for (const raw of seedPracticesSecundaria) { const m = mapEjemplo(raw); if (m) await this.insertExperience(m.data, m.createdAt); }
       console.log(`[db] Añadidos ${seedPracticesSecundaria.length} ejemplos ilustrativos de Secundaria`);
+    }
+    const fu = await this.pool.query("SELECT count(*)::int AS n FROM experiences WHERE author_id=$1 AND fields ? 'funcion'", [EJEMPLO_AUTHOR]);
+    if (fu.rows[0].n === 0) {
+      for (const m of seedFunciones) await this.insertExperience(m.data, m.createdAt);
+      console.log(`[db] Añadidos ${seedFunciones.length} ejemplos ilustrativos de funciones del centro`);
     }
   }
 

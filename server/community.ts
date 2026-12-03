@@ -47,6 +47,13 @@ const db: Store = process.env.DATABASE_URL ? new Pg(process.env.DATABASE_URL) : 
 const str = (v: unknown, max: number) => (typeof v === "string" ? redactPersonalData(v).trim().slice(0, max) : "");
 const RESULTS = ["funciono", "parcial", "no"];
 
+/** Recuento de «funcionó / a medias / no» por aportación (lo usa también la IA) */
+export async function followupCounts(): Promise<Record<string, Row>> {
+  const out: Record<string, Row> = {};
+  for (const f of await db.list("followups")) { const o = (out[f.experience_id] ??= { funciono: 0, parcial: 0, no: 0 }); o[f.result]++; }
+  return out;
+}
+
 export function registerCommunityRoutes(app: Express) {
   /* comentarios */
   app.get("/api/experiences/:id/comments", async (req, res) => {
@@ -80,10 +87,12 @@ export function registerCommunityRoutes(app: Express) {
     await db.insert("followups", { experience_id: b.experienceId, device: str(b.device, 60) || null, participant: str(b.participant, 12) || null, result: b.result, text: str(b.text, 1000) || null });
     res.status(201).json({ ok: true });
   });
-  app.get("/api/followups/summary", async (_req, res) => {
-    const out: Record<string, Row> = {};
-    for (const f of await db.list("followups")) { const o = (out[f.experience_id] ??= { funciono: 0, parcial: 0, no: 0 }); o[f.result]++; }
-    res.json(out);
+  app.get("/api/followups/summary", async (_req, res) => res.json(await followupCounts()));
+  /** «Cómo lo adapté»: lo que cuentan quienes lo aplicaron (sin moderación previa activa) */
+  app.get("/api/experiences/:id/followups", async (req, res) => {
+    if (process.env.MODERACION_PREVIA === "1") return res.json([]);
+    const L = await db.list("followups", { experience_id: req.params.id });
+    res.json(L.filter((f) => f.text).reverse().slice(0, 20).map((f) => ({ result: f.result, text: f.text, createdAt: f.created_at })));
   });
 
   /* desacuerdo con la valoración de la IA (transparencia y fiabilidad) */
