@@ -157,6 +157,7 @@ dialog .mapa{grid-template-columns:1fr;margin-top:4px}dialog .gl,.mapa .gl:has(.
 :root[data-centro=ei],:root[data-centro=ceip],:root[data-centro=ies],:root[data-centro=eoe]{--grid:color-mix(in srgb,var(--cen) 11%,var(--bg))}
 :root[data-centro=ei] .top,:root[data-centro=ceip] .top,:root[data-centro=ies] .top,:root[data-centro=eoe] .top{border-bottom:4px solid var(--cen)}
 :root[data-centro=ei] .cchip,:root[data-centro=ceip] .cchip,:root[data-centro=ies] .cchip,:root[data-centro=eoe] .cchip{background:var(--cen)!important;color:#fff!important;border-color:var(--cen)!important;gap:6px}
+.cchip{white-space:nowrap}.errbox{position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:#b91c1c;color:#fff;padding:10px 12px;border-radius:10px;font:13px/1.4 system-ui}
 .cic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .cbtn{grid-template-columns:52px 1fr!important;column-gap:12px;border-top:5px solid var(--cc)!important}.cbtn .cbi{grid-row:1/3;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 15%,var(--card));color:var(--cc)}.cbtn b,.cbtn span{grid-column:2}
 .cbtn:hover{border-color:var(--cc)!important}.cbtn[aria-pressed=true]{outline-color:var(--cc)!important;background:color-mix(in srgb,var(--cc) 9%,var(--card))!important}
@@ -485,6 +486,9 @@ table.adm select{width:auto;padding:4px 8px;font-size:13px}
 <dialog id="dlg"></dialog>
 <input type="file" id="imp" accept="application/json,.json" class="hidden">
 <script>
+/* aviso visible de errores para poder diagnosticarlos desde el móvil */
+addEventListener('error',e=>{try{const m=(e.message||'')+' ('+(e.lineno||'?')+':'+(e.colno||'?')+')';console.error(m);const d=document.createElement('div');d.className='errbox';d.textContent='Error en la página: '+m;document.body.appendChild(d);setTimeout(()=>d.remove(),12000)}catch{}});
+
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
