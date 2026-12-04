@@ -158,4 +158,51 @@ export const seedFunciones = [
     paraque: "Que la evaluación sea global, continua y formativa, basada en lo que la niña o el niño hace, y que las familias lo entiendan.",
     cuando: "Durante todo el trimestre; el informe se prepara en las últimas semanas.",
   }, "2026-11-25T09:00:00Z"),
+  /* ---------- Equipos de Orientación Educativa (EOE) ---------- */
+  ej("consejo", "primaria", "diversidad", "Devolución de la evaluación psicopedagógica en dos tiempos", {
+    funcion: "eoe_neae", momento: "todo", cuando: "Todo el curso", tipoCentro: "Equipo de Orientación Educativa (EOE)",
+    situacion: "Las familias salían de la devolución del informe de evaluación psicopedagógica sin entender bien qué significaba ni qué iba a cambiar en el aula.",
+    que: "Primero, una reunión breve con la tutoría y el profesorado de apoyo para acordar las medidas. Después, la devolución a la familia con un resumen de una página en lenguaje claro: qué hemos visto, qué haremos en el colegio y qué puede hacer en casa.",
+    resultado: "Familias que entienden y apoyan las medidas, y menos dudas posteriores en el centro.",
+    normativa: "Decreto 147/2002 y protocolo de detección e identificación de NEAE (Instrucciones de 8 de marzo de 2017 y actualizaciones).",
+  }, "2026-11-10T09:00:00Z"),
+  ej("consejo", "primaria", "metodologia", "Estimulación del lenguaje oral en 3 años junto a las tutorías", {
+    funcion: "eoe_al", momento: "acogida", cuando: "Acogida y primeras semanas", tipoCentro: "Equipo de Orientación Educativa (EOE)",
+    situacion: "Muchas demandas de evaluación del lenguaje en 4 y 5 años correspondían a dificultades que podían prevenirse antes.",
+    que: "La maestra o el maestro de AL del EOE diseña con las tutorías de 3 años un programa de diez minutos diarios de juegos de lenguaje oral (praxias, vocabulario y conciencia fonológica) y revisa con ellas el avance cada trimestre.",
+    resultado: "Menos derivaciones por lenguaje en los cursos siguientes y profesorado de Infantil con más recursos propios.",
+  }, "2026-10-05T09:00:00Z"),
+  ej("maleta", "primaria", "diversidad", "Maleta de la coordinación del EOE", {
+    funcion: "eoe_coord", momento: "todo", tipoCentro: "Equipo de Orientación Educativa (EOE)",
+    calendario: "Septiembre: plan de trabajo de la zona y reparto de centros. Primer trimestre: priorización de demandas. Febrero y marzo: dictámenes de nueva escolarización. Mayo y junio: tránsito y memoria final.",
+    documentos: "Plan de trabajo del EOE, memoria del curso anterior, relación de centros y profesionales de referencia, documentos de coordinación con el Equipo Técnico Provincial (ETPOEP).",
+    coordinacion: "Equipo Técnico Provincial, equipos directivos de los centros de la zona, departamentos de orientación de los IES, EOE especializados, CAIT y servicios sociales.",
+    errores: "Aceptar demandas sin priorizar; no dejar por escrito los acuerdos con cada centro.",
+    pendientes: "Evaluaciones psicopedagógicas en curso, revisiones de dictamen pendientes y alumnado que cambia de etapa.",
+    consejo: "Reúne al equipo pronto para acordar criterios comunes: ahorra mucho tiempo durante el curso.",
+  }, "2026-09-08T09:00:00Z"),
+  ej("consejo", "primaria", "convivencia", "Mesa de absentismo con un caso al mes", {
+    funcion: "eoe_compensacion", momento: "todo", cuando: "Todo el curso", tipoCentro: "Equipo de Orientación Educativa (EOE)",
+    situacion: "Los casos de absentismo se acumulaban y se trataban todos a la vez en reuniones largas sin acuerdos.",
+    que: "Cada mes, el centro, el EOE y los servicios sociales comunitarios revisan en profundidad un solo caso prioritario y dejan por escrito quién hace qué y cuándo se revisa.",
+    resultado: "Acuerdos concretos y seguimiento real de cada caso.",
+  }, "2026-11-18T09:00:00Z"),
+  ej("caso", "primaria", "diversidad", "¿Cómo reducir las demandas de evaluación que llegan sin medidas previas?", {
+    funcion: "eoe_tutorial",
+    situacion: "En uno de los centros de la zona, casi todas las solicitudes de evaluación psicopedagógica llegan sin que se hayan aplicado antes medidas generales en el aula.",
+    intentado: "Se recordó en el claustro el protocolo, pero las solicitudes siguen llegando igual.",
+    pregunta: "¿Qué os ha funcionado para acompañar al profesorado en esa fase previa?",
+  }, "2026-11-30T09:00:00Z"),
+  ej("consejo", "primaria", "diversidad", "Solicitud al EOE especializado con la información ya recogida", {
+    funcion: "eoe_especializado", momento: "todo", cuando: "Todo el curso", tipoCentro: "Equipo de Orientación Educativa (EOE)",
+    situacion: "Las intervenciones del EOE especializado se retrasaban porque faltaba información básica del alumno o la alumna.",
+    que: "Antes de solicitar la intervención, el EOE de zona reúne en un documento breve lo observado, las medidas aplicadas, los informes externos y las preguntas concretas para el equipo especializado.",
+    resultado: "Primeras visitas más útiles y respuestas más rápidas.",
+  }, "2026-10-28T09:00:00Z"),
+  ej("consejo", "primaria", "metodologia", "Taller de autoconocimiento en 6.º antes del tránsito", {
+    funcion: "eoe_vocacional", tramo: "priseso", momento: "transito", cuando: "Tránsito entre etapas", tipoCentro: "Equipo de Orientación Educativa (EOE)",
+    situacion: "El alumnado de 6.º llegaba al instituto con mucha inquietud y sin haber pensado en sus intereses ni en cómo estudiar.",
+    que: "Tres sesiones con las tutorías de 6.º: quién soy y qué se me da bien, cómo será el instituto (con visita y dudas al alumnado de 1.º de ESO) y cómo organizo mi estudio.",
+    resultado: "Alumnado más tranquilo al cambiar de etapa y tutorías del IES con más información.",
+  }, "2026-04-22T09:00:00Z"),
 ];
