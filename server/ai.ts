@@ -48,7 +48,9 @@ const FUNCIONES: Record<string, { n: string; p: string }> = {
   bilingue: { n: "Coordinación bilingüe", p: "una persona que coordina el programa bilingüe" },
   tde: { n: "Coordinación TDE", p: "una persona que coordina la transformación digital" },
   direccion: { n: "Equipo directivo", p: "una persona del equipo directivo" },
+  transito: { n: "Tránsito entre etapas", p: "una persona que coordina el tránsito entre etapas" },
 };
+const TRAMOS: Record<string, string> = { inf: "del 1.er al 2.º ciclo de Infantil", infpri: "de Infantil a Primaria", priseso: "de 6.º de Primaria a 1.º de ESO" };
 
 const PHASES: Record<string, string> = {
   titulo: "Título", necesidad: "Necesidad detectada", objetivos: "Objetivos", desarrollo: "Desarrollo",
@@ -142,8 +144,19 @@ export async function runTask(task: string, b: any): Promise<unknown> {
   if (curso || materia) SYSTEM += `\nContexto del docente: ${[curso, materia].filter(Boolean).join(", ")}.`;
   if (/PDC/.test(curso + materia)) SYSTEM += " Trabaja en el Programa de Diversificación Curricular (PDC), medida de atención a la diversidad en 3.º y 4.º de ESO organizada en el ámbito lingüístico y social y el ámbito científico-tecnológico, con grupos reducidos y una tutoría específica; ten en cuenta ese contexto.";
   switch (task) {
+    case "inicio": {
+      // Primera respuesta de «Compartir»: muchas personas no escriben un título, sino lo que quieren contar
+      const out = await claude(
+        `Un/a docente empieza a compartir una práctica (${A}). Se le ha preguntado por el título y ha respondido: """${str(b.answer, 1500)}"""
+
+Puede escribir rápido, de forma telegráfica o con erratas: interpreta su intención con buena fe y conocimiento pedagógico (por ejemplo, «sociograma para ver perfiles» es usar un sociograma para conocer las relaciones y perfiles del grupo). Devuelve solo JSON: {"es_titulo": true si ya es un título breve y válido, "titulo": "si no lo es, propón un título breve y claro (máximo 10 palabras) a partir de lo que dice; si lo es, el mismo corregido de erratas", "entendido": "una frase en segunda persona que diga lo que has entendido que quiere compartir, empezando por «Entiendo que…»", "descripcion": "si en su respuesta ya cuenta en qué consiste la práctica, una frase que lo recoja sin añadir nada; si no, cadena vacía", "siguiente": "la pregunta sobre la necesidad detectada, adaptada a su práctica concreta (qué situación de su alumnado le llevó a hacerlo)"}`,
+        { quick: true, maxTokens: 500 },
+      );
+      return parseJson(out);
+    }
     case "turn": {
       const phase = typeof b.phase === "string" && PHASES[b.phase] ? b.phase : "necesidad";
+      const nextPhase = typeof b.next === "string" && PHASES[b.next] ? b.next : "";
       const out = await claude(
         `Un/a docente está describiendo su práctica (${A}) en una entrevista guiada de 8 preguntas.
 Lo recogido hasta ahora:
@@ -152,7 +165,9 @@ ${fields(b.fields)}
 Pregunta actual («${PHASES[phase]}»): ${str(b.question, 600)}
 Su respuesta: """${str(b.answer)}"""
 
-Devuelve solo JSON: {"retro": "1 o 2 frases de retroalimentación entre iguales que reconozcan algo concreto de la respuesta y, si procede, sugieran un matiz", "suficiente": true si la respuesta permite entender ese apartado aunque sea breve, false solo si es vaga, evasiva o no responde, "repregunta": "si no es suficiente, una pregunta breve y concreta para completarla; si no, cadena vacía"}`,
+La persona puede escribir de forma breve, telegráfica o con erratas: interpreta su intención a la luz de todo lo recogido (por ejemplo, «perfiles asimétricos» tras hablar de un sociograma puede significar que en el grupo había alumnado muy aislado y alumnado muy popular). No des por buena una respuesta que no entiendes: reformula lo que crees que quiere decir y pregúntale si es así.
+
+Devuelve solo JSON: {"retro": "1 o 2 frases de retroalimentación entre iguales: si la respuesta es breve o ambigua, empieza por «Entiendo que…» y reformula lo que has entendido; si es clara, reconoce algo concreto de ella", "suficiente": true si la respuesta permite entender ese apartado; false si tiene menos de unas seis palabras y no queda claro, si es vaga, evasiva o no responde, "repregunta": "si no es suficiente, una pregunta breve y concreta para completarla, con un ejemplo adaptado a su práctica; si no, cadena vacía", "siguiente": "${nextPhase ? `la pregunta sobre «${PHASES[nextPhase]}» (${str(b.nextQuestion, 400)}), reformulada en una o dos frases para su práctica concreta` : "cadena vacía"}"}`,
         { quick: true, maxTokens: 400 },
       );
       return parseJson(out);
@@ -324,6 +339,7 @@ ${transcript(b.messages, 40)}`,
             const n = fu[e.id];
             const tags = [KIND[e.kind] || "Experiencia",
               f ? `aportada por ${f.p} de otro centro` : "",
+              TRAMOS[e.fields?.tramo] ? `tránsito ${TRAMOS[e.fields.tramo]}, ámbito ${AREAS[e.area] || e.area}` : "",
               n && n.funciono + n.parcial + n.no ? `${n.funciono} colegas dicen que les funcionó, ${n.parcial} a medias, ${n.no} que no` : "",
               e.authorId === "ejemplo" ? "ejemplo ilustrativo redactado por EDUCAbot, no es una aportación real" : "",
               (e.stage || "primaria") !== st ? "de " + (e.stage === "secundaria" ? "Secundaria" : "Primaria") : ""].filter(Boolean).join(", ");
