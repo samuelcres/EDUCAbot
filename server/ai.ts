@@ -50,6 +50,16 @@ const FUNCIONES: Record<string, { n: string; p: string }> = {
   direccion: { n: "Equipo directivo", p: "una persona del equipo directivo" },
   transito: { n: "Tránsito entre etapas", p: "una persona que coordina el tránsito entre etapas" },
   atencion_temprana: { n: "Atención temprana", p: "una persona educadora que coordina la detección y la atención temprana" },
+  eoe_neae: { n: "Atención a las necesidades educativas especiales (EOE)", p: "una persona de un Equipo de Orientación Educativa" },
+  eoe_tutorial: { n: "Apoyo a la función tutorial (EOE)", p: "una persona de un Equipo de Orientación Educativa" },
+  eoe_vocacional: { n: "Orientación vocacional y profesional (EOE)", p: "una persona de un Equipo de Orientación Educativa" },
+  eoe_compensacion: { n: "Compensación educativa (EOE)", p: "una persona de un Equipo de Orientación Educativa" },
+  eoe_orientacion: { n: "Orientación en el EOE", p: "una persona orientadora de un EOE" },
+  eoe_al: { n: "Audición y Lenguaje en el EOE", p: "una maestra o un maestro de Audición y Lenguaje de un EOE" },
+  eoe_medico: { n: "Medicina escolar en el EOE", p: "una persona de medicina escolar de un EOE" },
+  eoe_social: { n: "Educación social y trabajo social en el EOE", p: "una persona de educación o trabajo social de un EOE" },
+  eoe_coord: { n: "Coordinación del EOE", p: "una persona que coordina un EOE" },
+  eoe_especializado: { n: "EOE especializado", p: "una persona de un EOE especializado" },
 };
 const TRAMOS: Record<string, string> = { inf: "del 1.er al 2.º ciclo de Infantil", infpri: "de Infantil a Primaria", priseso: "de 6.º de Primaria a 1.º de ESO" };
 
@@ -141,6 +151,7 @@ export async function runTask(task: string, b: any): Promise<unknown> {
   const A = AREAS[area(b.area)];
   const ETAPA = b.etapa === "secundaria" ? "Educación Secundaria" : b.etapa === "infantil" ? "el primer ciclo de Educación Infantil (de 0 a 3 años)" : "Educación Primaria";
   SYSTEM = SYSTEM_TPL.replace("{ETAPA}", ETAPA);
+  if (b.centro === "eoe") SYSTEM += ` La persona usuaria es profesional de un Equipo de Orientación Educativa (EOE) de Andalucía —orientación, audición y lenguaje, medicina escolar, educación o trabajo social—, que atiende varios centros de Infantil y Primaria de una zona. Hablas de colega a colega del EOE. Marco: Decreto 213/1995 y Orden de 23 de julio de 2003 (áreas: atención a las necesidades educativas especiales, apoyo a la función tutorial, orientación vocacional y profesional, compensación educativa), Decreto 147/2002 y protocolo de detección e identificación de NEAE (Instrucciones de 8 de marzo de 2017 y actualizaciones): detección, evaluación psicopedagógica, dictamen de escolarización, censo NEAE en Séneca, coordinación con los EOE especializados, los departamentos de orientación, los CAIT y los servicios sanitarios y sociales. No inventes plazos ni artículos concretos.`;
   if (b.etapa === "infantil") SYSTEM += ` Contexto del primer ciclo de Educación Infantil (0-3 años) en Andalucía: trabajan personas educadoras (técnicas superiores en Educación Infantil) y maestras y maestros especialistas, en escuelas infantiles y centros de primer ciclo (Decreto 76/2025) con el currículo del Decreto 100/2023 y la Orden de 30 de mayo de 2023. Habla de «las niñas y los niños», «el grupo» o «la clase de 1-2 años», nunca de asignaturas, exámenes, deberes ni calificaciones. Las áreas son Crecimiento en Armonía, Descubrimiento y Exploración del Entorno, y Comunicación y Representación de la Realidad, trabajadas de forma global. Son centrales el vínculo afectivo, el periodo de adaptación, las rutinas (alimentación, descanso, higiene, control de esfínteres), el juego y la exploración, la relación diaria con las familias, la observación sistemática (la evaluación es global, continua y formativa, sin pruebas) y la detección temprana en coordinación con los Centros de Atención Infantil Temprana (CAIT).`;
   const curso = str(b.curso, 40), materia = str(b.materia, 80);
   if (curso || materia) SYSTEM += `\nContexto del docente: ${[curso, materia].filter(Boolean).join(", ")}.`;
@@ -236,7 +247,7 @@ Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué 
     case "caso": {
       const evitar = (Array.isArray(b.evitar) ? b.evitar : []).slice(0, 8).map((t: unknown) => "- " + str(t, 120)).join("\n");
       const out = await claude(
-        `Plantea un caso práctico breve y realista de ${ETAPA} en el ámbito de ${A}, para que un/a docente decida qué haría. Debe ser una situación concreta de aula o de centro, verosímil en ${b.etapa === "infantil" ? "una escuela infantil andaluza" : "un colegio o instituto andaluz"}, sin nombres reales (usa iniciales) y sin una solución evidente.${evitar ? `\nNo repitas estos casos ya planteados:\n${evitar}` : ""}
+        `Plantea un caso práctico breve y realista de ${ETAPA} en el ámbito de ${A}, para que un/a docente decida qué haría.${b.centro === "eoe" ? " Quien lo resolverá es profesional de un EOE: plantea una situación de orientación (evaluación psicopedagógica, asesoramiento a un centro, a un equipo docente o a una familia, coordinación con otros servicios)." : ""} Debe ser una situación concreta de aula o de centro, verosímil en ${b.etapa === "infantil" ? "una escuela infantil andaluza" : "un colegio o instituto andaluz"}, sin nombres reales (usa iniciales) y sin una solución evidente.${evitar ? `\nNo repitas estos casos ya planteados:\n${evitar}` : ""}
 
 Devuelve solo JSON: {"titulo": "título breve", "situacion": "la situación en 3-5 frases", "pregunta": "una pregunta directa: ¿qué harías…?"}`,
         { quick: true, maxTokens: 500 },
