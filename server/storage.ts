@@ -330,7 +330,7 @@ export class DbStorage implements IStorage {
       console.log(`[db] Añadidos ${seedPracticesSecundaria.length} ejemplos ilustrativos de Secundaria`);
     }
     // Ejemplos de funciones del centro: se añaden los que falten (por título) y se actualiza su función
-    const have = await this.pool.query("SELECT title FROM experiences WHERE author_id=$1 AND fields ? 'funcion'", [EJEMPLO_AUTHOR]);
+    const have = await this.pool.query("SELECT title FROM experiences WHERE author_id=$1", [EJEMPLO_AUTHOR]);
     const titles = new Set(have.rows.map((r: any) => r.title));
     let added = 0;
     for (const m of seedFunciones) {

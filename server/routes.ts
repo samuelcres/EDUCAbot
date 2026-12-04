@@ -260,7 +260,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const patch: Record<string, unknown> = {};
     for (const k of OWN_FIELDS) if (clean[k] !== undefined) patch[k] = clean[k];
     if (typeof patch.title === "string") patch.title = (patch.title as string).slice(0, 200);
-    if (patch.stage && !["primaria", "secundaria"].includes(patch.stage as string)) delete patch.stage;
+    if (patch.stage && !["infantil", "primaria", "secundaria"].includes(patch.stage as string)) delete patch.stage;
     if (process.env.MODERACION_PREVIA === "1") patch.status = "pendiente";
     const e = await storage.updateOwn(req.params.id, hashKey(key), patch);
     if (!e) return res.status(403).json({ error: "forbidden" });
@@ -554,7 +554,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .filter((e: any) => e.kind === "buena_practica" && e.status === "publicada" && e.authorId !== "ejemplo" && !e.fields?.circulo)
         .map((e: any) => ({
           titulo: e.title, descripcion: (e.description || "").slice(0, 600), ambito: AMB[e.area] || e.area,
-          etapa: e.stage === "secundaria" ? "Educación Secundaria Obligatoria" : "Educación Primaria", curso_ciclo: e.grade, materia: e.subject,
+          etapa: e.stage === "secundaria" ? "Educación Secundaria Obligatoria" : e.stage === "infantil" ? "Educación Infantil (primer ciclo)" : "Educación Primaria", curso_ciclo: e.grade, materia: e.subject,
           palabras_clave: [AMB[e.area], ...(e.tags || [])].filter(Boolean).join(", "), tipo_recurso: "Buena práctica docente",
           idioma: "es", url: `${base}/a/${e.id}`, fecha: e.createdAt,
           licencia: "Pendiente de autorización de la persona autora",

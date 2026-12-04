@@ -152,7 +152,7 @@ export function registerReliabilityRoutes(app: Express) {
   });
   app.post("/api/admin/testers", requireAdmin, async (req, res) => {
     const profile = req.body?.profile === "experto" ? "experto" : "docente";
-    const stage = req.body?.stage === "secundaria" ? "secundaria" : req.body?.stage === "primaria" ? "primaria" : null;
+    const stage = req.body?.stage === "secundaria" ? "secundaria" : req.body?.stage === "primaria" ? "primaria" : req.body?.stage === "infantil" ? "infantil" : null;
     const T = await db.testers();
     const pre = profile === "docente" ? "D" : "E";
     let n = T.filter((t) => t.code.startsWith(pre)).length + 1;

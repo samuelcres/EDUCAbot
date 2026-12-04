@@ -49,6 +49,7 @@ const FUNCIONES: Record<string, { n: string; p: string }> = {
   tde: { n: "Coordinación TDE", p: "una persona que coordina la transformación digital" },
   direccion: { n: "Equipo directivo", p: "una persona del equipo directivo" },
   transito: { n: "Tránsito entre etapas", p: "una persona que coordina el tránsito entre etapas" },
+  atencion_temprana: { n: "Atención temprana", p: "una persona educadora que coordina la detección y la atención temprana" },
 };
 const TRAMOS: Record<string, string> = { inf: "del 1.er al 2.º ciclo de Infantil", infpri: "de Infantil a Primaria", priseso: "de 6.º de Primaria a 1.º de ESO" };
 
@@ -138,12 +139,32 @@ function parseJson(text: string): any {
 /* ---------- tareas ---------- */
 export async function runTask(task: string, b: any): Promise<unknown> {
   const A = AREAS[area(b.area)];
-  const ETAPA = b.etapa === "secundaria" ? "Educación Secundaria" : "Educación Primaria";
+  const ETAPA = b.etapa === "secundaria" ? "Educación Secundaria" : b.etapa === "infantil" ? "el primer ciclo de Educación Infantil (de 0 a 3 años)" : "Educación Primaria";
   SYSTEM = SYSTEM_TPL.replace("{ETAPA}", ETAPA);
+  if (b.etapa === "infantil") SYSTEM += ` Contexto del primer ciclo de Educación Infantil (0-3 años) en Andalucía: trabajan personas educadoras (técnicas superiores en Educación Infantil) y maestras y maestros especialistas, en escuelas infantiles y centros de primer ciclo (Decreto 76/2025) con el currículo del Decreto 100/2023 y la Orden de 30 de mayo de 2023. Habla de «las niñas y los niños», «el grupo» o «la clase de 1-2 años», nunca de asignaturas, exámenes, deberes ni calificaciones. Las áreas son Crecimiento en Armonía, Descubrimiento y Exploración del Entorno, y Comunicación y Representación de la Realidad, trabajadas de forma global. Son centrales el vínculo afectivo, el periodo de adaptación, las rutinas (alimentación, descanso, higiene, control de esfínteres), el juego y la exploración, la relación diaria con las familias, la observación sistemática (la evaluación es global, continua y formativa, sin pruebas) y la detección temprana en coordinación con los Centros de Atención Infantil Temprana (CAIT).`;
   const curso = str(b.curso, 40), materia = str(b.materia, 80);
   if (curso || materia) SYSTEM += `\nContexto del docente: ${[curso, materia].filter(Boolean).join(", ")}.`;
   if (/PDC/.test(curso + materia)) SYSTEM += " Trabaja en el Programa de Diversificación Curricular (PDC), medida de atención a la diversidad en 3.º y 4.º de ESO organizada en el ámbito lingüístico y social y el ámbito científico-tecnológico, con grupos reducidos y una tutoría específica; ten en cuenta ese contexto.";
   switch (task) {
+    case "redaccion": {
+      // Propuesta opcional de mejora de redacción: la persona decide si la usa
+      const out = await claude(
+        `Un/a docente ha escrito este texto para compartirlo con sus colegas en una plataforma de formación docente:
+"""${str(b.text, 3000)}"""
+
+Propón una versión mejor redactada respetando estas reglas:
+- Conserva exactamente el mismo contenido y la misma intención: no añadas hechos, datos, ejemplos ni conclusiones que no estén, y no quites nada importante.
+- Conserva su voz y su persona gramatical (si habla en primera persona, sigue en primera persona) y una extensión parecida.
+- Corrige ortografía, tildes y puntuación, ordena las ideas y aclara lo que esté confuso o telegráfico, interpretándolo con buena fe.
+- Usa lenguaje inclusivo y respetuoso: «el alumnado», «las familias», «el profesorado», sin masculino genérico; evita etiquetas sobre el alumnado o las familias (por ejemplo, «el niño problemático» → «un niño que presenta conductas disruptivas»).
+- Si aparecen nombres de personas o del centro, sustitúyelos por iniciales o por una referencia genérica.
+- Escribe en español de España, sin emojis.
+
+Devuelve solo JSON: {"texto": "la versión mejorada", "cambios": ["2 a 4 cambios principales, cada uno en pocas palabras"], "aviso": "si has quitado datos identificativos o has cambiado alguna expresión poco respetuosa, dilo en una frase amable; si no, cadena vacía"}`,
+        { quick: true, maxTokens: 1500 },
+      );
+      return parseJson(out);
+    }
     case "inicio": {
       // Primera respuesta de «Compartir»: muchas personas no escriben un título, sino lo que quieren contar
       const out = await claude(
@@ -215,7 +236,7 @@ Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué 
     case "caso": {
       const evitar = (Array.isArray(b.evitar) ? b.evitar : []).slice(0, 8).map((t: unknown) => "- " + str(t, 120)).join("\n");
       const out = await claude(
-        `Plantea un caso práctico breve y realista de ${ETAPA} en el ámbito de ${A}, para que un/a docente decida qué haría. Debe ser una situación concreta de aula o de centro, verosímil en un colegio o instituto andaluz, sin nombres reales (usa iniciales) y sin una solución evidente.${evitar ? `\nNo repitas estos casos ya planteados:\n${evitar}` : ""}
+        `Plantea un caso práctico breve y realista de ${ETAPA} en el ámbito de ${A}, para que un/a docente decida qué haría. Debe ser una situación concreta de aula o de centro, verosímil en ${b.etapa === "infantil" ? "una escuela infantil andaluza" : "un colegio o instituto andaluz"}, sin nombres reales (usa iniciales) y sin una solución evidente.${evitar ? `\nNo repitas estos casos ya planteados:\n${evitar}` : ""}
 
 Devuelve solo JSON: {"titulo": "título breve", "situacion": "la situación en 3-5 frases", "pregunta": "una pregunta directa: ¿qué harías…?"}`,
         { quick: true, maxTokens: 500 },
@@ -319,7 +340,7 @@ ${transcript(b.messages, 40)}`,
       let ctx = "";
       const fun = typeof b.funcion === "string" && FUNCIONES[b.funcion] ? b.funcion : "";
       if (b.mode === "learn") {
-        const st = b.etapa === "secundaria" ? "secundaria" : "primaria";
+        const st = ["secundaria", "infantil"].includes(b.etapa) ? b.etapa : "primaria";
         const fu = await followupCounts().catch(() => ({} as Record<string, any>));
         const KIND: Record<string, string> = { consejo: "Recomendación", experiencia: "Experiencia", buena_practica: "Buena Práctica Docente", maleta: "Maleta del cargo (traspaso)", caso: "Consulta a colegas, sin resolver" };
         let all: any[];
@@ -342,7 +363,7 @@ ${transcript(b.messages, 40)}`,
               TRAMOS[e.fields?.tramo] ? `tránsito ${TRAMOS[e.fields.tramo]}, ámbito ${AREAS[e.area] || e.area}` : "",
               n && n.funciono + n.parcial + n.no ? `${n.funciono} colegas dicen que les funcionó, ${n.parcial} a medias, ${n.no} que no` : "",
               e.authorId === "ejemplo" ? "ejemplo ilustrativo redactado por EDUCAbot, no es una aportación real" : "",
-              (e.stage || "primaria") !== st ? "de " + (e.stage === "secundaria" ? "Secundaria" : "Primaria") : ""].filter(Boolean).join(", ");
+              (e.stage || "primaria") !== st ? "de " + (e.stage === "secundaria" ? "Secundaria" : e.stage === "infantil" ? "Infantil 0-3" : "Primaria") : ""].filter(Boolean).join(", ");
             return `- [${tags}] ${e.title}: ${e.content.replace(/\s+/g, " ").slice(0, 600)}`;
           })
           .join("\n");
