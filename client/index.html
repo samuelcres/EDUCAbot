@@ -106,7 +106,8 @@ section.home>.panel{flex:none}section.home .hband{display:flex;flex-direction:co
 .cr .dz{display:block;background:none;border:0;padding:0;margin-top:4px;font:inherit;font-size:12.5px;color:var(--mut);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .chip.ejm{background:var(--soft);color:var(--mut);border:1px dashed var(--line)}
 .chip.mir{background:color-mix(in srgb,var(--con) 12%,transparent);color:var(--con)}
-label.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;padding:0;margin:0;accent-color:var(--pz);cursor:pointer}
+label.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px;line-height:1.4;cursor:pointer;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}label.chk:hover{border-color:var(--pz)}label.chk input{margin-top:1px}label.chk:has(input:checked){border-color:var(--pz);background:color-mix(in srgb,var(--pz) 8%,var(--card))}
 .nov{font-size:12.5px;color:var(--mut)}
 .nube{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}.nube h3{font-size:17px;margin:0 0 10px}
 .nube .tg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
@@ -122,7 +123,7 @@ label.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .hidden{display:none!important}
 .funs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.fn{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);border-left:5px solid var(--pz)}.fn:hover{box-shadow:3px 3px 0 var(--sh)}.fn b{font-size:16px;font-weight:600}
-.chip.fun{background:color-mix(in srgb,var(--pz) 13%,transparent);color:var(--pz)}.chip.ahora{background:var(--pz);color:var(--pzi)}.warn label.chk input{width:18px;height:18px;flex:none;margin:0}.warn label.chk{align-items:flex-start}.k-mal{background:light-dark(#ffedd5,#3a240c);color:light-dark(#9a3412,#fdba74)}.ftabs{flex-wrap:wrap}.ftabs button{font-size:14px;min-height:36px;padding:4px 14px}
+.chip.fun{background:color-mix(in srgb,var(--pz) 13%,transparent);color:var(--pz)}.chip.ahora{background:var(--pz);color:var(--pzi)}.k-mal{background:light-dark(#ffedd5,#3a240c);color:light-dark(#9a3412,#fdba74)}.ftabs{flex-wrap:wrap}.ftabs button{font-size:14px;min-height:36px;padding:4px 14px}
 .show-s{display:none!important}
 /* cabecera */
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
