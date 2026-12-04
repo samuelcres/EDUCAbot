@@ -15,10 +15,10 @@ const LBL: F = {
   situacion: "La situación", que: "Lo que se hizo", resultado: "Resultado", normativa: "Marco de referencia",
   calendario: "Calendario de tareas", documentos: "Documentos clave", coordinacion: "Con quién coordinarse",
   errores: "Errores que conviene evitar", pendientes: "Qué revisar al llegar", consejo: "Un consejo para quien llega",
-  intentado: "Lo que ya se ha intentado", pregunta: "La pregunta",
+  intentado: "Lo que ya se ha intentado", pregunta: "La pregunta", paraque: "Para qué sirve", cuando: "Cuándo",
 };
 
-function ej(kind: "consejo" | "maleta" | "caso", stage: "primaria" | "secundaria", area: string, title: string, fields: F, fecha: string): { data: InsertExperience; createdAt: Date } {
+function ej(kind: "consejo" | "maleta" | "caso", stage: "infantil" | "primaria" | "secundaria", area: string, title: string, fields: F, fecha: string): { data: InsertExperience; createdAt: Date } {
   const content = Object.entries(fields).filter(([k]) => LBL[k]).map(([k, v]) => `${LBL[k]}: ${v}`).join("\n\n");
   return {
     data: {
@@ -115,4 +115,47 @@ export const seedFunciones = [
     que: "En junio, la tutoría de 5 años y la futura tutoría de 1.º revisan juntas una carpeta con tres muestras de trabajo por estudiante y acuerdan las primeras actividades de septiembre.",
     resultado: "La tutoría de 1.º planifica el inicio de curso con información real y se reducen las evaluaciones iniciales repetidas.",
   }, "2026-06-10T09:00:00Z"),
+  /* ---------- primer ciclo de Educación Infantil (0-3 años) ---------- */
+  ej("consejo", "infantil", "convivencia", "Periodo de adaptación flexible con la familia en el aula", {
+    funcion: "tutoria", momento: "acogida", cuando: "Periodo de adaptación", tipoCentro: "Escuela Infantil (primer ciclo)",
+    situacion: "Algunas niñas y niños del aula de 1-2 años lloraban durante semanas al separarse y las familias vivían la entrada con mucha angustia.",
+    que: "Durante la primera semana, una persona de la familia se queda en el aula un rato que se va acortando día a día. La persona educadora de referencia acuerda con cada familia el ritmo y le cuenta cada tarde cómo ha ido.",
+    resultado: "Separaciones más tranquilas y familias que confían antes en el equipo educativo.",
+    normativa: "Decreto 100/2023 y Orden de 30 de mayo de 2023 (currículo de Educación Infantil) y propuesta pedagógica del centro.",
+  }, "2026-09-15T09:00:00Z"),
+  ej("maleta", "infantil", "convivencia", "Maleta de la tutoría del aula de 1-2 años", {
+    funcion: "tutoria", momento: "todo", tipoCentro: "Escuela Infantil (primer ciclo)",
+    calendario: "Antes de septiembre: entrevistas iniciales con cada familia. Septiembre y octubre: periodo de adaptación. Cada trimestre: informe a las familias basado en la observación. Junio: informe final y preparación del cambio de aula.",
+    documentos: "Propuesta pedagógica del centro, registros de observación, agenda diaria con las familias y protocolo de detección temprana.",
+    coordinacion: "Dirección del centro, el resto del equipo educativo, las familias y, cuando hace falta, el Centro de Atención Infantil Temprana (CAIT).",
+    errores: "Cambiar las rutinas sin avisar a las familias; dejar la observación para final de trimestre.",
+    pendientes: "Revisar qué niñas y niños tienen indicaciones de alimentación, descanso o salud, y quién recoge a cada cual.",
+    consejo: "Cuida las rutinas: dan seguridad al grupo y te dan tiempo para observar.",
+  }, "2026-09-05T09:00:00Z"),
+  ej("consejo", "infantil", "diversidad", "Coordinación trimestral con el Centro de Atención Infantil Temprana", {
+    funcion: "atencion_temprana", momento: "todo", cuando: "Todo el curso", tipoCentro: "Escuela Infantil (primer ciclo)",
+    situacion: "Las orientaciones del CAIT para algunas niñas y niños llegaban por la familia y no siempre se aplicaban igual en la escuela.",
+    que: "Con autorización de la familia, una breve reunión trimestral (presencial o en línea) entre la persona educadora de referencia y el CAIT para acordar dos o tres pautas comunes que se anotan en la agenda.",
+    resultado: "Las mismas pautas en casa, en la escuela y en el CAIT, y avances más visibles.",
+  }, "2026-10-20T09:00:00Z"),
+  ej("consejo", "infantil", "diversidad", "Registro de observación para la detección temprana", {
+    que: "Llevar una hoja sencilla por niña o niño con hitos del desarrollo (comunicación, motricidad, juego y relación) y anotar observaciones breves cada semana.",
+    paraque: "Detectar a tiempo posibles dificultades y hablar con la familia con datos concretos, no con impresiones.",
+    cuando: "Todo el curso; se revisa con más detalle al final de cada trimestre.",
+  }, "2026-10-01T09:00:00Z"),
+  ej("consejo", "infantil", "metodologia", "Cesto de los tesoros y juego heurístico", {
+    que: "Ofrecer cestos con objetos cotidianos de materiales naturales (madera, metal, tela, piedra) para que exploren libremente, con la persona educadora cerca, observando sin dirigir.",
+    paraque: "Favorecer la exploración sensorial, la concentración y la autonomía desde los primeros meses.",
+    cuando: "En el aula de 0-1 años con el cesto de los tesoros y en la de 1-2 años con el juego heurístico.",
+  }, "2026-10-12T09:00:00Z"),
+  ej("consejo", "infantil", "convivencia", "Agenda diaria compartida con las familias", {
+    que: "Una agenda breve (en papel o en una aplicación del centro) con comida, descanso, cambios de pañal y un detalle del día, que la familia completa por la mañana y el equipo por la tarde.",
+    paraque: "Dar continuidad entre casa y escuela y cuidar la confianza de las familias.",
+    cuando: "Todos los días, sobre todo en el aula de 0-1 años.",
+  }, "2026-11-03T09:00:00Z"),
+  ej("consejo", "infantil", "evaluacion", "Diario de observación con fotografías para el informe trimestral", {
+    que: "Recoger cada semana dos o tres observaciones breves con una fotografía de la actividad (sin rostros si no hay autorización) y usarlas para redactar el informe a las familias.",
+    paraque: "Que la evaluación sea global, continua y formativa, basada en lo que la niña o el niño hace, y que las familias lo entiendan.",
+    cuando: "Durante todo el trimestre; el informe se prepara en las últimas semanas.",
+  }, "2026-11-25T09:00:00Z"),
 ];
