@@ -83,7 +83,7 @@ export const seedFunciones = [
     pregunta: "¿Cómo lo habéis trabajado en vuestro departamento para llegar a acuerdos compartidos?",
   }, "2026-11-28T09:00:00Z"),
   ej("consejo", "primaria", "diversidad", "Tránsito de 6.º a 1.º de ESO con fichas de una página", {
-    funcion: "orientacion", momento: "transito", cuando: "Tránsito entre etapas", tipoCentro: "Infantil y Primaria (CEIP)",
+    funcion: "transito", tramo: "priseso", momento: "transito", cuando: "Tránsito entre etapas", tipoCentro: "Infantil y Primaria (CEIP)",
     situacion: "Los informes de tránsito eran extensos y en el instituto apenas se leían antes de empezar el curso.",
     que: "Junto a cada informe, la tutoría y orientación preparan una ficha de una página por estudiante con necesidades: qué le ayuda, qué evitar y qué medidas tiene.",
     resultado: "El instituto confirma que las fichas se leen en la primera semana y las medidas se aplican antes.",
@@ -102,4 +102,17 @@ export const seedFunciones = [
     que: "Al inicio de cada claustro, diez minutos para una sola herramienta o un solo truco, con una ficha de una cara que se guarda en la carpeta común.",
     resultado: "Más profesorado usa las herramientas comunes y las dudas se resuelven entre colegas.",
   }, "2026-11-05T09:00:00Z"),
+  ej("consejo", "primaria", "metodologia", "Visitas cruzadas entre el aula de 3 años y la escuela infantil", {
+    funcion: "transito", tramo: "inf", momento: "transito", cuando: "Tránsito entre etapas", tipoCentro: "Infantil y Primaria (CEIP)",
+    situacion: "El alumnado que llegaba al aula de 3 años desde la escuela infantil vivía la adaptación con mucha ansiedad y las familias apenas conocían el centro.",
+    que: "En mayo, la tutoría de 3 años visita la escuela infantil y, en junio, el grupo de la escuela infantil pasa una mañana en el aula con su educadora. Ambas comparten una ficha breve de rutinas y necesidades de cada niña o niño.",
+    resultado: "Periodo de adaptación más tranquilo y familias que llegan en septiembre conociendo el aula y a la tutoría.",
+    normativa: "Programa de tránsito del centro y Plan de Orientación y Acción Tutorial.",
+  }, "2026-05-20T09:00:00Z"),
+  ej("consejo", "primaria", "evaluacion", "Reunión de tránsito de Infantil a Primaria con muestras de trabajo", {
+    funcion: "transito", tramo: "infpri", momento: "final", cuando: "Final de curso y memoria", tipoCentro: "Infantil y Primaria (CEIP)",
+    situacion: "Los informes de final de Infantil no transmitían bien cómo se encontraba cada estudiante en lectoescritura y en autonomía.",
+    que: "En junio, la tutoría de 5 años y la futura tutoría de 1.º revisan juntas una carpeta con tres muestras de trabajo por estudiante y acuerdan las primeras actividades de septiembre.",
+    resultado: "La tutoría de 1.º planifica el inicio de curso con información real y se reducen las evaluaciones iniciales repetidas.",
+  }, "2026-06-10T09:00:00Z"),
 ];

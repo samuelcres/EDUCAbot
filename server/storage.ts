@@ -329,11 +329,16 @@ export class DbStorage implements IStorage {
       for (const raw of seedPracticesSecundaria) { const m = mapEjemplo(raw); if (m) await this.insertExperience(m.data, m.createdAt); }
       console.log(`[db] Añadidos ${seedPracticesSecundaria.length} ejemplos ilustrativos de Secundaria`);
     }
-    const fu = await this.pool.query("SELECT count(*)::int AS n FROM experiences WHERE author_id=$1 AND fields ? 'funcion'", [EJEMPLO_AUTHOR]);
-    if (fu.rows[0].n === 0) {
-      for (const m of seedFunciones) await this.insertExperience(m.data, m.createdAt);
-      console.log(`[db] Añadidos ${seedFunciones.length} ejemplos ilustrativos de funciones del centro`);
+    // Ejemplos de funciones del centro: se añaden los que falten (por título) y se actualiza su función
+    const have = await this.pool.query("SELECT title FROM experiences WHERE author_id=$1 AND fields ? 'funcion'", [EJEMPLO_AUTHOR]);
+    const titles = new Set(have.rows.map((r: any) => r.title));
+    let added = 0;
+    for (const m of seedFunciones) {
+      if (titles.has(m.data.title)) {
+        await this.pool.query("UPDATE experiences SET fields = $3::jsonb WHERE author_id=$1 AND title=$2", [EJEMPLO_AUTHOR, m.data.title, JSON.stringify(m.data.fields)]);
+      } else { await this.insertExperience(m.data, m.createdAt); added++; }
     }
+    if (added) console.log(`[db] Añadidos ${added} ejemplos ilustrativos de funciones del centro`);
   }
 
   private toExperience(r: any): Experience {
