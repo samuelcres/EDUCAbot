@@ -490,11 +490,11 @@ table.adm select{width:auto;padding:4px 8px;font-size:13px}
 @keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-10px) scaleY(1.04)}65%{transform:translateY(0) scaleY(.94)}82%{transform:translateY(-2px)}}
 @keyframes slide{0%{transform:translate(-12px,-12px)}100%{transform:none}}
 @keyframes ink{from{stroke-dashoffset:calc(var(--l)*1px)}to{stroke-dashoffset:0}}
-@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.45)}55%{transform:scale(.92)}75%{transform:scale(1.12)}}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.45)}55%{transform:scale(.92)}75%{transform:scale(1.05)}}
 @keyframes dot{0%,100%{transform:translateY(0)}45%{transform:translateY(-6px)}}
 @keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.45) rotate(45deg)}}
 @keyframes glow{0%,100%{fill:#7dd3fc}35%,75%{fill:#fde047}}
-@keyframes rays{0%{opacity:0;transform:scale(.6)}55%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes rays{0%{opacity:0;transform:scale(.6)}55%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
 @keyframes pop{0%,40%{transform:scale(0)}70%{transform:scale(1.4)}100%{transform:scale(1)}}
 :is(.art.play,:is(.mode,.area,.opt.ar):is(:hover,:focus-visible) .art) .dv1{animation:hop .7s ease-out calc(var(--d,0s))}
 :is(.art.play,:is(.mode,.area,.opt.ar):is(:hover,:focus-visible) .art) .dv2{animation:hop .7s ease-out calc(var(--d,0s) + .14s)}
@@ -542,6 +542,19 @@ section.home>.u2{flex:none!important}.u2>*,.u2c{flex-shrink:0!important}
 section.home .hband .lead,section.home .hband .logos,section.home .hband .hsec{display:none!important}
 section.home .hband>div:has(>.lead){display:none}
 section.home .hband{gap:2px!important;padding-top:6px!important}
+}
+/* portada (escritorio): títulos de sección más grandes y figuras que llenan las tarjetas Compartir y Aprender */
+@media(min-width:961px){
+section.home .panel h2{font-size:clamp(28px,2.6vw,40px)!important;margin-bottom:16px;letter-spacing:-.01em}
+section.home .panel .modes.m3{align-items:stretch}
+section.home .panel .m3>.mode:not(.mcd){display:flex!important;flex-direction:column;padding:10px 10px 14px}
+section.home .panel .m3>.mode:not(.mcd)>.dsht{display:flex;flex-direction:column;gap:6px;flex:1;height:100%}
+section.home .panel .m3>.dsh.on>.dsht{display:none}
+section.home .panel .m3>.mode:not(.mcd) .art.hum{flex:1 1 auto;aspect-ratio:auto!important;min-height:150px;margin:0 0 4px}
+section.home .panel .m3>.mode:not(.mcd) .art.hum img{object-fit:contain;object-position:center bottom;transform:scale(1.05);transform-origin:center bottom}
+section.home .panel .m3 .mode h3{font-size:clamp(19px,1.45vw,22px)}
+section.home .panel .m3 .msub{font-size:14.5px}
+section.home .panel .m3>.mcd .art.hum{aspect-ratio:2/1!important}
 }
 </style>
 </head>
