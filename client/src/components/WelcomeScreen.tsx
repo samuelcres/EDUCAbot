@@ -40,7 +40,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Users, BookOpen, Heart, ClipboardCheck, ArrowRight, HelpCircle, Library, Upload } from 'lucide-react'
+import { Users, BookOpen, Heart, ClipboardCheck, ArrowRight, HelpCircle, Library, Upload, ShieldCheck } from 'lucide-react'
 import type { Experience } from '@shared/schema'
 import catedraLogo from '@assets/catedra_1757866931217.jpeg'
 import teachersCollaboration from '@assets/imagenapp_1757876290156.png'
@@ -130,6 +130,7 @@ export function WelcomeScreen({ onStart, onImportSession }: WelcomeScreenProps) 
               />
               <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-slate-900 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
                 EDUCAbot
+                <sup className="ml-0.5 text-base sm:text-lg font-semibold text-slate-500 dark:text-slate-400 align-super" aria-label="marca">™</sup>
               </h1>
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
                 Tu asistente de formación docente basada en retroalimentación horizontal significativa entre docentes de educación primaria
@@ -278,6 +279,23 @@ export function WelcomeScreen({ onStart, onImportSession }: WelcomeScreenProps) 
             <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
               Entidad colaboradora: Cátedra Eduemer
             </p>
+            {/*
+              DISTINTIVO DE MARCA: EDUCABOT es marca denominativa solicitada ante la
+              Oficina Española de Patentes y Marcas (expediente M4339356, clase 41,
+              presentada el 24/09/2025). Solo se muestran datos públicos del expediente.
+            */}
+            <span className="hidden sm:inline text-slate-300 dark:text-slate-600" aria-hidden="true">|</span>
+            <a
+              href="https://ceo.oepm.es/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Marca denominativa EDUCABOT · Oficina Española de Patentes y Marcas · Expediente M4339356 · Clase 41 (educación y formación) · Solicitud presentada el 24/09/2025"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300/70 dark:border-slate-600 bg-white/60 dark:bg-slate-800/60 px-2.5 py-0.5 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 hover:border-primary/40 hover:text-primary transition-colors"
+              data-testid="badge-marca-oepm"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Marca EDUCABOT · OEPM nº M4339356
+            </a>
           </div>
         </footer>
       </div>
