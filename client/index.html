@@ -640,6 +640,34 @@ textarea.qweak{border-color:color-mix(in srgb,#f59e0b 60%,var(--line))}textarea.
 @media(max-width:600px){.chat .bar .acts{gap:4px}.chat .bar .acts .btn{padding:6px 10px}}
 button{-webkit-touch-callout:none}
 @media(max-width:700px){.crumbs ol{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.crumbs ol::-webkit-scrollbar{display:none}.crumbs li{flex:none}.chat>.crumbs{padding:5px 12px}.crumbs .crc{display:none}}
+/* chat: columna flexible para que ocupe siempre toda la pantalla (aunque haya filas ocultas) */
+.chat{display:flex!important;flex-direction:column;height:100dvh}
+.chat>.cbody{flex:1 1 auto;min-height:0}
+.chat>*:not(.cbody){flex:none}
+/* móvil: aprovechar la pantalla */
+.sndi{display:none}@media(max-width:700px){.sndi{display:block}}
+@media(max-width:700px){
+ .u2cen{display:block;font-size:13.5px;font-weight:600;letter-spacing:0;line-height:1.2;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* micrófono y «Mejorar» apilados y compactos junto al campo de texto */
+ .row:has(>textarea){display:grid!important;grid-template-columns:minmax(0,1fr) 46px;grid-auto-rows:auto;gap:6px!important;align-items:stretch}
+ .row:has(>textarea)>textarea{grid-row:1/span 2;min-height:120px}
+ .row:has(>textarea)>.btn.mic,.row:has(>textarea)>.btn.red{min-width:0;width:46px;padding:6px 0;min-height:46px}
+ .btn.red span{display:none}
+ .composer .btn.red{min-width:44px;width:44px;padding:6px 0}
+ .composer form{gap:6px}
+ .sndt{display:none}#snd{width:48px;min-width:48px;padding:0}
+ .composer textarea{font-size:16px;min-height:46px}
+ .composer .btn.mic{width:44px;min-width:44px;padding:0}
+ /* barra del chat: título en una línea */
+ .chat .bar .t h3,.chat .bar .t .xs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+ .chat .bar .t{min-width:0}
+ /* el pie no repite el mapa (ya está en el menú ☰) */
+ footer.site .fmap{display:none}
+ /* ideas de la recomendación en carrusel horizontal */
+ .tidg{display:grid;grid-auto-flow:column;grid-auto-columns:82%;grid-template-columns:none!important;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none}
+ .tidg::-webkit-scrollbar{display:none}.tidea{scroll-snap-align:start}
+ .tipwrap{padding:12px 12px 28px;gap:18px}
+}
 </style>
 </head>
 <body>
@@ -796,7 +824,7 @@ return `<div class="mode dsh" style="--c:${ILC.share}"><button class="dsht" data
 <button class="mode" style="--c:${ILC.learn}" data-start="learn">${humArt('learn')}<h3>Aprender</h3><p class="msub">De lo que funciona en otras aulas</p></button>
 <div class="mode mcd" style="--c:${ILC.caso}">${humArt('caso')}<h3><span class="upill">Caso del día</span></h3><p class="mcdt">${d?esc(d.x[0]):'Casos de aula para pensar juntos'}</p><span class="mcdb"><button class="btn pri sm" ${d?'data-cdia':'data-start="caso"'}>Participar</button><button class="btn sm" data-start="caso">Exponer un caso</button></span>${casosEsp('cesp')}</div>`}
 function u2Html(){const d=casoDia();
- return `<div class="u2"><div class="u2h"><h1>Hoy vengo a…</h1><svg class="hmini" viewBox="0 0 140 150" role="img" aria-label="Docentes que se comparten experiencias"></svg></div>
+ return `<div class="u2"><div class="u2h"><h1>Hoy vengo a…${MYC()?`<span class="u2cen">🏫 ${esc(MYC().name)}</span>`:''}</h1><svg class="hmini" viewBox="0 0 140 150" role="img" aria-label="Docentes que se comparten experiencias"></svg></div>
 <div class="u2b" data-open="">
 <section class="ub ub-s"><button class="ubt" data-u2="s" aria-label="Compartir"><b>Compartir</b><img src="/ill/u2-compartir.svg" alt="" decoding="async"></button>
 <div class="ubo"><button class="ubx" data-u2="">¿Qué quieres compartir?<span aria-hidden="true">✕</span></button>
@@ -933,7 +961,7 @@ else if(sel)t+=`\n\nVamos a conversar sobre **${sel.titulo}**.\n\n${sel.necesida
 else t+=`\n\n¿Qué te gustaría conocer? Cuéntame tu situación de aula y buscaré experiencias de colegas que te sirvan; si no hay ninguna, te daré mi retroalimentación.`;
 if(S.chatFun&&FUNCIONES[S.chatFun]){const F=FUNCIONES[S.chatFun];t=`Vamos a hablar de **${F.n}**. Me apoyaré en lo que han compartido colegas que ejercen o han ejercido este cargo en otros centros y, cuando lo sepa, te diré a cuántas personas les ha funcionado cada cosa.\n\n¿Qué situación del cargo te ocupa ahora mismo?`}
 render();bot(t,300)}
-function vChat(){const share=S.mode==='share';app.innerHTML=`${modeIll()}<div class="chat">${crumbs()}<div class="bar"><div class="t"><button class="btn sm ghost" data-act="back" aria-label="Volver"><span>‹<span class="hide-s"> Volver</span></span></button>${art(S.area)}<div><h3 style="font-size:16px">${share?'Compartir<span class="hide-s"> experiencia</span>':'Aprender<span class="hide-s"> de colegas</span>'}</h3><div class="xs mut">${esc(AREAS[S.area].n)}</div></div></div><div class="acts">${share?'':'<button class="btn sm sidebtn" data-act="side" data-help="Ideas para conversar con EDUCAbot.">Ideas</button>'}<button class="btn sm" data-act="plan" id="bPlan" title="Plan de mejora"><span>Plan<span class="hide-s"> de mejora</span></span></button><button class="btn sm" data-act="export" id="bExp" title="Descargar la conversación (.json)" aria-label="Descargar"><span aria-hidden="true">⤓</span></button>${share?'<button class="btn sm pri" data-act="ficha" id="bFicha"><span>Ficha<span class="hide-s"> y guardar</span></span></button>':''}<button class="btn sm" data-act="restart" title="Reiniciar" aria-label="Reiniciar">↺</button></div></div><div class="prog ${share?'':'hidden'}" id="prog"></div><div class="crit ${share?'':'hidden'}" id="crit"></div><div class="cbody"><div class="msgs" id="msgs"><div id="mlist"></div></div><aside class="chatside" id="cside" aria-label="Tu recorrido"></aside></div><div><div class="sugg" id="sugg"></div><div class="composer"><form id="fm"><textarea id="in" rows="1" placeholder="Escribe tu mensaje… (Mayús+Intro para nueva línea)" aria-label="Mensaje"></textarea><span class="row" style="gap:6px;flex-wrap:nowrap">${micBtn('in')}<button class="btn pri" id="snd" aria-label="Enviar">Enviar</button></span></form></div></div></div>`;
+function vChat(){const share=S.mode==='share';app.innerHTML=`${modeIll()}<div class="chat">${crumbs()}<div class="bar"><div class="t"><button class="btn sm ghost" data-act="back" aria-label="Volver"><span>‹<span class="hide-s"> Volver</span></span></button>${art(S.area)}<div><h3 style="font-size:16px">${share?'Compartir<span class="hide-s"> experiencia</span>':'Aprender<span class="hide-s"> de colegas</span>'}</h3><div class="xs mut">${esc(AREAS[S.area].n)}</div></div></div><div class="acts">${share?'':'<button class="btn sm sidebtn" data-act="side" data-help="Ideas para conversar con EDUCAbot.">Ideas</button>'}<button class="btn sm" data-act="plan" id="bPlan" title="Plan de mejora"><span>Plan<span class="hide-s"> de mejora</span></span></button><button class="btn sm" data-act="export" id="bExp" title="Descargar la conversación (.json)" aria-label="Descargar"><span aria-hidden="true">⤓</span></button>${share?'<button class="btn sm pri" data-act="ficha" id="bFicha"><span>Ficha<span class="hide-s"> y guardar</span></span></button>':''}<button class="btn sm" data-act="restart" title="Reiniciar" aria-label="Reiniciar">↺</button></div></div><div class="prog ${share?'':'hidden'}" id="prog"></div><div class="crit ${share?'':'hidden'}" id="crit"></div><div class="cbody"><div class="msgs" id="msgs"><div id="mlist"></div></div><aside class="chatside" id="cside" aria-label="Tu recorrido"></aside></div><div><div class="sugg" id="sugg"></div><div class="composer"><form id="fm"><textarea id="in" rows="1" placeholder="${innerWidth<700?'Escribe tu mensaje…':'Escribe tu mensaje… (Mayús+Intro para nueva línea)'}" aria-label="Mensaje"></textarea><span class="row" style="gap:6px;flex-wrap:nowrap">${micBtn('in')}<button class="btn pri" id="snd" aria-label="Enviar"><span class="sndt">Enviar</span><svg class="sndi" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5v6.6l12 1.9-12 1.9z"/></svg></button></span></form></div></div></div>`;
 const inp=$('#in');$('#fm').onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v||S.typing)return;inp.value='';send(v)};inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('#fm').requestSubmit()}};drawChat()}
 /* panel lateral del chat (escritorio): figura, recorrido de las 8 preguntas o ideas para conversar */
 const PISTA={titulo:'Un título corto y concreto, que diga qué haces.',necesidad:'Qué observabas en tu alumnado antes de empezar: cuanto más concreto, mejor.',objetivos:'Qué querías conseguir: dos o tres objetivos que se puedan comprobar.',desarrollo:'Los pasos tal como los harías en clase: tiempos, agrupamientos, materiales.',recursos:'Qué hace falta para repetirlo: materiales, espacios, apoyos.',lineaBase:'Cómo estaba el grupo al principio: algún dato o evidencia.',resultados:'Qué cambió después: evidencias, aunque sean sencillas.',sostenibilidad:'Cómo se mantiene en el tiempo y quién más podría hacerlo.'};
