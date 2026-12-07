@@ -118,6 +118,10 @@ export function registerCommunityRoutes(app: Express) {
     res.json(out);
   });
 
+  /* centros de la prueba piloto (Camas): su espacio existe siempre */
+  for (const c of [{ code: "CEN-BERROCAL", name: "CEIP Juan Rodríguez Berrocal" }, { code: "CEN-TARTESSOS", name: "IES Tartessos" }])
+    db.list("circles", { code: c.code }).then((r) => (r.length ? null : db.insert("circles", c))).catch(() => {});
+
   /* círculos de colegas: grupos pequeños que comparten con un código */
   app.post("/api/circles", rateLimit(10, 60 * 60_000), async (req, res) => {
     const name = str(req.body?.name, 60);
