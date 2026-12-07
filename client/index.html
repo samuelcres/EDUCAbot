@@ -689,10 +689,21 @@ textarea.qpd,input.qpd{border-color:#dc2626!important;box-shadow:0 0 0 3px color
 .pdw{margin:6px 0 0;padding:8px 10px;border-radius:10px;font-size:13.5px;line-height:1.4;color:#991b1b;background:color-mix(in srgb,#dc2626 10%,var(--card));border:1px solid color-mix(in srgb,#dc2626 35%,var(--line))}
 .pdwhy{all:unset;cursor:pointer;text-decoration:underline;font-weight:600;color:inherit;margin-left:4px}
 .composer .pdw{grid-column:1/-1;order:-1;margin:0 0 6px}
+/* fondo fotográfico (aula con docente y alumnado de espaldas), servido desde el propio servidor */
+#bgphoto{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 80%,transparent)),url(/fondos/aula.jpg) center 35%/cover no-repeat}
+@media(max-width:700px){#bgphoto{background-image:linear-gradient(color-mix(in srgb,var(--bg) 80%,transparent),color-mix(in srgb,var(--bg) 80%,transparent)),url(/fondos/aula-movil.jpg);background-position:center top}}
+html[data-theme=dark] #bgphoto,html.dark #bgphoto{background-image:linear-gradient(color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 90%,transparent)),url(/fondos/aula.jpg)}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) #bgphoto{background-image:linear-gradient(color-mix(in srgb,var(--bg) 90%,transparent),color-mix(in srgb,var(--bg) 90%,transparent)),url(/fondos/aula.jpg)}}
+#app{position:relative;z-index:1}
+body[data-view=chat] #bgphoto{display:none}
+@media print{#bgphoto{display:none}}
+/* portada (escritorio): las figuras de Compartir y Aprender llenan la tarjeta, sin parte vacía */
+@media(min-width:961px){section.home .panel .m3>.mode:not(.mcd) .art.hum img{object-fit:cover!important;object-position:50% 78%!important;transform:scale(1.04)!important;transform-origin:50% 78%!important}
+section.home .panel .m3>.mcd .art.hum img{object-fit:cover;object-position:50% 70%}}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div id="bgphoto" aria-hidden="true"></div><main id="app"></main>
 <dialog id="dlg"></dialog>
 <input type="file" id="imp" accept="application/json,.json" class="hidden">
 <script>
