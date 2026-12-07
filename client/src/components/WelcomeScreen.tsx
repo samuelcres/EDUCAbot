@@ -286,7 +286,7 @@ export function WelcomeScreen({ onStart, onImportSession }: WelcomeScreenProps) 
             */}
             <span className="hidden sm:inline text-slate-300 dark:text-slate-600" aria-hidden="true">|</span>
             <a
-              href="http://consultas2.oepm.es/ceo/"
+              href="https://ceo.oepm.es/"
               target="_blank"
               rel="noopener noreferrer"
               title="Marca denominativa EDUCABOT · Oficina Española de Patentes y Marcas · Expediente M4339356 · Clase 41 (educación y formación) · Solicitud presentada el 24/09/2025"
