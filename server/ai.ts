@@ -236,7 +236,7 @@ Devuelve solo JSON con las claves: titulo, necesidad, objetivos, desarrollo, rec
       const out = await claude(
         `Un/a docente de ${ETAPA} comparte una recomendación breve del día a día, como lo contaría en la sala del profesorado. No es una Buena Práctica Docente completa y no hace falta que lo sea: es saber práctico del oficio. Ordénalo para un repositorio compartido sin añadir nada que no haya dicho, en segunda persona del singular (como una recomendación a un compañero) y anonimizando cualquier nombre de persona o centro.
 
-Área elegida por la persona docente: ${A}
+Área: ${b.area ? `${A} (elegida por la persona docente)` : "no indicada: elige tú la más adecuada en la clave area"}
 Recomendación: """${str(b.text, 2000)}"""
 
 Devuelve solo JSON: {"titulo": "título breve (máx. 8 palabras)", "que": "qué hacer, en 1-2 frases", "paraque": "para qué sirve o qué se consigue, según lo que dijo; vacío si no lo dice", "cuando": "en qué momento o situación aplicarlo; vacío si no lo dice", "etiquetas": ["2 a 4 etiquetas cortas en minúscula"], "area": "la más adecuada de diversidad|metodologia|convivencia|evaluacion", "crecer": "una frase que le diga qué requisito de Buena Práctica (innovadora, efectiva, sostenible o replicable) podría trabajar primero si quisiera convertirlo en práctica, y una pregunta concreta para empezar"}`,
