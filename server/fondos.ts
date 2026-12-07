@@ -3,13 +3,13 @@ import type { Express } from "express";
 /**
  * Fondos fotográficos servidos desde el propio servidor de EDUCAbot: el navegador del
  * profesorado no se conecta a webs de terceros (minimización de datos, RGPD art. 5.1.c).
- * Foto: «Profesor dando clases a los estudiantes en un salón de clases», de Vitaly Gariev,
- * en Unsplash (https://unsplash.com/photos/14jNrPntbgk), licencia Unsplash (uso gratuito).
+ * Foto: docente explicando en la pizarra a un grupo de Secundaria, de espaldas (Pexels,
+ * https://www.pexels.com/photo/5212345/), licencia Pexels (uso gratuito).
  */
-const FOTO = "https://images.unsplash.com/photo-1758270704925-fa59d93119c1?fm=jpg&fit=crop&ixlib=rb-4.1.0";
+const FOTO = "https://images.pexels.com/photos/5212345/pexels-photo-5212345.jpeg?auto=compress&cs=tinysrgb";
 const VARIANTES: Record<string, string> = {
-  "aula.jpg": `${FOTO}&w=1920&q=62`,
-  "aula-movil.jpg": `${FOTO}&w=900&h=1600&q=60&crop=faces,edges`,
+  "aula2.jpg": `${FOTO}&w=1920`,
+  "aula2-movil.jpg": `${FOTO}&w=1100&h=1600&fit=crop`,
 };
 const cache = new Map<string, Buffer>();
 
