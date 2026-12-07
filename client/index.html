@@ -593,6 +593,34 @@ section.home .panel>h2{font-size:clamp(28px,2.6vw,40px)!important;line-height:1.
 .tiprev{max-width:980px}
 @media(max-width:960px){.tipwrap{grid-template-columns:1fr}.tipside .art.hum{display:none}}
 @media(max-width:560px){.tidg{grid-template-columns:1fr}}
+/* escritorio: aprovechar el ancho en todas las pantallas */
+.chatside{display:none}
+.cbody{min-height:0;display:block;overflow:hidden}
+.cbody>.msgs{height:100%}
+@media(min-width:1200px){
+ .cbody{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,24vw,380px)}
+ .msgs>div{max-width:980px}
+ .m .bx{max-width:min(86%,820px)}
+ .chatside{display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:18px 20px 24px;border-left:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,transparent)}
+ .chatside .art.hum{flex:none;height:clamp(150px,22vh,220px);aspect-ratio:auto;border-radius:20px;margin:0}
+ .chatside h3{margin:8px 0 0;font-size:18px}
+ body[data-view=chat] .modeill{display:none!important}
+ .composer form{max-width:980px}
+ .chat .composer,.chat .sugg{padding-right:calc(clamp(300px,24vw,380px) + 16px)}
+ .col{max-width:1280px}
+ .col.narrow{max-width:960px}
+}
+.steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.steps li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:14px;color:var(--mut)}
+.steps .sn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:1.5px solid var(--line);background:var(--card)}
+.steps li.ok .sn{background:var(--ok,#15803d);border-color:transparent;color:#fff}
+.steps li.ok b{color:var(--ink);font-weight:500}
+.steps li.now{background:color-mix(in srgb,var(--pz) 10%,var(--card));border:1px solid color-mix(in srgb,var(--pz) 35%,var(--line));color:var(--ink)}
+.steps li.now .sn{background:var(--pz);border-color:transparent;color:#fff}
+.steps li p{margin:4px 0 0;font-size:13.5px;line-height:1.4;color:var(--mut)}
+.cideas{display:flex;flex-direction:column;gap:10px}
+#helptip{position:fixed;z-index:2147483000;max-width:300px;padding:8px 12px;border-radius:10px;background:#12242b;color:#fff;font-size:13.5px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .15s,transform .15s}
+#helptip.on{opacity:1;transform:none}
 </style>
 </head>
 <body>
@@ -886,9 +914,18 @@ else if(sel)t+=`\n\nVamos a conversar sobre **${sel.titulo}**.\n\n${sel.necesida
 else t+=`\n\n¿Qué te gustaría conocer? Cuéntame tu situación de aula y buscaré experiencias de colegas que te sirvan; si no hay ninguna, te daré mi retroalimentación.`;
 if(S.chatFun&&FUNCIONES[S.chatFun]){const F=FUNCIONES[S.chatFun];t=`Vamos a hablar de **${F.n}**. Me apoyaré en lo que han compartido colegas que ejercen o han ejercido este cargo en otros centros y, cuando lo sepa, te diré a cuántas personas les ha funcionado cada cosa.\n\n¿Qué situación del cargo te ocupa ahora mismo?`}
 render();bot(t,300)}
-function vChat(){const share=S.mode==='share';app.innerHTML=`${modeIll()}<div class="chat">${crumbs()}<div class="bar"><div class="t"><button class="btn sm ghost" data-act="back" aria-label="Volver"><span>‹<span class="hide-s"> Volver</span></span></button>${art(S.area)}<div><h3 style="font-size:16px">${share?'Compartir<span class="hide-s"> experiencia</span>':'Aprender<span class="hide-s"> de colegas</span>'}</h3><div class="xs mut">${esc(AREAS[S.area].n)}</div></div></div><div class="acts"><button class="btn sm" data-act="plan" id="bPlan" title="Plan de mejora"><span>Plan<span class="hide-s"> de mejora</span></span></button><button class="btn sm" data-act="export" id="bExp" title="Descargar la conversación (.json)" aria-label="Descargar"><span aria-hidden="true">⤓</span></button>${share?'<button class="btn sm pri" data-act="ficha" id="bFicha"><span>Ficha<span class="hide-s"> y guardar</span></span></button>':''}<button class="btn sm" data-act="restart" title="Reiniciar" aria-label="Reiniciar">↺</button></div></div><div class="prog ${share?'':'hidden'}" id="prog"></div><div class="crit ${share?'':'hidden'}" id="crit"></div><div class="msgs" id="msgs"><div id="mlist"></div></div><div><div class="sugg" id="sugg"></div><div class="composer"><form id="fm"><textarea id="in" rows="1" placeholder="Escribe tu mensaje… (Mayús+Intro para nueva línea)" aria-label="Mensaje"></textarea><span class="row" style="gap:6px;flex-wrap:nowrap">${micBtn('in')}<button class="btn pri" id="snd" aria-label="Enviar">Enviar</button></span></form></div></div></div>`;
+function vChat(){const share=S.mode==='share';app.innerHTML=`${modeIll()}<div class="chat">${crumbs()}<div class="bar"><div class="t"><button class="btn sm ghost" data-act="back" aria-label="Volver"><span>‹<span class="hide-s"> Volver</span></span></button>${art(S.area)}<div><h3 style="font-size:16px">${share?'Compartir<span class="hide-s"> experiencia</span>':'Aprender<span class="hide-s"> de colegas</span>'}</h3><div class="xs mut">${esc(AREAS[S.area].n)}</div></div></div><div class="acts"><button class="btn sm" data-act="plan" id="bPlan" title="Plan de mejora"><span>Plan<span class="hide-s"> de mejora</span></span></button><button class="btn sm" data-act="export" id="bExp" title="Descargar la conversación (.json)" aria-label="Descargar"><span aria-hidden="true">⤓</span></button>${share?'<button class="btn sm pri" data-act="ficha" id="bFicha"><span>Ficha<span class="hide-s"> y guardar</span></span></button>':''}<button class="btn sm" data-act="restart" title="Reiniciar" aria-label="Reiniciar">↺</button></div></div><div class="prog ${share?'':'hidden'}" id="prog"></div><div class="crit ${share?'':'hidden'}" id="crit"></div><div class="cbody"><div class="msgs" id="msgs"><div id="mlist"></div></div><aside class="chatside" id="cside" aria-label="Tu recorrido"></aside></div><div><div class="sugg" id="sugg"></div><div class="composer"><form id="fm"><textarea id="in" rows="1" placeholder="Escribe tu mensaje… (Mayús+Intro para nueva línea)" aria-label="Mensaje"></textarea><span class="row" style="gap:6px;flex-wrap:nowrap">${micBtn('in')}<button class="btn pri" id="snd" aria-label="Enviar">Enviar</button></span></form></div></div></div>`;
 const inp=$('#in');$('#fm').onsubmit=ev=>{ev.preventDefault();const v=inp.value.trim();if(!v||S.typing)return;inp.value='';send(v)};inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();$('#fm').requestSubmit()}};drawChat()}
-function drawChat(){if(S.view!=='chat'||!$('#mlist'))return;const share=S.mode==='share';
+/* panel lateral del chat (escritorio): figura, recorrido de las 8 preguntas o ideas para conversar */
+const PISTA={titulo:'Un título corto y concreto, que diga qué haces.',necesidad:'Qué observabas en tu alumnado antes de empezar: cuanto más concreto, mejor.',objetivos:'Qué querías conseguir: dos o tres objetivos que se puedan comprobar.',desarrollo:'Los pasos tal como los harías en clase: tiempos, agrupamientos, materiales.',recursos:'Qué hace falta para repetirlo: materiales, espacios, apoyos.',lineaBase:'Cómo estaba el grupo al principio: algún dato o evidencia.',resultados:'Qué cambió después: evidencias, aunque sean sencillas.',sostenibilidad:'Cómo se mantiene en el tiempo y quién más podría hacerlo.'};
+function chatSide(){const share=S.mode==='share',k=HUM[S.mode]?S.mode:'learn';
+ let h=`${humArt(k)}`;
+ if(share){const cur=S.phase==='done'||S.phase==='revision'?8:Math.max(0,PH.indexOf(S.phase));
+  h+=`<h3>Tu recorrido</h3><ol class="steps">${PH.map((p,i)=>`<li class="${i<cur?'ok':i===cur?'now':''}"><span class="sn">${i<cur?'✓':i+1}</span><div><b>${PHL[p]}</b>${i===cur?`<p>${PISTA[p]}</p>`:''}</div></li>`).join('')}</ol>${cur>=8?'<p class="small mut">Has respondido a las ocho preguntas. Revisa la ficha y guárdala.</p>':''}`}
+ else{const L=tipIdeasList(),A=S.area,o=[...L.filter(x=>x[3]===A),...L.filter(x=>x[3]!==A)].slice(0,4);
+  h+=`<h3>Ideas para conversar</h3><p class="small mut">Pulsa una y EDUCAbot te cuenta cómo aplicarla en tu aula.</p><div class="cideas">${o.map(([i,t,d,a])=>`<button type="button" class="tidea" data-sugg="${esc('¿Cómo podría aplicar en mi aula esta idea: «'+t+'»? '+d)}" style="--c:${AREAS[a].c}"><span class="tii" aria-hidden="true">${i}</span><b>${t}</b><span class="tid">${d}</span></button>`).join('')}</div>`}
+ return h}
+function drawChat(){if(S.view!=='chat'||!$('#mlist'))return;const share=S.mode==='share';{const cs=$('#cside');if(cs)cs.innerHTML=chatSide()}
 $('#mlist').innerHTML=S.msgs.map((m,i)=>`<div class="m ${m.bot?'':'u'}"><div class="av">${m.bot?logo():'Tú'}</div><div class="bx">${m.bot?md(m.text||'…'):'<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>'}<time>${m.ts}</time>${m.bot&&TTS&&VOZ.g!=='off'&&m.text?`<button class="say" data-say="${i}" aria-pressed="${SAYING===i}" aria-label="Escuchar este mensaje">${SPK}Escuchar</button>`:''}</div></div>`).join('')+(S.typing&&!S.streaming?`<div class="m"><div class="av">${logo()}</div><div class="bx typing" aria-label="EDUCAbot está escribiendo"><i></i><i></i><i></i></div></div>`:'');
 const ms=$('#msgs');ms.scrollTop=ms.scrollHeight;
 const nUser=S.msgs.filter(m=>!m.bot).length;const sg=[...(((S.centro==='eoe'?SUGG_E:S.etapa==='infantil'?SUGG_I:SUGG)[S.area]||{})[S.mode]||[]),...(S.etapa==='secundaria'&&S.mode==='learn'&&['diversidad','metodologia'].includes(S.area)?['Ideas para trabajar por ámbitos en el PDC','Motivar al alumnado de diversificación']:[])];$('#sugg').innerHTML=S.switchSug?sugBox(S.switchSug,S.mode):nUser===0&&!S.sel&&!(share)?sg.map(s=>`<button data-sugg="${esc(s)}">${esc(s)}</button>`).join(''):'';
@@ -1669,6 +1706,71 @@ render();
 api('/api/ai/status').then(r=>{AI=!!r.enabled&&!r.paused;if(S.view==='home')vHome()}).catch(()=>{});
 loadExps();loadRates();initTester();
 }
+
+/* ayuda al pasar el ratón por cualquier botón (escritorio): qué hace cada botón */
+const HELPX={
+'mejorar':'EDUCAbot mejora la redacción de este texto sin cambiar lo que quieres decir.',
+'dictar por voz':'Dicta el texto con tu voz en lugar de escribirlo.',
+'lo voy a probar en mi aula':'Marca que vas a probar esta práctica; más adelante EDUCAbot te preguntará cómo te fue.',
+'publicar comentario':'Publica tu comentario (lo que valoras, una pregunta o una propuesta) para quien compartió la práctica.',
+'descargar pdf':'Descarga la ficha en PDF para imprimirla o guardarla.',
+'convertir en experiencia':'Parte de esta aportación para desarrollarla, con ayuda de EDUCAbot, como una experiencia completa tuya.',
+'conversar sobre esta práctica':'Abre una conversación con EDUCAbot para entender esta práctica y adaptarla a tu aula.',
+'empezar':'Elige qué quieres hacer: compartir, aprender o resolver un caso.',
+'cómo funciona':'Visita guiada por EDUCAbot: qué puedes hacer y cómo.',
+'plan de mejora':'Genera un plan de mejora docente a partir de esta conversación.',
+'descargar':'Descarga la conversación (.json) para continuarla otro día con «Cargar práctica».',
+'ficha y guardar':'Revisa la ficha de tu práctica y guárdala en el repositorio.',
+'reiniciar':'Empieza la conversación de nuevo (te pedirá confirmación).',
+'enviar':'Envía tu mensaje a EDUCAbot.',
+'escuchar':'EDUCAbot lee este mensaje en voz alta.',
+'escuchar este mensaje':'EDUCAbot lee este mensaje en voz alta.',
+'volver':'Vuelve a la pantalla anterior.',
+'volver atrás':'Vuelve a la pantalla anterior.',
+'continuar':'Pasa al siguiente paso.',
+'ordenar con educabot':'EDUCAbot ordena tu recomendación (título, qué hacer, para qué y cuándo) sin añadir nada que no hayas dicho.',
+'publicar recomendación':'Publica la recomendación en el repositorio o solo en tu centro, según hayas elegido.',
+'volver a escribir':'Vuelve al texto original para cambiarlo.',
+'participar':'Responde al caso del día y recibe la mirada de EDUCAbot y de tus colegas.',
+'exponer un caso':'Plantea una situación de tu aula para que tus colegas te propongan ideas.',
+'cargar práctica':'Abre una práctica que descargaste antes (.json) y continúa donde la dejaste.',
+'continuar mi práctica':'Retoma la práctica que dejaste a medias en este navegador.',
+'requisitos':'Muestra cómo va tu práctica en los cuatro requisitos de Buena Práctica.',
+'acepto y continúo':'Acepta la política de privacidad y sigue con lo que ibas a hacer.',
+'ver lo de mi centro':'Muestra solo lo que se ha publicado en el espacio de tu centro.',
+'copiar':'Copia el enlace para enviárselo a tus colegas.',
+'quiero participar':'Participa de forma anónima en la investigación doctoral sobre EDUCAbot.',
+'ahora no':'Sigue sin participar en la investigación; EDUCAbot funciona igual.',
+'responder':'Responde al breve cuestionario de la investigación.',
+'cambiar de ámbito':'Elige otro ámbito: Diversidad, Metodología, Convivencia o Evaluación.',
+'conversar con educabot':'Abre una conversación con EDUCAbot sobre este ámbito.',
+'verlas':'Muestra las aportaciones que piden la mirada de colegas.',
+'menú':'Abre el mapa completo de EDUCAbot.',
+'abrir el menú':'Abre el mapa completo de EDUCAbot.',
+'mi centro':'Elige tu centro o el tipo de centro; así EDUCAbot te muestra lo que te corresponde.',
+'aprender':'Aprende de lo que ya funciona en otras aulas.',
+'compartir':'Comparte una buena práctica o una recomendación con tus colegas.',
+'mi espacio':'Tus aportaciones, tus círculos y tu participación.',
+'crear':'Crea el círculo y obtén su código para invitar a colegas.',
+'unirme':'Entra en un círculo con el código que te han pasado.',
+'salir':'Deja de pertenecer a este círculo.',
+'ver aportaciones':'Muestra lo publicado en este círculo.',
+'copiar invitación':'Copia un mensaje de invitación con el código del círculo.',
+'publicar el caso':'Publica tu caso para que tus colegas te propongan ideas.',
+'no acepto':'No das tu consentimiento; podrás seguir navegando sin escribir.',
+'cerrar':'Cierra esta ventana.',
+'informar':'Avisa de un error o de algo que no funciona bien.'};
+const HELPDLG={'compartir':'Copia un enlace a esta práctica para enviarlo a tus colegas.'};
+const helpFor=b=>{if(b.dataset.help)return b.dataset.help;const lab=(b.getAttribute('aria-label')||b.textContent||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/^[‹›✕↺⤓?¿\s]+|[‹›✕↺⤓?¿\s]+$/g,'');
+ if(b.closest('#dlg')&&HELPDLG[lab])return HELPDLG[lab];if(HELPX[lab])return HELPX[lab];const ACT={centro:'mi centro',guide:'cómo funciona',start:'empezar',menu:'menú',back:'volver',plan:'plan de mejora',export:'descargar',ficha:'ficha y guardar',restart:'reiniciar',import:'cargar práctica',resume:'continuar mi práctica',crit:'requisitos',general:'conversar con educabot',mirada:'verlas',report:'informar'};if(b.dataset.act&&HELPX[ACT[b.dataset.act]])return HELPX[ACT[b.dataset.act]];
+ if(b.dataset.start)return({share:HELPX['compartir'],learn:HELPX['aprender'],tip:'Comparte un consejo breve de tu día a día, sin necesidad de que sea una práctica completa.',caso:HELPX['exponer un caso']})[b.dataset.start];
+ if(b.dataset.explore)return'Explora las aportaciones de este ámbito.';if(b.dataset.area)return'Elige este ámbito.';if(b.dataset.pil!==undefined)return b.dataset.pil?'Trabajo en este centro: entraré en su espacio.':'Uso EDUCAbot de forma genérica, eligiendo solo el tipo de centro.';if(b.dataset.cen)return'Elige este tipo de centro.';if(b.dataset.sugg)return'Envía esta pregunta a EDUCAbot.';if(b.dataset.tidea)return'Usa esta idea como punto de partida y cuéntala con tus palabras.';if(b.dataset.exp)return'Abre esta aportación.';if(b.dataset.act==='theme')return'Cambia entre modo claro, oscuro o automático.';if(b.dataset.act==='marca')return'Datos del registro de la marca EDUCABOT.';
+ const t=b.getAttribute('title')||b.dataset.tt;return t&&t.toLowerCase()!==lab?t:''};
+(()=>{if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;const tip=document.createElement('div');tip.id='helptip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);let tm=0,cur=null;
+ const hide=()=>{clearTimeout(tm);tip.classList.remove('on');if(cur&&cur.dataset.tt!==undefined){cur.setAttribute('title',cur.dataset.tt);delete cur.dataset.tt}cur=null};
+ document.addEventListener('mouseover',e=>{const b=e.target.closest('button,a.btn,[role=button],summary');if(b===cur)return;hide();if(!b)return;const h=helpFor(b);if(!h)return;cur=b;if(b.hasAttribute('title')){b.dataset.tt=b.getAttribute('title');b.removeAttribute('title')}
+  tm=setTimeout(()=>{if(cur!==b||!b.isConnected)return;const host=b.closest('dialog[open]')||document.body;if(tip.parentNode!==host)host.appendChild(tip);tip.textContent=h;tip.classList.add('on');const r=b.getBoundingClientRect(),w=tip.offsetWidth,ht=tip.offsetHeight;let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8),y=r.bottom+8;if(y+ht>innerHeight-8)y=r.top-ht-8;tip.style.left=x+'px';tip.style.top=y+'px'},450)});
+ document.addEventListener('mouseout',e=>{if(cur&&!cur.contains(e.relatedTarget))hide()});addEventListener('scroll',hide,true);document.addEventListener('mousedown',hide,true)})();
 </script>
 </body>
 </html>
