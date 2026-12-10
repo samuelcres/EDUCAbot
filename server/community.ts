@@ -18,7 +18,7 @@ const TABLES = {
   settings: `CREATE TABLE IF NOT EXISTS settings (key varchar PRIMARY KEY, value jsonb, updated_at timestamp NOT NULL DEFAULT now());`,
 };
 
-interface Store { insert(t: string, r: Row): Promise<Row>; list(t: string, where?: Row): Promise<Row[]>; update(t: string, id: number, r: Row): Promise<void>; getSetting(k: string): Promise<any>; setSetting(k: string, v: any): Promise<void>; }
+interface Store { insert(t: string, r: Row): Promise<Row>; list(t: string, where?: Row): Promise<Row[]>; update(t: string, id: number, r: Row): Promise<void>; getSetting(k: string): Promise<any>; setSetting(k: string, v: any): Promise<void>; renameCircle(code: string, name: string): Promise<void>; }
 
 class Mem implements Store {
   t: Record<string, Row[]> = { comments: [], followups: [], ia_feedback: [], views: [], circles: [] }; s: Record<string, any> = {}; n = 1;
@@ -27,6 +27,7 @@ class Mem implements Store {
   async update(t: string, id: number, r: Row) { const x = this.t[t].find((y) => y.id === id); if (x) Object.assign(x, r); }
   async getSetting(k: string) { return this.s[k] ?? null; }
   async setSetting(k: string, v: any) { this.s[k] = v; }
+  async renameCircle(code: string, name: string) { for (const c of this.t.circles) if (c.code === code) c.name = name; }
 }
 
 class Pg implements Store {
@@ -41,6 +42,7 @@ class Pg implements Store {
   async update(t: string, id: number, r: Row) { const k = Object.keys(r); await this.q(`UPDATE ${t} SET ${k.map((x, i) => `${x}=$${i + 2}`).join(",")} WHERE id=$1`, [id, ...Object.values(r)]); }
   async getSetting(k: string) { return (await this.q("SELECT value FROM settings WHERE key=$1", [k]))[0]?.value ?? null; }
   async setSetting(k: string, v: any) { await this.q("INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=now()", [k, JSON.stringify(v)]); }
+  async renameCircle(code: string, name: string) { await this.q("UPDATE circles SET name=$2 WHERE code=$1", [code, name]); }
 }
 
 const db: Store = process.env.DATABASE_URL ? new Pg(process.env.DATABASE_URL) : new Mem();
@@ -118,9 +120,10 @@ export function registerCommunityRoutes(app: Express) {
     res.json(out);
   });
 
-  /* centros de la prueba piloto (Camas): su espacio existe siempre */
-  for (const c of [{ code: "CEN-BERROCAL", name: "CEIP Juan Rodríguez Berrocal" }, { code: "CEN-TARTESSOS", name: "IES Tartessos" }])
-    db.list("circles", { code: c.code }).then((r) => (r.length ? null : db.insert("circles", c))).catch(() => {});
+  /* centros de la prueba piloto: su espacio existe siempre */
+  /* nombres provisionales hasta que se comunique oficialmente el piloto; los códigos internos no cambian para no perder aportaciones */
+  for (const c of [{ code: "CEN-BERROCAL", name: "CEIP A" }, { code: "CEN-TARTESSOS", name: "IES B" }])
+    db.list("circles", { code: c.code }).then(async (r) => { if (!r.length) await db.insert("circles", c); else if (r[0].name !== c.name) await db.renameCircle(c.code, c.name); }).catch(() => {});
 
   /* círculos de colegas: grupos pequeños que comparten con un código */
   app.post("/api/circles", rateLimit(10, 60 * 60_000), async (req, res) => {
