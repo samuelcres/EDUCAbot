@@ -3,7 +3,7 @@
  *
  * Solo se registran datos de quien da su consentimiento expreso para la investigación.
  * Cada participante se identifica con un código anónimo (P-XXXXXX), sin nombre, correo
- * ni centro. Puede retirarse en cualquier momento: se borran todos sus datos.
+ * ni centro (tampoco el centro piloto: no se registra en sus eventos). Puede retirarse en cualquier momento: se borran todos sus datos.
  *
  * Tablas: participants, research_events, surveys, conversations.
  */
@@ -63,6 +63,11 @@ class PgResearch implements ResearchStore {
       CREATE TABLE IF NOT EXISTS conversations (
         session varchar PRIMARY KEY, participant varchar NOT NULL, mode text, area text, stage text,
         messages jsonb, version text, created_at timestamp NOT NULL DEFAULT now());
+      -- el centro concreto no se vincula a ningún participante
+      UPDATE research_events SET data = '{}'::jsonb WHERE type = 'micentro' AND data <> '{}'::jsonb;
+      -- función agrupada en categorías amplias (evita reidentificar en centros pequeños)
+      UPDATE participants SET role = CASE WHEN role IN ('Tutoría','Especialidad') THEN 'Docencia (tutoría o especialidad)' ELSE 'Otras funciones' END
+        WHERE role IS NOT NULL AND role <> '' AND role NOT IN ('Docencia (tutoría o especialidad)','Otras funciones');
     `).then(() => undefined);
   }
   async q(sql: string, params: unknown[] = []) { await this.ready; return (await this.pool.query(sql, params)).rows; }
@@ -115,6 +120,9 @@ function susScore(a: Row): number | null {
 }
 const mean = (a: Row) => { const v = Object.values(a).map(Number); return v.length ? Math.round((v.reduce((x, y) => x + y, 0) / v.length) * 100) / 100 : null; };
 
+/** Función principal en categorías amplias, para que nadie sea reconocible en un centro pequeño */
+const roleCat = (v: unknown) => { const r = s(v, 60); if (!r) return null; return /^(Docencia|Tutor|Especialidad)/i.test(r) ? "Docencia (tutoría o especialidad)" : "Otras funciones"; };
+
 /* ---------- rutas ---------- */
 export function registerResearchRoutes(app: Express) {
   const known = new Set<string>();
@@ -133,7 +141,7 @@ export function registerResearchRoutes(app: Express) {
   app.post("/api/research/enroll", rateLimit(10, 60 * 60_000), async (req, res) => {
     const b = req.body || {};
     const code = await research.enroll({
-      stage: s(b.stage, 40), years: s(b.years, 20), center: s(b.center, 40), role: s(b.role, 60),
+      stage: s(b.stage, 40), years: s(b.years, 20), center: s(b.center, 40), role: roleCat(b.role),
       consent_conversations: !!b.consentConversations, pre: likert(b.pre, 5), version: s(b.version, 20),
     });
     known.add(code);

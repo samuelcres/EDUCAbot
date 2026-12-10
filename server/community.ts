@@ -5,7 +5,7 @@ import type { Express } from "express";
 import pg from "pg";
 import { redactPersonalData } from "@shared/pii";
 import { rateLimit, requireAdmin, toCSV } from "./guards";
-import { storage } from "./storage";
+import { storage, PILOT_CIRCLES, LEGACY_PILOT_MD5 } from "./storage";
 
 type Row = Record<string, any>;
 const TABLES = {
@@ -85,8 +85,11 @@ export function registerCommunityRoutes(app: Express) {
   app.post("/api/followups", rateLimit(30, 60 * 60_000), async (req, res) => {
     const b = req.body || {};
     if (!RESULTS.includes(b.result)) return res.status(400).json({ error: "result" });
-    if (!(await storage.getExperience(String(b.experienceId || "")))) return res.status(404).json({ error: "not_found" });
-    await db.insert("followups", { experience_id: b.experienceId, device: str(b.device, 60) || null, participant: str(b.participant, 12) || null, result: b.result, text: str(b.text, 1000) || null });
+    const exp: any = await storage.getExperience(String(b.experienceId || ""));
+    if (!exp) return res.status(404).json({ error: "not_found" });
+    // si la aportación es de un centro o círculo, no se guarda el código de participante (evita vincularlo a un centro)
+    const participant = exp.fields?.circulo ? null : str(b.participant, 12) || null;
+    await db.insert("followups", { experience_id: b.experienceId, device: str(b.device, 60) || null, participant, result: b.result, text: str(b.text, 1000) || null });
     res.status(201).json({ ok: true });
   });
   app.get("/api/followups/summary", async (_req, res) => res.json(await followupCounts()));
@@ -121,9 +124,14 @@ export function registerCommunityRoutes(app: Express) {
   });
 
   /* centros de la prueba piloto: su espacio existe siempre */
-  /* nombres provisionales hasta que se comunique oficialmente el piloto; los códigos internos no cambian para no perder aportaciones */
-  for (const c of [{ code: "CEN-BERROCAL", name: "CEIP A" }, { code: "CEN-TARTESSOS", name: "IES B" }])
+  /* códigos y nombres neutros: no revelan qué centros participan (los códigos antiguos se migran en storage.ts) */
+  for (const c of PILOT_CIRCLES)
     db.list("circles", { code: c.code }).then(async (r) => { if (!r.length) await db.insert("circles", c); else if (r[0].name !== c.name) await db.renameCircle(c.code, c.name); }).catch(() => {});
+  if (db instanceof Pg) {
+    db.q(`DELETE FROM circles WHERE md5(code) = ANY($1)`, [Object.keys(LEGACY_PILOT_MD5)]).catch(() => {});
+    // seguimientos ya guardados sobre aportaciones de un centro o círculo: se desvincula el código de participante
+    db.q(`UPDATE followups SET participant = NULL WHERE participant IS NOT NULL AND experience_id IN (SELECT id FROM experiences WHERE fields ? 'circulo')`).catch(() => {});
+  }
 
   /* círculos de colegas: grupos pequeños que comparten con un código */
   app.post("/api/circles", rateLimit(10, 60 * 60_000), async (req, res) => {
