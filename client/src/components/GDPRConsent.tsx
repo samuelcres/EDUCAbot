@@ -176,9 +176,9 @@ export function GDPRConsent({ onAccept, onDecline, onBack }: GDPRConsentProps) {
                 {/* Identificación del responsable del tratamiento de datos */}
                 <li><strong>Responsable:</strong> INNOVAGOGÍA</li>
                 {/* Finalidad específica del tratamiento en el contexto investigativo */}
-                <li><strong>Finalidad:</strong> Gestionar y responder a las consultas o comunicaciones recibidas a través del formulario de contacto.</li>
+                <li><strong>Finalidad:</strong> Gestionar las experiencias pedagógicas y conversaciones de formación docente y, con consentimiento, investigar la utilidad de EDUCAbot (Universidad de Almería). Los datos no se usan en ninguna actuación de la inspección educativa.</li>
                 {/* Base legal del tratamiento (consentimiento) y ubicación de datos */}
-                <li><strong>Legitimación:</strong> Consentimiento del interesado. Los datos se alojarán en los servidores de Replit S.L</li>
+                <li><strong>Legitimación:</strong> Consentimiento de la persona interesada. Procesan datos por cuenta del responsable Anthropic (IA, en EE. UU., con las garantías del art. 46 RGPD), Render (alojamiento, UE) y Neon (base de datos).</li>
                 {/* Política de no cesión de datos (protección de privacidad) */}
                 <li><strong>Destinatarios:</strong> No se cederán datos salvo obligación legal.</li>
                 {/* Enumeración de derechos del participante según GDPR */}

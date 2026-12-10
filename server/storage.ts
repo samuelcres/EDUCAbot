@@ -20,6 +20,14 @@ function mapEjemplo(raw: Record<string, unknown>): { data: InsertExperience; cre
 // modify the interface with any CRUD methods
 // you might need
 
+/** Centros de la prueba piloto, con códigos y nombres neutros que no revelan qué centros son */
+export const PILOT_CIRCLES = [{ code: "CEN-A", name: "CEIP A" }, { code: "CEN-B", name: "IES B" }];
+/** Huella MD5 de los códigos antiguos (con el nombre real del centro) → código neutro. Solo se guarda la huella, no el nombre. */
+export const LEGACY_PILOT_MD5: Record<string, string> = {
+  "249842dd6750802d39ec786019be2125": "CEN-A",
+  "2c6b60b22bbdbaf5503433a847a6f3d6": "CEN-B",
+};
+
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
@@ -313,6 +321,12 @@ export class DbStorage implements IStorage {
       CREATE UNIQUE INDEX IF NOT EXISTS ratings_user_experience_uq
         ON ratings (experience_id, user_id) WHERE user_id IS NOT NULL;
     `);
+    // Migración: aportaciones de los centros piloto pasan a los códigos neutros
+    for (const [hash, code] of Object.entries(LEGACY_PILOT_MD5))
+      await this.pool.query(
+        `UPDATE experiences SET fields = jsonb_set(fields, '{circulo}', to_jsonb($2::text)) WHERE fields ? 'circulo' AND md5(fields->>'circulo') = $1`,
+        [hash, code],
+      );
     const { rows } = await this.pool.query("SELECT count(*)::int AS n FROM experiences");
     if (rows[0].n === 0) {
       for (const raw of seedPractices) {
