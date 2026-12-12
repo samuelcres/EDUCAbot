@@ -13,7 +13,7 @@ Web: https://educabot-m8nx.onrender.com/
 | `server/` | API en Express: repositorio, valoraciones, IA (`ai.ts`), investigación (`research.ts`) |
 | `shared/` | Esquema de datos y detección de datos personales |
 
-Páginas especiales: `/admin` (moderación, resumen y exportación), `/privacidad`, `/participacion`, `/mis-sugerencias`.
+Páginas especiales: `/admin` (moderación, resumen y exportación), `/privacidad`, `/participacion`, `/mis-sugerencias` y `/manual/` (manual de uso ilustrado, en `client/public/manual/`).
 
 ## Sugerencias de quien usa EDUCAbot
 
