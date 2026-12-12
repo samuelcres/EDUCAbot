@@ -13,7 +13,15 @@ Web: https://educabot-m8nx.onrender.com/
 | `server/` | API en Express: repositorio, valoraciones, IA (`ai.ts`), investigación (`research.ts`) |
 | `shared/` | Esquema de datos y detección de datos personales |
 
-Páginas especiales: `/admin` (moderación, resumen y exportación), `/privacidad`, `/participacion`.
+Páginas especiales: `/admin` (moderación, resumen y exportación), `/privacidad`, `/participacion`, `/mis-sugerencias`.
+
+## Sugerencias de quien usa EDUCAbot
+
+- **Buzón abierto**: «Sugerir una mejora» al pie de cada pantalla, en la portada y en Mi espacio (fallo, idea de mejora o duda). Es anónimo y pasa por la capa de anonimización. El equipo de prueba con enlace personal usa el mismo formulario desde el botón «Informar».
+- **Mis sugerencias** (`/mis-sugerencias`): cada dispositivo ve el estado de lo que envió y la nota pública de lo que se ha hecho.
+- **Mejoras en la portada**: al marcar un aviso como «resuelto» en `/admin › Avisos y sugerencias` con una nota pública, la nota aparece en la portada.
+- **Valoración rápida** (1 a 5 y comentario opcional) tras publicar una práctica, una recomendación o un caso propio, y tras la retroalimentación de un caso; como mucho una vez cada tres semanas por momento.
+- **Resumen semanal**: `/admin › Avisos y sugerencias` muestra un enlace privado de solo lectura (`/api/resumen/<clave>`, derivada de `ADMIN_TOKEN`) para programar el resumen por correo.
 
 ## Despliegue
 

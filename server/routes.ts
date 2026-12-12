@@ -36,6 +36,7 @@ import { rateLimit, requireAdmin, toCSV } from "./guards";
 import { registerResearchRoutes } from "./research";
 import { registerCommunityRoutes } from "./community";
 import { registerReliabilityRoutes } from "./reliability";
+import { registerFeedbackRoutes } from "./feedback";
 
 /**
  * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
@@ -572,6 +573,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Fiabilidad IA–expertos
   registerReliabilityRoutes(app);
+
+  // Buzón de sugerencias, mejoras publicadas, valoraciones rápidas y resumen semanal
+  registerFeedbackRoutes(app);
 
   // Comunidad: comentarios, seguimiento y retos
   registerCommunityRoutes(app);
