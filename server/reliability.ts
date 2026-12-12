@@ -23,7 +23,7 @@ const CAT = ["si", "parcial", "no"];
 interface Store {
   upsert(r: Row): Promise<void>; all(): Promise<Row[]>;
   addTester(t: Row): Promise<void>; testers(): Promise<Row[]>; setTester(code: string, active: boolean): Promise<void>;
-  addReport(r: Row): Promise<void>; reports(): Promise<Row[]>; setReport(id: number, status: string): Promise<void>;
+  addReport(r: Row): Promise<void>; reports(): Promise<Row[]>; setReport(id: number, status: string, note?: string | null): Promise<void>;
 }
 class Mem implements Store {
   rows: Row[] = []; t: Row[] = []; rep: Row[] = []; n = 1;
@@ -32,7 +32,7 @@ class Mem implements Store {
   async setTester(code: string, active: boolean) { const x = this.t.find((y) => y.code === code); if (x) x.active = active; }
   async addReport(r: Row) { this.rep.push({ id: this.n++, status: "abierto", ...r, created_at: new Date() }); }
   async reports() { return this.rep; }
-  async setReport(id: number, status: string) { const x = this.rep.find((y) => y.id === id); if (x) x.status = status; }
+  async setReport(id: number, status: string, note?: string | null) { const x = this.rep.find((y) => y.id === id); if (!x) return; if (status !== x.status && status === "resuelto") x.resolved_at = new Date(); x.status = status; if (note !== undefined) x.note = note; }
   async upsert(r: Row) { this.rows = this.rows.filter((x) => !(x.expert === r.expert && x.experience_id === r.experience_id)); this.rows.push({ ...r, created_at: new Date() }); }
   async all() { return this.rows; }
 }
@@ -42,15 +42,20 @@ class Pg implements Store {
     this.pool = new pg.Pool({ connectionString: url, ssl: /localhost|127\.0\.0\.1|sslmode=disable/.test(url) ? undefined : { rejectUnauthorized: false }, max: 2 });
     this.ready = this.pool.query(`CREATE TABLE IF NOT EXISTS expert_ratings (id serial PRIMARY KEY, expert varchar NOT NULL, experience_id varchar NOT NULL, ratings jsonb NOT NULL, created_at timestamp NOT NULL DEFAULT now(), UNIQUE (expert, experience_id));
       CREATE TABLE IF NOT EXISTS testers (code varchar PRIMARY KEY, token varchar UNIQUE NOT NULL, note text, profile text NOT NULL, stage text, active boolean NOT NULL DEFAULT true, created_at timestamp NOT NULL DEFAULT now());
-      CREATE TABLE IF NOT EXISTS reports (id serial PRIMARY KEY, tester varchar, kind text NOT NULL, text text NOT NULL, screen text, version text, status text NOT NULL DEFAULT 'abierto', created_at timestamp NOT NULL DEFAULT now());`);
+      CREATE TABLE IF NOT EXISTS reports (id serial PRIMARY KEY, tester varchar, kind text NOT NULL, text text NOT NULL, screen text, version text, status text NOT NULL DEFAULT 'abierto', created_at timestamp NOT NULL DEFAULT now());
+      ALTER TABLE reports ADD COLUMN IF NOT EXISTS device varchar; ALTER TABLE reports ADD COLUMN IF NOT EXISTS origin text NOT NULL DEFAULT 'equipo';
+      ALTER TABLE reports ADD COLUMN IF NOT EXISTS note text; ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_at timestamp;`);
   }
   async q(sql: string, p: unknown[] = []) { await this.ready; return (await this.pool.query(sql, p)).rows; }
   async addTester(t: Row) { await this.q("INSERT INTO testers (code, token, note, profile, stage) VALUES ($1,$2,$3,$4,$5)", [t.code, t.token, t.note, t.profile, t.stage]); }
   async testers() { return this.q("SELECT * FROM testers ORDER BY created_at"); }
   async setTester(code: string, active: boolean) { await this.q("UPDATE testers SET active=$2 WHERE code=$1", [code, active]); }
-  async addReport(r: Row) { await this.q("INSERT INTO reports (tester, kind, text, screen, version) VALUES ($1,$2,$3,$4,$5)", [r.tester, r.kind, r.text, r.screen, r.version]); }
+  async addReport(r: Row) { await this.q("INSERT INTO reports (tester, kind, text, screen, version, device, origin) VALUES ($1,$2,$3,$4,$5,$6,$7)", [r.tester, r.kind, r.text, r.screen, r.version, r.device || null, r.origin || "equipo"]); }
   async reports() { return this.q("SELECT * FROM reports ORDER BY created_at DESC"); }
-  async setReport(id: number, status: string) { await this.q("UPDATE reports SET status=$2 WHERE id=$1", [id, status]); }
+  async setReport(id: number, status: string, note?: string | null) {
+    await this.q("UPDATE reports SET resolved_at = CASE WHEN $2 = 'resuelto' AND status <> 'resuelto' THEN now() ELSE resolved_at END, status=$2 WHERE id=$1", [id, status]);
+    if (note !== undefined) await this.q("UPDATE reports SET note=$2 WHERE id=$1", [id, note]);
+  }
   async upsert(r: Row) {
     await this.ready;
     await this.pool.query(`INSERT INTO expert_ratings (expert, experience_id, ratings) VALUES ($1,$2,$3) ON CONFLICT (expert, experience_id) DO UPDATE SET ratings=EXCLUDED.ratings, created_at=now()`, [r.expert, r.experience_id, JSON.stringify(r.ratings)]);
@@ -58,6 +63,8 @@ class Pg implements Store {
   async all() { await this.ready; return (await this.pool.query("SELECT * FROM expert_ratings ORDER BY created_at")).rows; }
 }
 const db: Store = process.env.DATABASE_URL ? new Pg(process.env.DATABASE_URL) : new Mem();
+/** Avisos y sugerencias: los usa también el buzón abierto (feedback.ts) */
+export const reportsDb = { add: (r: Row) => db.addReport(r), all: () => db.reports() };
 
 /* ---------- estadística ---------- */
 const r3 = (x: number | null) => (x === null || !isFinite(x) ? null : Math.round(x * 1000) / 1000);
@@ -136,13 +143,14 @@ export function registerReliabilityRoutes(app: Express) {
     const text = typeof req.body?.text === "string" ? redactPersonalData(req.body.text).trim().slice(0, 2000) : "";
     if (!kind || text.length < 3) return res.status(400).json({ error: "datos" });
     const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : null);
-    await db.addReport({ tester: codeOf(req, req.body?.expert) || null, kind, text, screen: str(req.body?.screen, 120), version: str(req.body?.version, 20) });
+    await db.addReport({ tester: codeOf(req, req.body?.expert) || null, kind, text, screen: str(req.body?.screen, 120), version: str(req.body?.version, 20), device: str(req.body?.device, 60), origin: "equipo" });
     res.status(201).json({ ok: true });
   });
   app.get("/api/admin/reports", requireAdmin, async (_req, res) => res.json(await db.reports()));
   app.patch("/api/admin/reports/:id", requireAdmin, async (req, res) => {
     if (!["abierto", "en curso", "resuelto", "descartado"].includes(req.body?.status)) return res.status(400).json({ error: "status" });
-    await db.setReport(Number(req.params.id), req.body.status); res.json({ ok: true });
+    const note = typeof req.body?.note === "string" ? redactPersonalData(req.body.note).trim().slice(0, 300) || null : undefined;
+    await db.setReport(Number(req.params.id), req.body.status, note); res.json({ ok: true });
   });
 
   /** Probadores: invitaciones personales */
