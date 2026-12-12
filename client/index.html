@@ -731,6 +731,63 @@ footer.site .sugf .btn,.sugbox .btn{display:inline-flex;align-items:center;gap:6
 .rap .caras button[aria-checked=true]{border-color:var(--pz);background:var(--pzs);box-shadow:0 0 0 2px var(--pz)}
 .rap textarea{width:100%;margin-top:4px}
 body[data-view=chat] .rap{bottom:96px}
+
+/* portada en escritorio: todo cabe en la pantalla disponible, sin desplazarse (requisito permanente) */
+@media(min-width:961px){
+body[data-view=home]{overflow:hidden}
+section.home{height:calc(100dvh - var(--toph,64px))!important;min-height:0!important;box-sizing:border-box;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto!important;row-gap:clamp(4px,1.2vh,16px)!important;padding-bottom:clamp(6px,1.1vh,12px)!important;padding-top:clamp(4px,.9vh,12px)!important}
+section.home .hhead h1.hfit{font-size:clamp(26px,min(3.1vw,5.4vh),42px)}
+section.home>.hnet{min-height:0}
+section.home{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)!important}
+section.home>.panel{align-self:stretch!important;display:flex;flex-direction:column;min-height:0}
+section.home .panel>h2{font-size:clamp(20px,min(2.5vw,4.2vh),40px)!important;margin:0 0 clamp(4px,1.1vh,14px)!important}
+section.home .panel .modes.m3{flex:1 1 auto;min-height:0;margin:0 0 clamp(6px,1.3vh,16px)!important;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.22fr)!important}
+section.home .panel .m3>.mode{min-height:0;overflow:hidden}
+section.home .panel .m3>.mode:not(.mcd) .art.hum{min-height:0!important}
+section.home .panel .m3>.mcd{display:flex!important;flex-direction:column;gap:clamp(3px,.7vh,8px);padding:clamp(6px,1vh,10px) 9px clamp(8px,1.1vh,12px)}
+section.home .panel .m3>.mcd .art.hum{flex:1 1 0;min-height:0;aspect-ratio:auto!important;margin:0}
+section.home .panel .m3>.mcd>*:not(.art){flex:none}
+section.home .panel .m3>.mcd h3{margin:0}
+section.home .panel .m3>.mcd .mcdt{margin:0;font-size:clamp(13px,1.9vh,15.5px);line-height:1.25}
+section.home .panel .m3>.mcd .mcdb{gap:6px;flex-wrap:wrap;align-self:start}
+section.home .panel .m3>.mcd .btn{min-height:0;padding:clamp(3px,.7vh,8px) 10px;font-size:13px;white-space:nowrap}
+section.home .panel .m3>.mcd .cesp{margin-top:2px!important;font-size:12.5px;line-height:1.25}
+section.home .panel .m3 .msub{font-size:clamp(12.5px,1.8vh,14.5px)}
+section.home .panel .areas{flex:none}
+section.home .panel .area{padding:clamp(5px,.8vh,10px) 10px clamp(6px,.9vh,12px)}
+section.home .panel .area .art{aspect-ratio:auto!important;height:clamp(22px,calc(13vh - 60px),90px);margin-bottom:clamp(3px,.6vh,8px)}
+section.home .panel .area h3{font-size:clamp(14px,2vh,17px)}
+section.home .panel .area .n{margin:0;font-size:clamp(12px,1.7vh,14px)}
+/* franja inferior: una sola banda compacta */
+section.home .hband{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 20px!important;margin-bottom:0!important;padding:clamp(5px,.9vh,10px) 20px!important}
+section.home .hband>div:has(>.lead){flex:1 1 100%}
+section.home .hband .lead{font-size:13px;line-height:1.35}
+section.home .hband .logos{order:3;margin-left:auto}
+section.home .hband .logos img{max-height:30px;width:auto}
+section.home .hband .logos .xs{font-size:11px}
+section.home .hband .hsec{order:4}
+section.home .hband .hsec .btn{min-height:0;padding:4px 10px;font-size:13px}
+section.home .hband .hmeta{order:2;flex:1 1 0;min-width:0;margin-top:0;display:flex;flex-wrap:wrap;gap:1px 14px;font-size:12px}
+section.home .hband .hmeta .links{font-size:11.5px;gap:1px 12px}
+section.home .hband .hmeta .voz{font-size:12px}
+section.home .hband .hmeta>p.xs{margin:0!important}
+}
+@media(min-width:961px) and (max-height:900px){
+section.home .hband>div:has(>.lead){display:none}
+section.home .panel .dsho{gap:6px!important}
+section.home .panel .dsho .dopt{padding:7px 10px!important;min-height:0}
+section.home .panel .dsho .dopt span{display:none}
+section.home .panel .dsho .dshq{margin:0!important;font-size:14px}
+section.home .panel .dsho .dshx{min-height:0;padding:3px 8px}
+section.home .hband .hmeta .facts{display:none}
+}
+@media(min-width:961px) and (max-width:1180px){
+section.home>.hnet{display:none!important}
+section.home{grid-template-areas:"head head" "panel panel" "band band"!important}
+}
+@media(min-width:961px) and (max-height:680px){
+section.home .panel .m3 .msub,section.home .panel .area .art,section.home .hband .logos{display:none}
+}
 </style>
 </head>
 <body>
@@ -1631,7 +1688,7 @@ else{const x=toApi({...o,ciclo:e.ciclo,materia:e.materia},{kind:e.kind,area:e.ar
 try{const r=await fetch(`/api/experiences/${e.id}`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({...body,key:e.key})});if(!r.ok)throw 0;dlg.close();toast('Cambios guardados');await loadExps();vMias()}catch{toast('No se pudieron guardar los cambios')}}}
 
 /* ---------- investigación (solo con consentimiento expreso) ---------- */
-const APP_VERSION='2026.12.5';
+const APP_VERSION='2026.12.6';
 let INV=null;
 const PRE=['Reflexiono de forma sistemática sobre lo que funciona en mi aula.','Comparto con otras y otros docentes las prácticas que me dan resultado.','Busco la experiencia de compañeros y compañeras cuando afronto un problema de aula.','Documento mis prácticas para que otras y otros docentes puedan aplicarlas.','Evalúo con indicadores concretos el efecto de lo que hago en el aula.'];
 const SUS=['Creo que me gustaría usar EDUCAbot con frecuencia.','Encontré EDUCAbot innecesariamente complejo.','Pensé que EDUCAbot era fácil de usar.','Creo que necesitaría la ayuda de una persona con conocimientos técnicos para usar EDUCAbot.','Las funciones de EDUCAbot están bien integradas.','Pensé que había demasiada inconsistencia en EDUCAbot.','Imagino que la mayoría de las personas aprenderían a usar EDUCAbot muy rápidamente.','Encontré EDUCAbot muy difícil de usar.','Me sentí con mucha seguridad usando EDUCAbot.','Necesité aprender muchas cosas antes de poder usar EDUCAbot.'];
