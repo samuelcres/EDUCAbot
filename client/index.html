@@ -1296,7 +1296,8 @@ async function vAvisos(){app.innerHTML=shell(`<section class="col narrow"><div c
 <h3 style="margin:24px 0 10px">Lo que has enviado</h3><div id="list"><p class="mut">Cargando…</p></div>
 <h3 style="margin:28px 0 10px">Mejorado gracias a vuestras sugerencias</h3><div id="mej">${MEJ.length?MEJ.map(m=>`<div class="card mejc"><span class="chip st-r">Resuelta · ${fdate(m.fecha)}</span><p style="margin:8px 0 0">${esc(m.note)}</p></div>`).join(''):'<p class="mut">Aquí aparecerán los cambios que se hagan a partir de las sugerencias.</p>'}</div>
 <div class="back"><button class="btn" data-go="home">Volver</button></div></section>`);
-let L=[];try{L=await api('/api/mis-sugerencias?device='+encodeURIComponent(DID))}catch{}if(S.view!=='avisos')return;
+let L=[];try{[L,MEJ]=await Promise.all([api('/api/mis-sugerencias?device='+encodeURIComponent(DID)),api('/api/mejoras').catch(()=>MEJ)])}catch{}if(S.view!=='avisos')return;
+$('#mej').innerHTML=MEJ.length?MEJ.map(m=>`<div class="card mejc"><span class="chip st-r">Resuelta · ${fdate(m.fecha)}</span><p style="margin:8px 0 0">${esc(m.note)}</p></div>`).join(''):'<p class="mut">Aquí aparecerán los cambios que se hagan a partir de las sugerencias.</p>';
 $('#list').innerHTML=L.length?L.slice().reverse().map(r=>{const st=STA[r.status]||[r.status,''];return `<div class="card sugc"><div class="row" style="justify-content:space-between;gap:8px"><span class="chip">${RKL[r.kind]||r.kind}</span><span class="chip ${st[1]}">${st[0]}</span></div><p style="margin:10px 0 0">${esc(r.text)}</p><p class="xs mut" style="margin-top:8px">Enviada el ${fdate(r.created_at)}</p>${r.note?`<div class="info" style="margin-top:10px"><b>Qué se ha hecho:</b> ${esc(r.note)}</div>`:''}</div>`}).join(''):'<div class="card" style="text-align:center"><p class="mut">Todavía no has enviado ninguna sugerencia desde este dispositivo.</p></div>'}
 
 /* valoración rápida tras un momento clave: una sola pregunta, sin interrumpir */
