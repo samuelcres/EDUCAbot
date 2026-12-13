@@ -37,6 +37,7 @@ import { registerResearchRoutes } from "./research";
 import { registerCommunityRoutes } from "./community";
 import { registerReliabilityRoutes } from "./reliability";
 import { registerFeedbackRoutes } from "./feedback";
+import { registerEjemplosRoutes } from "./ejemplos";
 
 /**
  * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
@@ -540,6 +541,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(e);
   });
 
+  /** DELETE /api/admin/experiences/:id — borrado definitivo. Los ejemplos ilustrativos no se borran
+   *  (se vuelven a crear al arrancar): para quitarlos de la vista se ocultan. */
+  app.delete("/api/admin/experiences/:id", requireAdmin, async (req, res) => {
+    const e: any = await storage.getExperience(req.params.id, true);
+    if (!e) return res.status(404).json({ error: "No encontrada" });
+    if (e.authorId === "ejemplo") return res.status(409).json({ error: "ejemplo" });
+    await storage.deleteExperience(req.params.id);
+    res.json({ ok: true });
+  });
+
   /** Exportaciones del repositorio para análisis */
   app.get("/api/admin/export/:what", requireAdmin, async (req, res, next) => {
     const what = req.params.what;
@@ -576,6 +587,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Buzón de sugerencias, mejoras publicadas, valoraciones rápidas y resumen semanal
   registerFeedbackRoutes(app);
+
+  // Ejemplos contextuales editables desde /admin
+  registerEjemplosRoutes(app);
 
   // Comunidad: comentarios, seguimiento y retos
   registerCommunityRoutes(app);

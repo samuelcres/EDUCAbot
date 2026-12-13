@@ -315,6 +315,26 @@ Devuelve solo JSON: {"fortalezas":"2-3 fortalezas observadas, cada una ligada a 
       );
       return parseJson(out);
     }
+    case "ejemplos": {
+      // Ideas y ejemplos para un campo concreto, adaptados al tipo de centro y a lo que ya ha escrito
+      const CEN: Record<string, string> = { ei: "una escuela infantil (0-3 años)", ceip: "un colegio de Infantil y Primaria (CEIP)", ies: "un instituto de Educación Secundaria (IES: ESO, Bachillerato y FP)", eoe: "un Equipo de Orientación Educativa (EOE)" };
+      const cen = CEN[str(b.centro, 10)] || CEN.ceip;
+      const prev = (Array.isArray(b.ya) ? b.ya : []).filter((x: unknown) => typeof x === "string").slice(0, 8).map((x: string) => "- " + x.slice(0, 300)).join("\n");
+      const out = await claude(
+        `Un/a profesional de ${cen} está usando una plataforma de formación docente entre iguales y necesita ideas para rellenar este campo:
+Campo: «${str(b.campo, 160)}»
+Qué se espera en él: ${str(b.que, 400)}
+${b.tema ? `Tema de lo que está contando: «${str(b.tema, 300)}»\n` : ""}${b.area ? `Ámbito: ${A}\n` : ""}${str(b.cargo, 120) ? `Función o cargo: ${str(b.cargo, 120)}\n` : ""}Ejemplos que ya ha visto (no los repitas):
+${prev || "- ninguno"}
+
+Escribe 3 ejemplos nuevos, verosímiles y variados, de lo que podría escribir en ese campo, en primera persona cuando proceda, propios de ${cen} y de su alumnado. Cada uno de 1 a 3 frases (máximo 45 palabras). Reglas: no inventes normativa ni estudios con datos concretos; sin nombres de personas ni de centros; lenguaje inclusivo (el alumnado, las familias); español de España; sin emojis. Son orientativos: la persona escribirá su propia experiencia real.
+
+Devuelve solo JSON: {"ejemplos": ["…", "…", "…"]}`,
+        { quick: true, maxTokens: 700 },
+      );
+      const j = parseJson(out);
+      return { ejemplos: (Array.isArray(j.ejemplos) ? j.ejemplos : []).filter((x: unknown) => typeof x === "string").slice(0, 3).map((x: string) => redactPersonalData(x)) };
+    }
     case "caso_ayuda": {
       const text = await claude(
         `Un/a docente de ${ETAPA} plantea esta situación a sus colegas (${A}):
