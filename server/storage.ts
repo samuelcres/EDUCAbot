@@ -32,6 +32,8 @@ export interface IStorage {
   getExperience(id: string, includeAll?: boolean): Promise<Experience | undefined>;
   createExperience(experience: InsertExperience, editHash?: string): Promise<Experience>;
   setExperienceStatus(id: string, status: string): Promise<Experience | undefined>;
+  /** Borra definitivamente una aportación y sus valoraciones (solo administración) */
+  deleteExperience(id: string): Promise<boolean>;
   setCriteria(id: string, criteria: Record<string, unknown>): Promise<void>;
   /** Aportaciones cuya clave de edición (hash) coincide: «Mis aportaciones» */
   findByEditHashes(hashes: string[]): Promise<(Experience & { editHash: string })[]>;
@@ -170,6 +172,10 @@ export class MemStorage implements IStorage {
     if (e) e.criteria = criteria;
   }
 
+  async deleteExperience(id: string): Promise<boolean> {
+    for (const [k, r] of Array.from(this.ratings)) if (r.experienceId === id) this.ratings.delete(k);
+    return this.experiences.delete(id);
+  }
   async setExperienceStatus(id: string, status: string): Promise<Experience | undefined> {
     const e = this.experiences.get(id);
     if (!e) return undefined;
@@ -410,6 +416,12 @@ export class DbStorage implements IStorage {
   async setCriteria(id: string, criteria: Record<string, unknown>) {
     await this.ready;
     await this.pool.query("UPDATE experiences SET criteria=$2 WHERE id=$1", [id, JSON.stringify(criteria)]);
+  }
+  async deleteExperience(id: string) {
+    await this.ready;
+    await this.pool.query("DELETE FROM ratings WHERE experience_id=$1", [id]);
+    const r = await this.pool.query("DELETE FROM experiences WHERE id=$1", [id]);
+    return (r.rowCount || 0) > 0;
   }
   async setExperienceStatus(id: string, status: string) {
     await this.ready;
