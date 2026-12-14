@@ -12,6 +12,8 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { redactPersonalData } from "@shared/pii";
 import { rateLimit, requireAdmin } from "./guards";
 import { reportsDb } from "./reliability";
+import { storage } from "./storage";
+import { actividadDesde } from "./community";
 
 type Row = Record<string, any>;
 const KINDS = ["fallo", "mejora", "duda"];
@@ -94,14 +96,27 @@ export function registerFeedbackRoutes(app: Express) {
   app.get("/api/resumen/:key", rateLimit(30, 60 * 60_000), async (req, res) => {
     const k = digestKey();
     if (!k || !sameKey(String(req.params.key), k)) return res.status(404).json({ error: "not_found" });
-    const dias = Math.min(Math.max(Number(req.query.dias) || 7, 1), 60);
-    const desde = Date.now() - dias * 864e5;
+    // periodo: ?horas=N (1-720) o ?dias=N (1-60); por defecto, 7 días
+    const horas = Number(req.query.horas) > 0 ? Math.min(Number(req.query.horas), 720) : Math.min(Math.max(Number(req.query.dias) || 7, 1), 60) * 24;
+    const dias = Math.round((horas / 24) * 10) / 10;
+    const desde = Date.now() - horas * 36e5;
     const R = await reportsDb.all(), M = await micro.all();
     const fmt = (r: Row) => ({ id: r.id, tipo: r.kind, texto: r.text, pantalla: r.screen, origen: r.origin === "abierto" ? "buzón abierto" : "equipo de prueba" + (r.tester ? " (" + r.tester + ")" : ""), estado: r.status, fecha: r.created_at });
     const nuevos = R.filter((r) => +new Date(r.created_at) >= desde);
     const abiertos = R.filter((r) => r.status === "abierto" || r.status === "en curso");
     res.json({
-      generado: new Date().toISOString(), periodo_dias: dias,
+      generado: new Date().toISOString(), periodo_dias: dias, periodo_horas: horas,
+      actividad: await (async () => {
+        const E = await storage.getExperiences(true);
+        const tit = new Map(E.map((e: any) => [e.id, e.title]));
+        const nuevas = E.filter((e: any) => e.authorId !== "ejemplo" && +new Date(e.createdAt) >= desde);
+        const { comentarios, seguimientos } = await actividadDesde(desde);
+        return {
+          aportaciones_nuevas: nuevas.map((e: any) => ({ tipo: e.kind, titulo: e.title, ambito: e.area, estado: e.status, fecha: e.createdAt })),
+          comentarios_y_propuestas: comentarios.map((c) => ({ en: tit.get(c.experience_id) || c.experience_id, texto: String(c.text).slice(0, 600), estado: c.status, fecha: c.created_at })),
+          lo_he_probado: seguimientos.map((f) => ({ en: tit.get(f.experience_id) || f.experience_id, resultado: f.result, texto: f.text ? String(f.text).slice(0, 400) : null, fecha: f.created_at })),
+        };
+      })(),
       avisos: {
         nuevos: nuevos.map(fmt),
         pendientes_por_tipo: Object.fromEntries(KINDS.map((t) => [t, abiertos.filter((r) => r.kind === t).length])),

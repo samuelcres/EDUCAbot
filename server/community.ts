@@ -50,6 +50,11 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? redactPersonal
 const RESULTS = ["funciono", "parcial", "no"];
 
 /** Recuento de «funcionó / a medias / no» por aportación (lo usa también la IA) */
+/** Comentarios y «lo he probado» creados desde un instante (para el resumen de actividad) */
+export async function actividadDesde(desde: number): Promise<{ comentarios: Row[]; seguimientos: Row[] }> {
+  const f = (r: Row) => +new Date(r.created_at) >= desde;
+  return { comentarios: (await db.list("comments")).filter(f), seguimientos: (await db.list("followups")).filter(f) };
+}
 export async function followupCounts(): Promise<Record<string, Row>> {
   const out: Record<string, Row> = {};
   for (const f of await db.list("followups")) { const o = (out[f.experience_id] ??= { funciono: 0, parcial: 0, no: 0 }); o[f.result]++; }
