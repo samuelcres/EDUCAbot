@@ -746,6 +746,8 @@ section.home .panel .m3>.mode{min-height:0;overflow:hidden}
 section.home .panel .m3>.mode:not(.mcd) .art.hum{min-height:0!important}
 section.home .panel .m3>.mcd{display:flex!important;flex-direction:column;gap:clamp(3px,.7vh,8px);padding:clamp(6px,1vh,10px) 9px clamp(8px,1.1vh,12px)}
 section.home .panel .m3>.mcd .art.hum{flex:1 1 0;min-height:0;aspect-ratio:auto!important;margin:0}
+/* la ilustración del caso del día se ve entera (antes se recortaba la viñeta «¿Qué haríais?») */
+section.home .panel .m3>.mcd .art.hum img{object-fit:contain!important;object-position:50% 100%!important}
 section.home .panel .m3>.mcd>*:not(.art){flex:none}
 section.home .panel .m3>.mcd h3{margin:0}
 section.home .panel .m3>.mcd .mcdt{margin:0;font-size:clamp(13px,1.9vh,15.5px);line-height:1.25}
@@ -1848,7 +1850,7 @@ else{const x=toApi({...o,ciclo:e.ciclo,materia:e.materia},{kind:e.kind,area:e.ar
 try{const r=await fetch(`/api/experiences/${e.id}`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({...body,key:e.key})});if(!r.ok)throw 0;dlg.close();toast('Cambios guardados');await loadExps();vMias()}catch{toast('No se pudieron guardar los cambios')}}}
 
 /* ---------- investigación (solo con consentimiento expreso) ---------- */
-const APP_VERSION='2026.12.8';
+const APP_VERSION='2026.12.9';
 let INV=null;
 const PRE=['Reflexiono de forma sistemática sobre lo que funciona en mi aula.','Comparto con otras y otros docentes las prácticas que me dan resultado.','Busco la experiencia de compañeros y compañeras cuando afronto un problema de aula.','Documento mis prácticas para que otras y otros docentes puedan aplicarlas.','Evalúo con indicadores concretos el efecto de lo que hago en el aula.'];
 const SUS=['Creo que me gustaría usar EDUCAbot con frecuencia.','Encontré EDUCAbot innecesariamente complejo.','Pensé que EDUCAbot era fácil de usar.','Creo que necesitaría la ayuda de una persona con conocimientos técnicos para usar EDUCAbot.','Las funciones de EDUCAbot están bien integradas.','Pensé que había demasiada inconsistencia en EDUCAbot.','Imagino que la mayoría de las personas aprenderían a usar EDUCAbot muy rápidamente.','Encontré EDUCAbot muy difícil de usar.','Me sentí con mucha seguridad usando EDUCAbot.','Necesité aprender muchas cosas antes de poder usar EDUCAbot.'];
