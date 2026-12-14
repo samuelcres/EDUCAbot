@@ -1,7 +1,7 @@
 /**
  * @fileoverview Buzón de sugerencias abierto a cualquier docente, estado de las
  * sugerencias propias, mejoras publicadas en la portada, valoraciones rápidas
- * tras momentos clave y resumen semanal privado para el responsable.
+ * tras momentos clave, resumen privado para el responsable y periodicidad del aviso por correo.
  *
  * Nada de esto pide ni guarda datos personales: los textos pasan por la capa de
  * anonimización y cada dispositivo se identifica solo con un código aleatorio.
@@ -13,7 +13,7 @@ import { redactPersonalData } from "@shared/pii";
 import { rateLimit, requireAdmin } from "./guards";
 import { reportsDb } from "./reliability";
 import { storage } from "./storage";
-import { actividadDesde } from "./community";
+import { actividadDesde, getAjuste, setAjuste } from "./community";
 
 type Row = Record<string, any>;
 const KINDS = ["fallo", "mejora", "duda"];
@@ -91,43 +91,132 @@ export function registerFeedbackRoutes(app: Express) {
     res.json({ resumen: microSummary(rows), comentarios: rows.filter((r) => r.comentario).slice(0, 60).map((r) => ({ momento: MOMENTOS[r.momento] || r.momento, puntuacion: r.puntuacion, comentario: r.comentario, fecha: r.created_at })) });
   });
 
-  /** Enlace privado del resumen semanal (solo se muestra en el panel de administración) */
+  /** Enlace privado del resumen (solo se muestra en el panel de administración) */
   app.get("/api/admin/enlace-resumen", requireAdmin, (_req, res) => res.json({ path: "/api/resumen/" + digestKey() }));
+
+  /** Periodicidad del aviso por correo: se consulta y se cambia desde /admin › Novedades */
+  app.get("/api/admin/avisos-config", requireAdmin, async (_req, res) => {
+    const cfg = await leerConfig(), est = (await getAjuste("aviso_estado")) || {};
+    res.json({ config: cfg, ultimo: est.ultimo || null, proximo: proximoAviso(cfg), opciones: PERIODOS });
+  });
+  app.put("/api/admin/avisos-config", requireAdmin, async (req, res) => {
+    const cfg = normalizarConfig(req.body || {});
+    await setAjuste("aviso_config", cfg);
+    res.json({ config: cfg, proximo: proximoAviso(cfg) });
+  });
+
+  /** Novedades para verlas en el propio panel: ?horas=N (1-720) */
+  app.get("/api/admin/novedades", requireAdmin, async (req, res) => {
+    const horas = Math.min(Math.max(Number(req.query.horas) || 24, 1), 720);
+    res.json(await construirResumen(Date.now() - horas * 36e5, { ids: true }));
+  });
+
+  /**
+   * Resumen privado de solo lectura (lo lee el aviso programado).
+   * ?horas=N (1-720) o ?dias=N (1-60); por defecto, 7 días.
+   * ?modo=aviso: usa la periodicidad elegida en /admin y responde en «aviso.toca_enviar»
+   * si corresponde mandar el correo ahora; el periodo va desde el último aviso.
+   */
   app.get("/api/resumen/:key", rateLimit(30, 60 * 60_000), async (req, res) => {
     const k = digestKey();
     if (!k || !sameKey(String(req.params.key), k)) return res.status(404).json({ error: "not_found" });
-    // periodo: ?horas=N (1-720) o ?dias=N (1-60); por defecto, 7 días
+    if (req.query.modo === "aviso") {
+      const cfg = await leerConfig(), ahora = Date.now();
+      const est = (await getAjuste("aviso_estado")) || {};
+      const motivo = motivoNoToca(cfg, new Date(ahora));
+      // si ya se consultó hace menos de 45 min (reintento), se repite la misma ventana
+      const reciente = est.ultimo && ahora - +new Date(est.ultimo) < 45 * 60_000;
+      let desde = reciente ? +new Date(est.desde) : est.ultimo ? Math.max(+new Date(est.ultimo), ahora - 8 * 24 * 36e5) : ahora - (cfg.horas || 1) * 36e5;
+      if (!motivo && !reciente) await setAjuste("aviso_estado", { ultimo: new Date(ahora).toISOString(), desde: new Date(desde).toISOString() });
+      const r = await construirResumen(desde);
+      return res.json({ aviso: { toca_enviar: !motivo, motivo: motivo || null, periodicidad: etiqueta(cfg), periodo_texto: periodoTexto(ahora - desde), proximo: proximoAviso(cfg) }, ...r });
+    }
     const horas = Number(req.query.horas) > 0 ? Math.min(Number(req.query.horas), 720) : Math.min(Math.max(Number(req.query.dias) || 7, 1), 60) * 24;
-    const dias = Math.round((horas / 24) * 10) / 10;
-    const desde = Date.now() - horas * 36e5;
-    const R = await reportsDb.all(), M = await micro.all();
-    const fmt = (r: Row) => ({ id: r.id, tipo: r.kind, texto: r.text, pantalla: r.screen, origen: r.origin === "abierto" ? "buzón abierto" : "equipo de prueba" + (r.tester ? " (" + r.tester + ")" : ""), estado: r.status, fecha: r.created_at });
-    const nuevos = R.filter((r) => +new Date(r.created_at) >= desde);
-    const abiertos = R.filter((r) => r.status === "abierto" || r.status === "en curso");
-    res.json({
-      generado: new Date().toISOString(), periodo_dias: dias, periodo_horas: horas,
-      actividad: await (async () => {
-        const E = await storage.getExperiences(true);
-        const tit = new Map(E.map((e: any) => [e.id, e.title]));
-        const nuevas = E.filter((e: any) => e.authorId !== "ejemplo" && +new Date(e.createdAt) >= desde);
-        const { comentarios, seguimientos } = await actividadDesde(desde);
-        return {
-          aportaciones_nuevas: nuevas.map((e: any) => ({ tipo: e.kind, titulo: e.title, ambito: e.area, estado: e.status, fecha: e.createdAt })),
-          comentarios_y_propuestas: comentarios.map((c) => ({ en: tit.get(c.experience_id) || c.experience_id, texto: String(c.text).slice(0, 600), estado: c.status, fecha: c.created_at })),
-          lo_he_probado: seguimientos.map((f) => ({ en: tit.get(f.experience_id) || f.experience_id, resultado: f.result, texto: f.text ? String(f.text).slice(0, 400) : null, fecha: f.created_at })),
-        };
-      })(),
-      avisos: {
-        nuevos: nuevos.map(fmt),
-        pendientes_por_tipo: Object.fromEntries(KINDS.map((t) => [t, abiertos.filter((r) => r.kind === t).length])),
-        pendientes: abiertos.slice(0, 80).map(fmt),
-        resueltos_en_el_periodo: R.filter((r) => r.status === "resuelto" && r.resolved_at && +new Date(r.resolved_at) >= desde).length,
-      },
-      valoraciones_rapidas: {
-        periodo: microSummary(M.filter((r) => +new Date(r.created_at) >= desde)),
-        total: microSummary(M),
-        comentarios: M.filter((r) => r.comentario && +new Date(r.created_at) >= desde).map((r) => ({ momento: MOMENTOS[r.momento] || r.momento, puntuacion: r.puntuacion, comentario: r.comentario })),
-      },
-    });
+    res.json(await construirResumen(Date.now() - horas * 36e5));
   });
+}
+
+/* ---------- contenido del resumen (correo y pestaña «Novedades») ---------- */
+async function construirResumen(desde: number, o: { ids?: boolean } = {}) {
+  const horas = Math.max(Math.round(((Date.now() - desde) / 36e5) * 10) / 10, 0.1);
+  const R = await reportsDb.all(), M = await micro.all();
+  const fmt = (r: Row) => ({ id: r.id, tipo: r.kind, texto: r.text, pantalla: r.screen, origen: r.origin === "abierto" ? "buzón abierto" : "equipo de prueba" + (r.tester ? " (" + r.tester + ")" : ""), estado: r.status, fecha: r.created_at });
+  const nuevos = R.filter((r) => +new Date(r.created_at) >= desde);
+  const abiertos = R.filter((r) => r.status === "abierto" || r.status === "en curso");
+  const E = await storage.getExperiences(true);
+  const tit = new Map(E.map((e: any) => [e.id, e.title]));
+  const nuevas = E.filter((e: any) => e.authorId !== "ejemplo" && +new Date(e.createdAt) >= desde);
+  const { comentarios, seguimientos } = await actividadDesde(desde);
+  const id = (x: unknown) => (o.ids ? { id: x } : {});
+  return {
+    generado: new Date().toISOString(), periodo_dias: Math.round((horas / 24) * 10) / 10, periodo_horas: horas,
+    actividad: {
+      aportaciones_nuevas: nuevas.map((e: any) => ({ ...id(e.id), tipo: e.kind, titulo: e.title, ambito: e.area, estado: e.status, fecha: e.createdAt })),
+      comentarios_y_propuestas: comentarios.map((c) => ({ ...id(c.experience_id), en: tit.get(c.experience_id) || c.experience_id, texto: String(c.text).slice(0, 600), estado: c.status, fecha: c.created_at })),
+      lo_he_probado: seguimientos.map((f) => ({ ...id(f.experience_id), en: tit.get(f.experience_id) || f.experience_id, resultado: f.result, texto: f.text ? String(f.text).slice(0, 400) : null, fecha: f.created_at })),
+    },
+    avisos: {
+      nuevos: nuevos.map(fmt),
+      pendientes_por_tipo: Object.fromEntries(KINDS.map((t) => [t, abiertos.filter((r) => r.kind === t).length])),
+      pendientes: abiertos.slice(0, 80).map(fmt),
+      resueltos_en_el_periodo: R.filter((r) => r.status === "resuelto" && r.resolved_at && +new Date(r.resolved_at) >= desde).length,
+      resueltos: R.filter((r) => r.status === "resuelto" && r.resolved_at && +new Date(r.resolved_at) >= desde).map((r) => ({ ...fmt(r), nota: r.note || null, resuelto: r.resolved_at })),
+    },
+    valoraciones_rapidas: {
+      periodo: microSummary(M.filter((r) => +new Date(r.created_at) >= desde)),
+      total: microSummary(M),
+      comentarios: M.filter((r) => r.comentario && +new Date(r.created_at) >= desde).map((r) => ({ momento: MOMENTOS[r.momento] || r.momento, puntuacion: r.puntuacion, comentario: r.comentario, fecha: r.created_at })),
+    },
+  };
+}
+
+/* ---------- periodicidad del aviso por correo ---------- */
+/** horas: 0 = sin avisos; 1-12 = cada N horas; 24 = una vez al día; 168 = una vez por semana */
+const PERIODOS = [
+  { horas: 1, nombre: "Cada hora" }, { horas: 2, nombre: "Cada 2 horas" }, { horas: 3, nombre: "Cada 3 horas" },
+  { horas: 6, nombre: "Cada 6 horas" }, { horas: 12, nombre: "Cada 12 horas" }, { horas: 24, nombre: "Una vez al día" },
+  { horas: 168, nombre: "Una vez por semana" }, { horas: 0, nombre: "Sin avisos por correo" },
+];
+const DIAS = ["", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+interface Cfg { horas: number; hora: number; dia: number; noche: boolean }
+const DEF: Cfg = { horas: 1, hora: 9, dia: 1, noche: false };
+function normalizarConfig(b: Row): Cfg {
+  const horas = PERIODOS.some((p) => p.horas === Number(b.horas)) ? Number(b.horas) : DEF.horas;
+  const hora = Number.isInteger(Number(b.hora)) && +b.hora >= 0 && +b.hora <= 23 ? Number(b.hora) : DEF.hora;
+  const dia = Number.isInteger(Number(b.dia)) && +b.dia >= 1 && +b.dia <= 7 ? Number(b.dia) : DEF.dia;
+  return { horas, hora, dia, noche: !!b.noche };
+}
+const leerConfig = async (): Promise<Cfg> => normalizarConfig({ ...DEF, ...((await getAjuste("aviso_config")) || {}) });
+/** Hora (0-23) y día de la semana (1 = lunes) en la España peninsular */
+function horaMadrid(d: Date) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Madrid", hour: "numeric", hourCycle: "h23", weekday: "short" }).formatToParts(d).map((x) => [x.type, x.value]));
+  return { h: Number(p.hour) % 24, dia: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(String(p.weekday)) + 1 };
+}
+/** null si toca avisar en esta hora; si no, el motivo */
+function motivoNoToca(c: Cfg, d: Date): string | null {
+  if (!c.horas) return "Los avisos por correo están desactivados en /admin.";
+  const { h, dia } = horaMadrid(d);
+  if (c.horas < 24 && c.noche && (h >= 22 || h < 8)) return "Horario nocturno (22:00-8:00): no se avisa.";
+  if (c.horas === 168) return dia === c.dia && h === c.hora ? null : "Solo se avisa los " + DIAS[c.dia] + " a las " + c.hora + ":00.";
+  if (c.horas === 24) return h === c.hora ? null : "Solo se avisa una vez al día, a las " + c.hora + ":00.";
+  return (((h - c.hora) % c.horas) + c.horas) % c.horas === 0 ? null : "Ahora no toca: se avisa " + etiqueta(c).toLowerCase() + ".";
+}
+function etiqueta(c: Cfg) {
+  if (!c.horas) return "Sin avisos por correo";
+  if (c.horas === 168) return "Una vez por semana (" + DIAS[c.dia] + ", " + c.hora + ":00)";
+  if (c.horas === 24) return "Una vez al día (" + c.hora + ":00)";
+  return (PERIODOS.find((p) => p.horas === c.horas)?.nombre || "Cada " + c.horas + " horas") + (c.noche ? ", salvo de noche" : "");
+}
+function proximoAviso(c: Cfg): string | null {
+  if (!c.horas) return null;
+  const t = new Date(); t.setUTCMinutes(0, 0, 0);
+  for (let i = 1; i <= 8 * 24; i++) { const d = new Date(+t + i * 36e5); if (!motivoNoToca(c, d)) return d.toISOString(); }
+  return null;
+}
+function periodoTexto(ms: number) {
+  const h = Math.max(1, Math.round(ms / 36e5));
+  if (h === 1) return "de la última hora";
+  if (h < 36) return "de las últimas " + h + " horas";
+  const d = Math.round(h / 24);
+  return d === 7 ? "de la última semana" : "de los últimos " + d + " días";
 }

@@ -55,6 +55,9 @@ export async function actividadDesde(desde: number): Promise<{ comentarios: Row[
   const f = (r: Row) => +new Date(r.created_at) >= desde;
   return { comentarios: (await db.list("comments")).filter(f), seguimientos: (await db.list("followups")).filter(f) };
 }
+/** Ajustes generales guardados en la tabla settings (los usa también el resumen de avisos) */
+export const getAjuste = (k: string) => db.getSetting(k);
+export const setAjuste = (k: string, v: any) => db.setSetting(k, v);
 export async function followupCounts(): Promise<Record<string, Row>> {
   const out: Record<string, Row> = {};
   for (const f of await db.list("followups")) { const o = (out[f.experience_id] ??= { funciono: 0, parcial: 0, no: 0 }); o[f.result]++; }
