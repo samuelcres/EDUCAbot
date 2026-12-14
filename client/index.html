@@ -804,6 +804,28 @@ textarea+.exb{margin-top:6px}
 .expop .exl{margin:4px 0 6px;padding-left:20px;display:grid;gap:4px}.expop .exl li{line-height:1.4}
 .expop .exf{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.expop .exf .btn{min-height:34px;display:inline-flex;align-items:center;gap:5px}.expop .exf svg{width:15px;height:15px}
 .expop .exf .xs{flex:1 1 200px}
+
+/* Compartir desplegado: dos opciones grandes que llenan la tarjeta y se distinguen a simple vista */
+.dsh.on .dsho{height:100%;min-height:0}
+.dsh.on .dsho .dopt{flex:1 1 0;min-height:0;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t t" "d i";align-content:center;align-items:end;column-gap:8px;row-gap:4px;padding:8px 10px!important;border-width:2px;border-radius:16px;overflow:hidden;transition:transform .12s,box-shadow .12s}
+.dsh.on .dsho .dopt:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgb(0 0 0/.08)}
+.dsh.on .dsho .dopt:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.dsh .dsho .dopt>.doi{grid-area:i;width:clamp(30px,5.4vh,56px);aspect-ratio:1;display:block!important}.dopt .doi svg{width:100%;height:100%;display:block}
+.dsh .dsho .dopt>.dot2{display:contents!important}
+.dsh.on .dsho .dopt b{grid-area:t;font-size:clamp(14px,min(1.15vw,2.1vh),18px);line-height:1.15}
+.dsh.on .dsho .dopt .dot2>span{grid-area:d;align-self:center;font-size:clamp(12px,min(.95vw,1.7vh),14px);line-height:1.3;color:var(--mut);display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dopt.dbp{--c:#1B7F52;border-color:color-mix(in srgb,#1B7F52 55%,var(--line));background:color-mix(in srgb,#1B7F52 9%,var(--card))}
+.dopt.dbp b{color:light-dark(#14603e,#7fe0b0)}
+.dopt.dbp:hover{background:color-mix(in srgb,#1B7F52 16%,var(--card))}
+.dopt.dtp{--c:#0EA5E9;border-color:color-mix(in srgb,#0EA5E9 60%,var(--line));background:color-mix(in srgb,#0EA5E9 9%,var(--card))}
+.dopt.dtp b{color:light-dark(#0369a1,#7dd3fc)}
+.dopt.dtp:hover{background:color-mix(in srgb,#0EA5E9 16%,var(--card))}
+.dsh.on .dsho .dshx{flex:none}
+@media(min-width:961px) and (max-height:790px){
+.dsh.on .dsho .dopt{grid-template-areas:"t i";align-items:center}
+.dsh.on .dsho .dopt .dot2>span{display:none!important}
+.dsh .dsho .dopt>.doi{width:clamp(28px,4.6vh,40px)}
+}
 </style>
 </head>
 <body>
@@ -980,8 +1002,8 @@ function cdiaDesk(){const d=casoDia();return `<div class="cdesk"><span class="up
 function modes3(){const d=casoDia();
 return `<div class="mode dsh" style="--c:${ILC.share}"><button class="dsht" data-dsh aria-expanded="false"><span class="art hum u2art" style="--c:${ILC.share}" aria-hidden="true"><img src="/ill/u2-compartir.svg" alt="" decoding="async"></span><h3>Compartir</h3><p class="msub">Una buena práctica o una recomendación</p></button>
 <div class="dsho"><p class="dshq">¿Qué quieres compartir?</p>
-<button class="dopt" data-start="share"><b>Una buena práctica</b><span>Algo que te funciona en el aula · proyecto, rutina, dinámica</span></button>
-<button class="dopt" data-start="tip"><b>Una recomendación</b><span>Un consejo o truco que te sirve · observar el recreo, que repase el alumnado…</span></button>
+<button class="dopt dbp" data-start="share"><span class="doi"><svg viewBox="0 0 78 78" aria-hidden="true"><circle cx="39" cy="39" r="37" fill="#FEF3C7"/><rect x="20" y="14" width="34" height="46" rx="5" fill="#fff" stroke="#1B7F52" stroke-width="2.5"/><rect x="29" y="10" width="16" height="8" rx="3" fill="#1B7F52"/><circle cx="28" cy="28" r="4" fill="#1B7F52"/><path d="M35 28h13M35 38h10" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round"/><circle cx="28" cy="38" r="4" fill="#1B7F52"/><circle cx="28" cy="48" r="4" fill="#CBD5E1"/><path d="M35 48h12" stroke="#CBD5E1" stroke-width="2.4" stroke-linecap="round"/><path d="M58 44l3.6 7.4 8 .8-6 5.4 1.8 8-7.4-4.2-7.4 4.2 1.8-8-6-5.4 8-.8z" fill="#F59E0B"/></svg></span><span class="dot2"><b>Una buena práctica</b><span>Proyecto, rutina o dinámica que te funciona</span></span></button>
+<button class="dopt dtp" data-start="tip"><span class="doi"><svg viewBox="0 0 78 78" aria-hidden="true"><circle cx="39" cy="39" r="37" fill="#E0F2FE"/><path d="M12 18h44a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H30l-10 9v-9h-8a6 6 0 0 1-6-6V24a6 6 0 0 1 6-6z" fill="#fff" stroke="#0EA5E9" stroke-width="2.5" stroke-linejoin="round"/><circle cx="34" cy="31" r="8" fill="#FDE68A"/><rect x="31" y="38" width="6" height="5" rx="1.5" fill="#F59E0B"/><circle cx="60" cy="58" r="11" fill="#1B7F52"/><path d="M55 59h3v6h-3zM58 59l3-6c1.5 0 2.5 1 2 2.6l-.6 2.4h3.2c1.2 0 2 1 1.7 2.1l-1.2 4.4c-.3.9-1 1.5-2 1.5H58z" fill="#fff"/></svg></span><span class="dot2"><b>Una recomendación</b><span>Un consejo práctico del día a día</span></span></button>
 <button class="dshx" data-dsh>Volver</button></div></div>
 <button class="mode" style="--c:${ILC.learn}" data-start="learn"><span class="art hum u2art" style="--c:${ILC.learn}" aria-hidden="true"><img src="/ill/u2-aprender.svg" alt="" decoding="async"></span><h3>Aprender</h3><p class="msub">De lo que funciona en otras aulas</p></button>
 <div class="mode mcd" style="--c:${ILC.caso}">${humArt('caso')}<h3><span class="upill">Caso del día</span></h3><p class="mcdt">${d?esc(d.x[0]):'Casos de aula para pensar juntos'}</p><span class="mcdb"><button class="btn pri sm" ${d?'data-cdia':'data-start="caso"'}>Participar</button><button class="btn sm" data-start="caso">Exponer un caso</button></span>${casosEsp('cesp')}</div>`}
@@ -1850,7 +1872,7 @@ else{const x=toApi({...o,ciclo:e.ciclo,materia:e.materia},{kind:e.kind,area:e.ar
 try{const r=await fetch(`/api/experiences/${e.id}`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({...body,key:e.key})});if(!r.ok)throw 0;dlg.close();toast('Cambios guardados');await loadExps();vMias()}catch{toast('No se pudieron guardar los cambios')}}}
 
 /* ---------- investigación (solo con consentimiento expreso) ---------- */
-const APP_VERSION='2026.12.9';
+const APP_VERSION='2026.12.11';
 let INV=null;
 const PRE=['Reflexiono de forma sistemática sobre lo que funciona en mi aula.','Comparto con otras y otros docentes las prácticas que me dan resultado.','Busco la experiencia de compañeros y compañeras cuando afronto un problema de aula.','Documento mis prácticas para que otras y otros docentes puedan aplicarlas.','Evalúo con indicadores concretos el efecto de lo que hago en el aula.'];
 const SUS=['Creo que me gustaría usar EDUCAbot con frecuencia.','Encontré EDUCAbot innecesariamente complejo.','Pensé que EDUCAbot era fácil de usar.','Creo que necesitaría la ayuda de una persona con conocimientos técnicos para usar EDUCAbot.','Las funciones de EDUCAbot están bien integradas.','Pensé que había demasiada inconsistencia en EDUCAbot.','Imagino que la mayoría de las personas aprenderían a usar EDUCAbot muy rápidamente.','Encontré EDUCAbot muy difícil de usar.','Me sentí con mucha seguridad usando EDUCAbot.','Necesité aprender muchas cosas antes de poder usar EDUCAbot.'];
