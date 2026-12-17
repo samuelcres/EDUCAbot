@@ -6,6 +6,7 @@ import pg from "pg";
 import { redactPersonalData } from "@shared/pii";
 import { rateLimit, requireAdmin, toCSV } from "./guards";
 import { storage } from "./storage";
+import { avisar } from "./avisos";
 
 type Row = Record<string, any>;
 const TABLES = {
@@ -71,9 +72,11 @@ export function registerCommunityRoutes(app: Express) {
     if (req.body?.website) return res.status(201).json({ ok: true });
     const text = str(req.body?.text, 800);
     if (text.length < 3) return res.status(400).json({ error: "text" });
-    if (!(await storage.getExperience(req.params.id))) return res.status(404).json({ error: "not_found" });
+    const exp = await storage.getExperience(req.params.id);
+    if (!exp) return res.status(404).json({ error: "not_found" });
     const status = process.env.MODERACION_PREVIA === "1" ? "pendiente" : "publicada";
     const c = await db.insert("comments", { experience_id: req.params.id, device: str(req.body?.device, 60) || null, text, status });
+    avisar({ apartado: "Comentarios y propuestas", titulo: `En «${exp.title}»${status === "pendiente" ? " (pendiente de moderar)" : ""}`, texto: text });
     res.status(201).json({ id: c.id, text: c.text, createdAt: c.created_at, status });
   });
 
@@ -90,8 +93,10 @@ export function registerCommunityRoutes(app: Express) {
   app.post("/api/followups", rateLimit(30, 60 * 60_000), async (req, res) => {
     const b = req.body || {};
     if (!RESULTS.includes(b.result)) return res.status(400).json({ error: "result" });
-    if (!(await storage.getExperience(String(b.experienceId || "")))) return res.status(404).json({ error: "not_found" });
+    const exp = await storage.getExperience(String(b.experienceId || ""));
+    if (!exp) return res.status(404).json({ error: "not_found" });
     await db.insert("followups", { experience_id: b.experienceId, device: str(b.device, 60) || null, participant: str(b.participant, 12) || null, result: b.result, text: str(b.text, 1000) || null });
+    avisar({ apartado: "Lo he probado", titulo: `«${exp.title}»: ${({ funciono: "funcionó", parcial: "a medias", no: "no funcionó" } as Row)[b.result]}`, texto: str(b.text, 1000) });
     res.status(201).json({ ok: true });
   });
   app.get("/api/followups/summary", async (_req, res) => res.json(await followupCounts()));
