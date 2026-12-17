@@ -14,6 +14,7 @@ import { redactPersonalData } from "@shared/pii";
 import { requireAdmin, toCSV, rateLimit } from "./guards";
 import { storage } from "./storage";
 import { runTask, aiAvailable } from "./ai";
+import { avisar } from "./avisos";
 
 type Row = Record<string, any>;
 const CRIT = ["innovadora", "efectiva", "sostenible", "replicable"] as const;
@@ -144,6 +145,7 @@ export function registerReliabilityRoutes(app: Express) {
     if (!kind || text.length < 3) return res.status(400).json({ error: "datos" });
     const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : null);
     await db.addReport({ tester: codeOf(req, req.body?.expert) || null, kind, text, screen: str(req.body?.screen, 120), version: str(req.body?.version, 20), device: str(req.body?.device, 60), origin: "equipo" });
+    avisar({ apartado: "Sugerencias y avisos", titulo: `${kind} · ${str(req.body?.screen, 120) || "sin pantalla"} · equipo de prueba`, texto: text });
     res.status(201).json({ ok: true });
   });
   app.get("/api/admin/reports", requireAdmin, async (_req, res) => res.json(await db.reports()));

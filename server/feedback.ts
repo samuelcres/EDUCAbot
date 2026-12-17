@@ -14,6 +14,7 @@ import { rateLimit, requireAdmin } from "./guards";
 import { reportsDb } from "./reliability";
 import { storage } from "./storage";
 import { actividadDesde } from "./community";
+import { avisar } from "./avisos";
 
 type Row = Record<string, any>;
 const KINDS = ["fallo", "mejora", "duda"];
@@ -61,6 +62,7 @@ export function registerFeedbackRoutes(app: Express) {
     const text = str(b.text, 2000);
     if (!kind || text.length < 3) return res.status(400).json({ error: "datos" });
     await reportsDb.add({ tester: null, kind, text, screen: raw(b.screen, 120) || null, version: raw(b.version, 20) || null, device: raw(b.device, 60) || null, origin: "abierto" });
+    avisar({ apartado: "Sugerencias y avisos", titulo: `${kind} · ${raw(b.screen, 120) || "sin pantalla"} · buzón abierto`, texto: text });
     res.status(201).json({ ok: true });
   });
 
@@ -84,6 +86,7 @@ export function registerFeedbackRoutes(app: Express) {
     const p = Number(b.puntuacion);
     if (!MOMENTOS[b.momento] || !Number.isInteger(p) || p < 1 || p > 5) return res.status(400).json({ error: "datos" });
     await micro.add({ momento: b.momento, puntuacion: p, comentario: str(b.comentario, 600) || null, device: raw(b.device, 60) || null, version: raw(b.version, 20) || null });
+    avisar({ apartado: "Valoraciones rápidas", titulo: `${MOMENTOS[b.momento]}: ${p} de 5`, texto: str(b.comentario, 600) });
     res.status(201).json({ ok: true });
   });
   app.get("/api/admin/valoraciones-rapidas", requireAdmin, async (_req, res) => {

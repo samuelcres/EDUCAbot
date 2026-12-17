@@ -38,6 +38,7 @@ import { registerCommunityRoutes } from "./community";
 import { registerReliabilityRoutes } from "./reliability";
 import { registerFeedbackRoutes } from "./feedback";
 import { registerEjemplosRoutes } from "./ejemplos";
+import { avisar } from "./avisos";
 
 /**
  * Registra todas las rutas API para el sistema de intercambio de conocimiento pedagógico
@@ -218,6 +219,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // pedagógico del maestro, haciéndolo accesible para la comunidad educativa
       const editKey = newEditKey();
       const experience = await storage.createExperience(validatedData, hashKey(editKey));
+      avisar({ apartado: "Aportaciones nuevas", titulo: `${experience.kind} · ${experience.area} · «${experience.title}»${experience.status === "pendiente" ? " (pendiente de moderar)" : ""}` });
       
       // FASE 3: Confirmación de contribución al conocimiento colectivo
       // La respuesta confirma que la experiencia ha sido incorporada exitosamente

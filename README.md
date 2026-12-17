@@ -23,6 +23,15 @@ Páginas especiales: `/admin` (moderación, resumen y exportación), `/privacida
 - **Valoración rápida** (1 a 5 y comentario opcional) tras publicar una práctica, una recomendación o un caso propio, y tras la retroalimentación de un caso; como mucho una vez cada tres semanas por momento.
 - **Resumen semanal**: `/admin › Avisos y sugerencias` muestra un enlace privado de solo lectura (`/api/resumen/<clave>`, derivada de `ADMIN_TOKEN`) para programar el resumen por correo.
 
+## Avisos inmediatos por correo
+
+Cuando llega una sugerencia, una aportación, un comentario, un «lo he probado» o una valoración rápida, `server/avisos.ts` lo envía a un script de Google Apps Script, que manda el correo. Las novedades del mismo minuto van en un solo mensaje. Instalación (una vez):
+
+1. En https://script.google.com, crea un proyecto, pega `docs/avisos-apps-script.gs` y pon en `CLAVE` una clave aleatoria de 20 caracteres o más.
+2. Ejecuta `probar` y acepta el permiso: debe llegar un correo de prueba.
+3. «Implementar › Nueva implementación › Aplicación web», con «Ejecutar como: yo» y «Quién tiene acceso: cualquier persona». Copia la URL, que termina en `/exec`.
+4. En Render, añade `AVISOS_URL` (esa URL) y `AVISOS_CLAVE` (la misma clave).
+
 ## Despliegue
 
 Render (servicio `educabot`, despliegue automático desde `main`) y base de datos PostgreSQL en Neon. Las tablas se crean y actualizan solas al arrancar.
@@ -36,6 +45,7 @@ Variables de entorno:
 | `ADMIN_TOKEN` | Clave del panel `/admin` y de la importación masiva |
 | `CONTACTO_PRIVACIDAD` | Correo que se muestra en la política de privacidad |
 | `MODERACION_PREVIA` | `1` para que nada se publique sin aprobación |
+| `AVISOS_URL`, `AVISOS_CLAVE` | Avisos inmediatos por correo (sin ellas, desactivados) |
 | `AI_DAILY_LIMIT` | Máximo de llamadas a la IA al día (300 por defecto) |
 
 ## Desarrollo
