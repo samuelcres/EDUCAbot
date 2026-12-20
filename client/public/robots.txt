@@ -1,0 +1,6 @@
+# EDUCAbot: se permite la lectura automática de todo el sitio.
+# Sin este archivo, /robots.txt caía en la página principal (HTML) y algunos
+# lectores automáticos lo interpretaban como prohibición, lo que impedía leer
+# el resumen de actividad desde las tareas programadas.
+User-agent: *
+Allow: /
